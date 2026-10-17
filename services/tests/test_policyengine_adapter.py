@@ -13,6 +13,8 @@ from integration.policyengine import (
     AdapterError,
     CalculationRequest,
     FailureKind,
+    Health,
+    LocalProvider,
     load_manifest,
     load_snapshot,
     make_provider,
@@ -126,6 +128,50 @@ def test_status_ok_with_null_output_is_an_adapter_error(data_copy, jamie):
     )
     error = failure(make_provider("fixture", data_copy), jamie)
     assert error.kind is FailureKind.NULL_OUTPUT
+
+
+# Local provider pins, faked so the policyengine extra is not needed
+
+
+@pytest.mark.parametrize(
+    ("installed", "kind", "status"),
+    [
+        ("0.0.0-other", FailureKind.VERSION_MISMATCH, "stale"),
+        (None, FailureKind.UNAVAILABLE, "unavailable"),
+    ],
+)
+def test_local_provider_refuses_an_unpinned_install(monkeypatch, jamie, installed, kind, status):
+    local = LocalProvider(SNAPSHOT)
+    monkeypatch.setattr(local, "installed_version", lambda: installed)
+    with pytest.raises(AdapterError) as caught:
+        local.warm()
+    assert caught.value.kind is kind
+    # A calculation re-checks the pin, so a mismatched model never answers.
+    assert failure(local, jamie).kind is kind
+    assert local._simulation_cls is None
+    assert local.health() == Health(status, installed)
+    assert local.health().as_source()["status"] == status
+
+
+def test_api_health_reports_a_mismatched_local_model_as_stale(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from decision.app import create_app
+    from decision.rate_limit import RateLimitConfig, RateLimiter
+    from integration.sources.standins import SyntheticCouncilResolver
+
+    monkeypatch.setattr(LocalProvider, "installed_version", lambda _self: "0.0.0-other")
+    app = create_app(
+        LocalProvider(SNAPSHOT),
+        resolver=SyntheticCouncilResolver(),
+        limiter=RateLimiter(RateLimitConfig.disabled()),
+    )
+    # Startup warm() fails on the mismatch but the API stays up and says so.
+    with TestClient(app) as client:
+        body = client.get("/v1/sources/health").json()
+    (pe,) = [s for s in body["data"]["sources"] if s["source_id"] == "policyengine"]
+    assert pe["status"] == "stale" and pe["version"] == "0.0.0-other"
+    assert body["degraded"] is True
 
 
 # Output checks
