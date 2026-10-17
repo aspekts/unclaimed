@@ -1,0 +1,24 @@
+{
+  "assessment_date": "2026-10-17",
+  "mode": "offline_demo",
+  "facts": {
+    "council": "GLASGOW_CITY",
+    "people": [
+      {
+        "id": "jamie",
+        "age": 24,
+        "full_time_student": false,
+        "employment_income_annual_pence": 1400000,
+        "relationship_to_applicant": "self"
+      },
+      {
+        "id": "child",
+        "age": 3,
+        "relationship_to_applicant": "child"
+      }
+    ],
+    "rent_annual_pence": 720000,
+    "council_tax_annual_pence": 140000
+  },
+  "consent_hosted_calculation": false
+}
