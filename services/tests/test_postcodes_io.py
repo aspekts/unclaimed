@@ -23,15 +23,18 @@ from integration.sources.types import CouncilResolution, SourceError, SourceFail
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _transport(status: int, body: dict) -> httpx.MockTransport:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(status, json=body)
+
     return httpx.MockTransport(handler)
 
 
 def _timeout_transport() -> httpx.MockTransport:
     def handler(request: httpx.Request) -> httpx.Response:
         raise httpx.TimeoutException("timed out", request=request)
+
     return httpx.MockTransport(handler)
 
 
@@ -76,6 +79,7 @@ def _resolver(transport: httpx.MockTransport) -> PostcodesIoResolver:
 # Glasgow hit — matched by GSS code S12000049, not display name
 # ---------------------------------------------------------------------------
 
+
 def test_glasgow_postcode_resolves_to_glasgow_city():
     r = _resolver(_transport(200, GLASGOW_BODY)).resolve("G12 8QQ")
     assert isinstance(r, CouncilResolution)
@@ -106,6 +110,7 @@ def test_glasgow_matched_by_gss_code_not_display_name():
 # Other council
 # ---------------------------------------------------------------------------
 
+
 def test_other_council_resolves_to_other():
     r = _resolver(_transport(200, EDINBURGH_BODY)).resolve("EH1 1YZ")
     assert r.council == "OTHER"
@@ -128,6 +133,7 @@ def test_unknown_council_has_no_coverage_warning():
 # Invalid postcode
 # ---------------------------------------------------------------------------
 
+
 def test_invalid_postcode_format_raises_malformed():
     resolver = _resolver(_transport(200, GLASGOW_BODY))
     with pytest.raises(SourceError) as exc_info:
@@ -146,6 +152,7 @@ def test_postcode_not_found_404_raises():
 # Timeout
 # ---------------------------------------------------------------------------
 
+
 def test_timeout_raises_unavailable():
     resolver = _resolver(_timeout_transport())
     with pytest.raises(SourceError) as exc_info:
@@ -157,19 +164,16 @@ def test_timeout_raises_unavailable():
 # Retry on 5xx — one retry, then raises
 # ---------------------------------------------------------------------------
 
+
 def test_retry_on_500_succeeds_second_attempt():
-    transport, calls = _counting_transport(
-        [(500, {"error": "server error"}), (200, GLASGOW_BODY)]
-    )
+    transport, calls = _counting_transport([(500, {"error": "server error"}), (200, GLASGOW_BODY)])
     r = _resolver(transport).resolve("G12 8QQ")
     assert r.council == "GLASGOW_CITY"
     assert len(calls) == 2
 
 
 def test_retry_on_429_succeeds_second_attempt():
-    transport, calls = _counting_transport(
-        [(429, {"error": "rate limited"}), (200, GLASGOW_BODY)]
-    )
+    transport, calls = _counting_transport([(429, {"error": "rate limited"}), (200, GLASGOW_BODY)])
     r = _resolver(transport).resolve("G12 8QQ")
     assert r.council == "GLASGOW_CITY"
     assert len(calls) == 2
@@ -178,6 +182,7 @@ def test_retry_on_429_succeeds_second_attempt():
 # ---------------------------------------------------------------------------
 # Cache hit — no second network request
 # ---------------------------------------------------------------------------
+
 
 def test_cache_hit_avoids_second_request():
     transport, calls = _counting_transport([(200, GLASGOW_BODY), (200, GLASGOW_BODY)])
@@ -192,6 +197,7 @@ def test_cache_hit_avoids_second_request():
 # ---------------------------------------------------------------------------
 # Privacy — postcode must not appear in issues[]
 # ---------------------------------------------------------------------------
+
 
 def test_postcode_not_in_issues_on_timeout():
     resolver = _resolver(_timeout_transport())
@@ -213,6 +219,7 @@ def test_postcode_not_in_issues_on_malformed():
 # ---------------------------------------------------------------------------
 # Manual council selection (Q1 baseline — no postcode in Facts yet)
 # ---------------------------------------------------------------------------
+
 
 def test_manual_council_glasgow():
     r = manual_council_resolution("GLASGOW_CITY")
@@ -237,6 +244,7 @@ def test_manual_council_invalid_value_coerces_to_unknown():
 # ---------------------------------------------------------------------------
 # Health contribution
 # ---------------------------------------------------------------------------
+
 
 def test_health_unknown_before_any_resolve():
     resolver = PostcodesIoResolver(client=httpx.Client(transport=_transport(200, GLASGOW_BODY)))

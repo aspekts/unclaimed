@@ -103,9 +103,7 @@ class PostcodesIoResolver:
             ) from err
         except Exception as err:
             self._last_status = "unavailable"
-            raise SourceError(
-                SourceFailure.UNAVAILABLE, ["postcodes.io request failed"]
-            ) from err
+            raise SourceError(SourceFailure.UNAVAILABLE, ["postcodes.io request failed"]) from err
 
         if resp.status_code == 429 or resp.status_code >= 500:
             # One retry on rate-limit or server error.
@@ -116,9 +114,7 @@ class PostcodesIoResolver:
                 )
             except Exception as err:
                 self._last_status = "unavailable"
-                raise SourceError(
-                    SourceFailure.UNAVAILABLE, ["postcodes.io retry failed"]
-                ) from err
+                raise SourceError(SourceFailure.UNAVAILABLE, ["postcodes.io retry failed"]) from err
 
         if resp.status_code == 404:
             raise SourceError(SourceFailure.MALFORMED, ["postcode not found"])
@@ -154,6 +150,7 @@ class PostcodesIoResolver:
 # ---------------------------------------------------------------------------
 # Manual-council fallback (Q1 baseline — postcode not yet in Facts schema)
 # ---------------------------------------------------------------------------
+
 
 def manual_council_resolution(council: str) -> CouncilResolution:
     """Geography from a manually selected council value in Facts.
