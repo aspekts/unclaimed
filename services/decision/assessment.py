@@ -17,6 +17,13 @@ Order follows docs/decision-engine.md#evaluation-pipeline:
    those scenarios and selects the plan. Amounts are converted to first-year values with
    the rule pack's waiting times (ADR 0009); expected values stay null.
 
+A gate that is unknown because its rule is not in effect on the assessment date (ADR 0010)
+is not an open question: no answer resolves it, so it is never resolved for the household,
+even in the high bound. Its action is listed as unknown with no amount, and so is any
+action whose every prerequisite is in that state. An unanswered gate keeps ADR 0009's
+treatment. Each entitlement has at most one reconciliation; a zero by rule (an exclusion or
+an exemption) wins over an unresolved amount.
+
 Nothing here logs or stores household facts.
 """
 
@@ -81,6 +88,11 @@ RANKING_ASSUMPTIONS = (
     "The lower bound resolves unknown facts against you and uses the longest waits; the "
     "upper bound resolves them in your favour and uses the shortest.",
 )
+UNVALUED_NOTE = (
+    "No amount is given because a rule this depends on cannot be applied on the assessment date."
+)
+# A zero by rule settles an amount; an unresolved row only says it is open.
+RECONCILIATION_PRECEDENCE = {"unresolved": 0, "overridden": 1}
 EFFORT_NOTE = (
     "Effort estimates only break exact value ties; doubling or halving them does not change "
     "the value ordering."
@@ -122,6 +134,10 @@ class _Context:
     awarded: set[str] = field(default_factory=set)
     in_baseline: set[str] = field(default_factory=set)  # awarded, pending or already claimed
     disputed: set[str] = field(default_factory=set)  # amounts withheld below the upper bound
+    disabled: set[str] = field(default_factory=set)  # gating rule not in effect on the day
+    # Never valued in any scenario: disabled, an undetermined liability route, or every
+    # prerequisite in this set.
+    unvalued: set[str] = field(default_factory=set)
     gross_pence: int | None = None
     existing_route: str = "none"
     route: LiabilityRoute | None = None
@@ -164,10 +180,41 @@ def _context(request: dict[str, Any], deps: Dependencies) -> _Context:
     ctx.route = rules.liability_route(household)
     if gates.student_income_unmodelled:
         ctx.disputed |= {UC, CTR}
-    if any(e.status == "unknown" for e in (gates.uc, gates.ctr, ctx.route.evaluation)):
-        ctx.worlds = (ADVERSE, FAVOURABLE)
     _candidates(ctx, deps.offers)
+    # Only open questions get a favourable world: a disabled rule is not resolved for you.
+    if any(
+        ctx.evaluations[e].status == "unknown" and e not in ctx.unvalued for e in (UC, CTR, RELIEF)
+    ):
+        ctx.worlds = (ADVERSE, FAVOURABLE)
     return ctx
+
+
+def _not_in_effect(rules: RulePack, evaluation: Evaluation, day: date) -> bool:
+    """An unknown that comes from a rule outside its effective dates (ADR 0010).
+
+    The pack reports a disabled rule only as `unknown`, which predicates also return for
+    unanswered facts (sometimes with no `missing` question IDs, e.g. an unknown student
+    status), so neither status nor `missing` tells them apart. The rule's public definition
+    (`RulePack.public_rule`, the OpenAPI `Rule`) carries its effective dates, so the dates
+    decide: an expired or undated rule is disabled for numbers.
+    """
+    if evaluation.status != "unknown":
+        return False
+    for rule_id in evaluation.rule_ids:
+        rule = rules.public_rule(rule_id) or {}
+        start, end = rule.get("effective_from"), rule.get("effective_to")
+        if not (start and end and date.fromisoformat(start) <= day <= date.fromisoformat(end)):
+            return True
+    return False
+
+
+def _route_undetermined(route: LiabilityRoute) -> bool:
+    """An unknown route whose bracket is one point is no bracket: nothing bounds it.
+
+    Predicates bracket an unanswered route as adverse != favourable. A pack that disables
+    the route reports unknown with both set to "none", which must not read as "no discount".
+    """
+    return route.evaluation.status not in ("pass", "fail") and route.adverse == route.favourable
 
 
 def _existing(ctx: _Context) -> None:
@@ -237,16 +284,23 @@ def _candidates(ctx: _Context, offers: OfferCatalogue) -> None:
         ctx.evaluations[entitlement] = value.evaluation
         if value.annual_value_pence is not None:
             ctx.add_sources(o.source for o in available if o.source["id"] in value.source_ids)
+    _unvalued(ctx)
     excluded: set[str] = set()
     for entitlement in CORE:
         if ctx.evaluations[entitlement].status == "fail" and entitlement not in ctx.awarded:
             excluded.add(entitlement)
     _gate_reconciliations(ctx, excluded)
-    if route.adverse == route.favourable == "none":
+    determined = not _route_undetermined(route)
+    if determined and route.adverse == route.favourable == "none":
         excluded.add(RELIEF)  # no discount route exists for this household
-    if route.adverse == route.favourable == "exempt" or ctx.existing_route == "exempt":
+    if (determined and route.adverse == route.favourable == "exempt") or (
+        ctx.existing_route == "exempt"
+    ):
+        # Liability is zero whatever an open CTR gate says, so this replaces its unresolved
+        # row. A gate exclusion already records the same zero and is kept.
         if CTR not in excluded:
-            ctx.reconciliations.append(
+            _reconcile(
+                ctx,
                 _reconciliation(
                     CTR,
                     None,
@@ -254,7 +308,7 @@ def _candidates(ctx: _Context, offers: OfferCatalogue) -> None:
                     "overridden",
                     "Liability is zero after the exemption, so no reduction applies.",
                     route.evaluation.rule_ids,
-                )
+                ),
             )
         excluded.add(CTR)
     for entitlement in CORE:
@@ -284,16 +338,69 @@ def _gate_reconciliations(ctx: _Context, excluded: set[str]) -> None:
         ),
     ):
         if entitlement in excluded:
-            ctx.reconciliations.append(
+            _reconcile(
+                ctx,
                 _reconciliation(
                     entitlement, None, 0, "overridden", f"{gate.reason} {how}", gate.rule_ids
-                )
+                ),
             )
         elif gate.status == "unknown":
-            reason = f"{gate.reason} The amount stays unresolved until the gate is answered."
-            ctx.reconciliations.append(
-                _reconciliation(entitlement, None, None, "unresolved", reason, gate.rule_ids)
+            if entitlement in ctx.disabled:
+                reason = f"{gate.reason} No amount is given while the rule is not in effect."
+            else:
+                reason = f"{gate.reason} The amount stays unresolved until the gate is answered."
+            _reconcile(
+                ctx, _reconciliation(entitlement, None, None, "unresolved", reason, gate.rule_ids)
             )
+
+
+def _unvalued(ctx: _Context) -> None:
+    """Actions that get no amount in any scenario, however unknown facts resolve."""
+    ctx.disabled = {
+        e
+        for e, evaluation in ctx.evaluations.items()
+        if _not_in_effect(ctx.rules, evaluation, ctx.on)
+    }
+    ctx.unvalued = set(ctx.disabled)
+    if _route_undetermined(ctx.route):
+        # CTR reduces the residual bill, which is unknown when the route is.
+        ctx.unvalued |= {RELIEF, CTR}
+    grew = True
+    while grew:  # prerequisites are "any one of", so all of them must be unvalued
+        grew = False
+        for entitlement, rule in ctx.entitlements.items():
+            prerequisites = set(rule.prerequisite_ids)
+            if (
+                entitlement not in ctx.unvalued
+                and prerequisites
+                and prerequisites <= ctx.unvalued
+                and not prerequisites & ctx.awarded
+            ):
+                ctx.unvalued.add(entitlement)
+                grew = True
+
+
+def _reconcile(ctx: _Context, row: dict[str, Any]) -> None:
+    """Keep at most one reconciliation per entitlement.
+
+    A zero by rule (overridden) replaces an unresolved row: the amount is settled. Rows of
+    the same status merge their reasons and rule IDs, keeping the first model figure.
+    """
+    existing = next(
+        (r for r in ctx.reconciliations if r["entitlement_id"] == row["entitlement_id"]), None
+    )
+    if existing is None:
+        ctx.reconciliations.append(row)
+        return
+    rank = RECONCILIATION_PRECEDENCE
+    if rank[row["status"]] > rank[existing["status"]]:
+        existing.update(row)
+    elif rank[row["status"]] == rank[existing["status"]]:
+        if existing["model_annual_pence"] is None:
+            existing["model_annual_pence"] = row["model_annual_pence"]
+        if row["reason"] not in existing["reason"]:
+            existing["reason"] = f"{existing['reason']} {row['reason']}"
+        existing["rule_ids"] = list(dict.fromkeys(existing["rule_ids"] + row["rule_ids"]))
 
 
 def _reconciliation(entitlement, model, adjusted, status, reason, rule_ids) -> dict[str, Any]:
@@ -316,11 +423,11 @@ def _scenario(ctx: _Context, world: str, actions: frozenset[str]) -> ScenarioInp
     on = ctx.in_baseline | actions
 
     def allowed(entitlement: str, gate: Evaluation) -> bool:
-        return (
-            entitlement in ctx.awarded
-            or gate.status == "pass"
-            or (gate.status == "unknown" and favourable)
-        )
+        if entitlement in ctx.awarded:
+            return True
+        if entitlement in ctx.disabled:
+            return False  # not modelled in any world: no amount is shown for it
+        return gate.status == "pass" or (gate.status == "unknown" and favourable)
 
     uc_ok, ctr_ok = allowed(UC, ctx.uc_gate), allowed(CTR, ctx.ctr_gate)
     residual = _residual(ctx, world, actions)
@@ -334,14 +441,14 @@ def _scenario(ctx: _Context, world: str, actions: frozenset[str]) -> ScenarioInp
         council_tax_band=household.answer("council-tax-band"),
         council_tax_pence=residual,
         claim_uc=uc_ok and UC in on,
-        uc_excluded=not uc_ok,
+        uc_excluded=not uc_ok and UC not in ctx.disabled,  # not claimed, not ruled out
         claim_scp=SCP in on and SCP not in ctx.omitted,
         claim_ctr=ctr_ok and CTR in on and bool(residual),
     )
 
 
 def _route_for(ctx: _Context, world: str, actions: frozenset[str]) -> str:
-    if RELIEF not in actions:
+    if RELIEF not in actions or RELIEF in ctx.unvalued:
         return ctx.existing_route
     return ctx.route.favourable if world == FAVOURABLE else ctx.route.adverse
 
@@ -363,7 +470,8 @@ def _plan_scenarios(ctx: _Context) -> None:
 
 
 def _needs_model(ctx: _Context) -> bool:
-    return bool((PE_IDS & set(ctx.candidates)) or (PE_IDS & ctx.in_baseline))
+    valued = PE_IDS & set(ctx.candidates) - ctx.unvalued
+    return bool(valued or (PE_IDS & ctx.in_baseline))
 
 
 def _unique_scenarios(ctx: _Context) -> list[ScenarioInput]:
@@ -425,8 +533,12 @@ def _unvalidated_reconciliations(ctx: _Context) -> None:
     if CTR not in UNVALIDATED_OUTPUTS or CTR not in ctx.candidates:
         return
     key = (ADVERSE, frozenset({CTR}))
-    model = ctx.outcomes.get(ctx.scenarios[key]) if key in ctx.scenarios else None
-    ctx.reconciliations.append(
+    scenario = ctx.scenarios.get(key)
+    # A scenario that does not claim CTR (an open gate is resolved against you) has no
+    # model figure to show.
+    model = ctx.outcomes.get(scenario) if scenario and scenario.claim_ctr else None
+    _reconcile(
+        ctx,
         _reconciliation(
             CTR,
             None if model is None else model.council_tax_reduction_pence,
@@ -434,7 +546,7 @@ def _unvalidated_reconciliations(ctx: _Context) -> None:
             "unresolved",
             UNVALIDATED_CTR_REASON,
             ctx.entitlements[CTR].rule_ids,
-        )
+        ),
     )
 
 
@@ -449,7 +561,8 @@ def _award_reconciliations(ctx: _Context) -> None:
     for entitlement, amounts in reported.items():
         known = entitlement in ctx.awarded and amounts and None not in amounts
         if known and sum(amounts) != model[entitlement]:
-            ctx.reconciliations.append(
+            _reconcile(
+                ctx,
                 _reconciliation(
                     entitlement,
                     model[entitlement],
@@ -457,7 +570,7 @@ def _award_reconciliations(ctx: _Context) -> None:
                     "unresolved",
                     "Your reported award differs from the model estimate; neither is changed.",
                     ctx.entitlements[entitlement].rule_ids,
-                )
+                ),
             )
 
 
@@ -519,6 +632,11 @@ def _contributions(ctx: _Context, actions: frozenset[str], scenario: Scenario):
                 )
                 parts[entitlement] = annual - value.one_off_cost_pence
     for entitlement in actions:
+        if entitlement in ctx.unvalued:
+            # Not even the high bound: a missing legal basis is not resolved for you.
+            unknown.add(entitlement)
+            parts[entitlement] = 0
+            continue
         gate = ctx.evaluations[entitlement]
         if world == ADVERSE and gate.status == "unknown":
             unknown.add(entitlement)
@@ -601,6 +719,8 @@ def _action(ctx: _Context, selection: Selection, entitlement: str, rank: int) ->
         assumptions.append("Student income is not in the model, so the amount is unresolved.")
     if ctx.evaluations[entitlement].status == "unknown":
         assumptions.append(ctx.evaluations[entitlement].reason)
+    if entitlement in ctx.unvalued:
+        assumptions.append(UNVALUED_NOTE)
     if rule.method == "policyengine":
         assumptions.append("Model estimate at 2026 rates, not an award decision.")
     source_ids = list(rule.source_ids) + list(own.source_ids if own else ())
@@ -634,8 +754,9 @@ def _action(ctx: _Context, selection: Selection, entitlement: str, rank: int) ->
 def _liability(ctx: _Context, selection: Selection | None) -> dict[str, Any]:
     plan = frozenset(selection.plan) if selection else frozenset()
     world = ctx.worlds[0]
+    undetermined = ctx.route is None or RELIEF in ctx.unvalued
     if (
-        ctx.route is None
+        undetermined
         or ctx.household.council != "GLASGOW_CITY"
         or RELIEF in plan
         and ctx.route.adverse != ctx.route.favourable
@@ -643,7 +764,8 @@ def _liability(ctx: _Context, selection: Selection | None) -> dict[str, Any]:
         route = "unknown"
     else:
         route = _route_for(ctx, world, plan)
-    residual = None if ctx.route is None else _residual(ctx, world, plan & SCENARIO_INPUT_IDS)
+    # With no route, the full bill is not a confident residual.
+    residual = None if undetermined else _residual(ctx, world, plan & SCENARIO_INPUT_IDS)
     ctr: int | None = None
     if residual is not None:
         if CTR in ctx.omitted:
@@ -697,6 +819,14 @@ def assess(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]:
     if ctx.candidates:
         selection = select(ctx.candidates.values(), frozenset(ctx.in_baseline), value)
         actions = [_action(ctx, selection, e, i) for i, e in enumerate(selection.plan, start=1)]
+        # Unvalued actions that found no slot are disclosed as omitted, never dropped.
+        unlisted = (ctx.unvalued & set(ctx.candidates)) - set(selection.plan)
+        if unlisted:
+            ctx.omitted |= unlisted
+            ctx.assumptions.append(
+                "Some entitlements cannot be assessed on the assessment date because a rule "
+                "they depend on is not in effect, so they are omitted."
+            )
     if ctx.model_failed and not ctx.candidates:
         # No independent result survived the provider failure.
         raise ApiError(503, Code.UNAVAILABLE)
@@ -734,6 +864,8 @@ def _headline(ctx: _Context, selection: Selection | None) -> dict[str, Any]:
         if ctx.omitted:
             return _range(None, None, "unknown")
         return _range(0, 0, "first_year_portfolio")
+    if set(selection.plan) <= ctx.unvalued:
+        return _range(None, None, "unknown")  # nothing in the plan can be valued
     low = selection.totals["low"].pence
     high = selection.totals["high"].pence
     return _range(
