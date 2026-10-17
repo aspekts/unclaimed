@@ -2,6 +2,8 @@
 
 17 October 2026 · Shared by the [backend](backend.md) and [frontend](frontend.md) PRDs. [OpenAPI 3.1](../../api/openapi.yaml) is the exact wire contract; this document maps consumer dependencies to accountable people and records gaps without extending the API.
 
+Marcus's initial B0 direction is recorded in [ADR 0007](../adr/0007-hackathon-contract-decisions.md). Use the [shared minimum-facts contract](facts-contract.md) for Q5 field names and semantics across the team; those additions require OpenAPI adoption before wire use. Marcus owns Q4's schema extension. The existing wire examples below are unchanged.
+
 ## Ownership and compatibility rules
 
 Marcus guarantees HTTP routes, validation, envelopes and schema compatibility for every operation. Kay guarantees non-PE rule/source/catalogue/health content and provenance; Marcus guarantees PE metadata/results, input gates, orchestration and computed portfolio/reconciliation semantics. Abdu and Sophina own the consumer and review breaking changes together; their internal split is a kickoff decision. A row with a content owner does not transfer Marcus's public API responsibility.
@@ -74,17 +76,17 @@ The internal manifest additionally records publisher, retrieval time, hash, juri
 
 ## Open contract questions
 
-All unresolved capability/verification items below are **Unverified — check before build**. Pedro triages this list and assigns owners/next actions; technical owners must resolve the affected interface before implementation; these questions do not reopen the six-group scope or ranking objective.
+Marcus has supplied the initial decisions below. Implementation details and policy/source verification remain **Unverified — check before build** where called out. Pedro records scope/persona decisions; technical owners resolve the remaining wire details before affected implementation. The six-group scope and ranking objective are unchanged.
 
 | ID | Existing-doc tension / missing field | Owner and decision needed | Safe current-contract baseline |
 | --- | --- | --- | --- |
-| Q1 | Architecture/privacy/source docs require postcode resolution/discard, but `Facts` has no postcode and there is no public geography endpoint. UI cannot call postcodes.io directly | Marcus + Kay with Abdu/Sophina: choose an explicit own-API transport or defer postcode UI; contract-first change required | Manual `facts.council` only; Kay can develop adapter fixtures independently |
-| Q2 | GOV.UK badge needs `public_updated_at`; `Source` only has checked/effective dates, not publisher page-update timestamp | Kay proposes freshness representation; Marcus reviews schema before frontend wiring | Omit page-last-updated badge; do not misuse `last_checked_at` or `effective_from`. Freshness integration can be tested internally |
-| Q3 | Technical PRD requires failed/unknown predicates and raw diagnostic/versioned gate trace; rule endpoint contains definition strings only, reconciliation contains aggregate reason/amounts | Marcus + Kay: decide explicit evaluated trace contract and immutable rule-version lookup behaviour; frontend reviews detail needs | Show confirmed local facts, public predicates, assumptions and supplied reconciliation reasons without inventing passed/failed outcomes |
-| Q4 | Typed registry includes ISO dates/string IDs, while `Question.answer_type` only permits boolean/number/choice | Marcus + Kay: define date/ID questioning and validation or extend schema first | Supported manual fields/allowlisted choices only; no unsupported `answer_type` invented |
-| Q5 | Rules need benefit-specific awarded status, partial already-received amounts, bus-card status, service/offer availability, liability periods and previously applied relief; current fields/registry do not fully encode these | Kay enumerates minimum reviewed facts; Marcus decides explicit contracts and PE mapping with frontend | Ask only supported facts; withhold affected amounts or refer when ambiguous. `already_claimed_ids` alone does not encode partial amounts or award timing |
-| Q6 | Response has `ranking.quick_wins_max_minutes`, but assessment request has no quick-wins input/filter flag | Marcus with Abdu/Sophina: defer control or add request contract before enabling | Display backend basis if supplied; no local rerank and no hidden query parameter |
-| Q7 | OpenAPI's Jamie success is `degraded=true`, unknown headline, empty actions and `errors=[]`; documentation also describes partial success as data plus errors | Marcus clarifies evidence-only degraded versus operational-error semantics and supplies complete action fixtures; Kay supplies matching evidence | Preserve existing synthetic example exactly; never invent an error solely to make it look like provider failure |
+| Q1 | Postcode transport absent from the current wire contract | Decided: resolve through our API. Marcus defines the OpenAPI transport; Kay supplies resolution; frontend uses no direct provider calls | Manual `facts.council` until that transport is declared; discard transient postcode after resolution |
+| Q2 | Publisher freshness has no timestamp field | Decided: omit badge and freshness implementation from this hackathon slice | Keep decision-source evidence dates; no freshness schema addition |
+| Q3 | No evaluated-predicate/versioned lookup interface | Decided: no new public trace interface required for the hackathon | Use current facts, evidence, assumptions, rule definitions and reconciliation reasons; retain internal correctness gates |
+| Q4 | Questions lack date/string-ID types | Decided: extend schema first, then validate; Marcus explicitly owns this work | Current boolean/number/choice types remain the wire contract until his change lands |
+| Q5 | Minimum award, bill, offer and card facts absent | Team design baseline: [shared minimum-facts contract](facts-contract.md). Adopt optional typed objects in OpenAPI before implementation; Kay reviews rule/source semantics | Unknown stays unknown; no duplicate claims/savings or application-as-award inference |
+| Q6 | No quick-wins request input | Decided: defer | Keep response field null; no control, local rerank or hidden query parameter |
+| Q7 | Evidence-only degradation can have no operational error | Decided: evidence-based degradation; add typed errors for operational failures only | Preserve synthetic examples; usable independent data survives failures; complete-action fixtures still required |
 
 Non-contract open questions: Marcus/Kay and Abdu/Sophina confirm suggested shared-engine/frontend splits; Abdu/Sophina choose tooling and screen-reader/browser; Marcus records demo hardware. Pedro triages remaining questions, assigns owners, obtains and records organiser answers, and decides scope/persona escalations with owner input. Source effective dates, Glasgow CTR comparison, provider terms and PE compatible pin/retention remain the backend release gates. See the team PRDs for owners.
 
