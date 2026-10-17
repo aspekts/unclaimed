@@ -1,0 +1,17 @@
+# Normalise line endings: text files use LF everywhere (cross-platform safety).
+# JSON data files are hashed in CI — CRLF conversion would break sha256 checks.
+* text=auto eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.toml text eol=lf
+*.txt text eol=lf
+*.lock text eol=lf
+
+# True binary files — never convert.
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.woff binary
