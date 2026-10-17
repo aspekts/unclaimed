@@ -4,7 +4,7 @@ One deployable, two logical layers ([ADR 0001](../docs/adr/0001-three-layer-arch
 
 All backend code is Python ([ADR 0008](../docs/adr/0008-python-backend.md)). `integration/manifest.py` defines the public `Source` and internal `SourceManifestEntry` types (Kay's design); tests keep `Source` identical to the OpenAPI schema. `integration/adapters/gov_uk_freshness.py` is Kay's GOV.UK freshness adapter. It is tested offline but not wired in, because ADR 0007 Q2 omits the badge from this slice. The PolicyEngine manifest emits a `source` entry in the `SourceManifestEntry` shape.
 
-Status: B2 orchestration ([ADR 0009](../docs/adr/0009-b2-orchestration-decisions.md)). All six routes are implemented against [`api/openapi.yaml`](../api/openapi.yaml) 0.3.0. Assessments and questions run the real pipeline; the catalogue and rule routes serve the loaded rule pack. Kay's reviewed rules and adapters are replaced by labelled synthetic stand-ins, so every assessment is `degraded=true` for now.
+Status: B2 orchestration ([ADR 0009](../docs/adr/0009-b2-orchestration-decisions.md)). All six routes are implemented against [`api/openapi.yaml`](../api/openapi.yaml) 0.3.0. Assessments and questions run the real pipeline; the catalogue and rule routes serve the loaded rule pack. By default they use the Glasgow 2026/27 draft pack and committed official snapshots ([wiring](#sources-and-wiring)); the labelled synthetic stand-ins remain for tests and CI. The draft pack awaits Kay's review and the decision data is unverified, so every assessment is still `degraded=true`.
 
 ## Assessment pipeline
 
@@ -12,7 +12,7 @@ Status: B2 orchestration ([ADR 0009](../docs/adr/0009-b2-orchestration-decisions
 
 1. `household.py` gives a read-only view of validated facts, where missing means unknown.
 2. A `RulePack` (`rules/types.py`: the shared interface) decides the student UC/CTR gates and the council-tax route **before** any calculation. A confirmed exclusion sends `is_uc_eligible=false`. A CTR exclusion or zero liability sends CTR take-up false and requests no CTR output, because PE 2.135.3 has no CTR eligibility input.
-   The pack is hybrid ([ADR 0010](../docs/adr/0010-shared-engine-split.md)). Hashed JSON in `data/rules/<version>/pack.json` holds metadata, questions, sources, dated rule definitions and every rule number. Python predicates keyed by rule ID (`rules/standin.py` for the synthetic stand-in) hold the logic. `rules/loader.py` binds the two and refuses broken packs, and rules outside their dates yield unknown.
+   The pack is hybrid ([ADR 0010](../docs/adr/0010-shared-engine-split.md)). Hashed JSON in `data/rules/<version>/pack.json` holds metadata, questions, sources, dated rule definitions and every rule number. Python predicates keyed by rule ID (`rules/glasgow.py` for the default draft pack, `rules/standin.py` for the synthetic stand-in) hold the logic. `rules/loader.py` binds the two and refuses broken packs, and rules outside their dates yield unknown.
 3. Exemption or SPD is applied first; PE sees only the residual as `council_tax`. The gross baseline prefers a band-bill snapshot when the band is known (`integration/sources/types.py`).
 4. `integration/policyengine/household.py` batches every take-up/route combination, in each "world" (unknown facts resolved against or for the household), into one PE request per input signature, so at most two. PE defaults a formula variable on every entity that leaves it unset once any entity sets it, so scenarios that set different inputs never share a situation. Pence ↔ GBP conversion happens only there.
 5. `portfolio.py` values every feasible subset of at most three actions jointly, including the empty set. It applies slots, prerequisites and exclusive groups, then selects and orders the plan. The value objective, scenario bounds and tie-breaks are in its docstring and ADR 0009.
@@ -40,12 +40,14 @@ Python 3.13 via [uv](https://docs.astral.sh/uv/). From `services/`:
 
 ```sh
 uv sync                                                   # API + tests, no PolicyEngine (~50 MB)
-uv run uvicorn decision.app:app --port 8000 --no-access-log
+uv run python scripts/serve.py                            # offline API on 127.0.0.1:8000
 uv run pytest                                             # what CI runs
 uv run ruff check . && uv run ruff format --check .
 ```
 
-Keep `--no-access-log`: access logs record URLs, and the API must not log anything a client puts there.
+`scripts/serve.py` is the one-command offline start. It binds `127.0.0.1` with no access log and sets `UNCLAIMED_GEOGRAPHY=synthetic` when unset, so a postcode never leaves the machine: only the bundled synthetic postcodes are recognised (`G12 8QQ` is Glasgow), and any other falls back to manual council selection. Everything else keeps the app's defaults: the Glasgow draft pack, committed snapshots and recorded PolicyEngine fixtures, so an unrecorded household's calculation fails as `UNAVAILABLE`. For any other household, start it with `UNCLAIMED_PE_PROVIDER=local uv run --extra policyengine python scripts/serve.py`; startup then preloads the model. Any variable set in the environment wins, and the app's own defaults are unchanged.
+
+To run uvicorn directly, keep `--no-access-log` (`uv run uvicorn decision.app:app --port 8000 --no-access-log`): access logs record URLs, and the API must not log anything a client puts there.
 
 `UNCLAIMED_PE_PROVIDER` selects the calculation provider:
 
@@ -70,6 +72,18 @@ The OpenAPI document is the only schema. Requests and tests validate against it 
 Every path, unknown ones included, is rate-limited per client by `decision/rate_limit.py` before any handler reads the body, so an over-limit request gets 429 rather than 413. Each client has an in-memory token bucket for all requests (`UNCLAIMED_RATE_LIMIT_PER_MINUTE`, default 60). The expensive POST routes (assessments, questions, councils) also draw on a stricter bucket (`UNCLAIMED_RATE_LIMIT_POST_PER_MINUTE`, default 20). The burst equals the per-minute limit, and `0` disables a limit. A 429 uses the error envelope with `RATE_LIMITED`, `no-store` and an integer `Retry-After` (seconds until one token is free, at least 1); there are no `X-RateLimit-*` headers.
 
 The client is the socket peer. `X-Forwarded-For` is ignored unless `UNCLAIMED_TRUST_PROXY=1`, and then only its right-most address is used. Addresses are never logged or stored: buckets are keyed by an HMAC-SHA256 under a random per-process secret, so keys mean nothing after a restart. At most 10,000 clients are held (least recently seen evicted first), and clients idle for 10 minutes are dropped. The limiter is per process, so several workers each apply their own limit.
+
+## Privacy and performance checks
+
+`tests/test_privacy.py` drives the assessment, question and council routes with sentinel household values and a sentinel postcode while capturing every log record at DEBUG (root, uvicorn, FastAPI, Starlette, httpx), stdout and stderr. No sentinel may appear there, in any error envelope, or in a council response. The app pins the `httpx` logger at WARNING, because httpx logs each outbound URL at INFO and the postcodes.io URL holds the postcode. An unhandled exception is answered with the 500 envelope inside the app and logged by type only, so its message, which may hold household values, never reaches the server log. The `secret-scan` workflow runs pinned gitleaks over all history with [`.gitleaks.toml`](../.gitleaks.toml).
+
+`scripts/measure_api.py` records the PRD timing row: cold start (process start to first response, including the model preload) and p50/p95/max over 100 distinct synthetic 10-person `POST /v1/assessments` requests through the ASGI app, offline. Recorded fixtures hold no 10-person households, so it needs the local provider:
+
+```sh
+uv run --extra policyengine python scripts/measure_api.py --label "<named demo hardware>"   # --json too
+```
+
+It prints the machine (platform, CPU, logical CPUs, RAM, versions) with the numbers. The target is p95 under 2 s and nothing over the 5 s deadline, recorded on the named demo hardware; a run elsewhere is indicative only. `scripts/measure_pe.py` times the provider alone.
 
 ## PolicyEngine adapter
 
