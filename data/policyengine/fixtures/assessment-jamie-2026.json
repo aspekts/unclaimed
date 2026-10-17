@@ -2,10 +2,10 @@
   "schema": "unclaimed.pe-fixture/1",
   "label": "synthetic",
   "description": "Assessment batch 1 of 1 for the synthetic 'jamie' profile: one household per take-up/liability scenario sharing one input signature, gates applied before calculation. Model estimates with illustrative inputs, not award oracles.",
-  "recorded_at": "2026-10-17T18:12:43+00:00",
+  "recorded_at": "2026-10-17T19:24:05+00:00",
   "provider": "local",
   "model_version": "2.135.3",
-  "metadata_sha256": "0438acc8a3ee3dcd48f4cf2f892bce69538a039b0867fe15b1bd8f605955b5b0",
+  "metadata_sha256": "fb7415bd05dcbe4ff92dcf454d81f4594f3fbd97de1afc97ca05ff2ea50b0464",
   "request": {
     "situation": {
       "people": {
@@ -760,6 +760,9 @@
           "local_authority": {
             "2026": "GLASGOW_CITY"
           },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
+          },
           "rent": {
             "2026": 7200.0
           },
@@ -780,6 +783,9 @@
           },
           "local_authority": {
             "2026": "GLASGOW_CITY"
+          },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
           },
           "rent": {
             "2026": 7200.0
@@ -802,6 +808,9 @@
           "local_authority": {
             "2026": "GLASGOW_CITY"
           },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
+          },
           "rent": {
             "2026": 7200.0
           },
@@ -822,6 +831,9 @@
           },
           "local_authority": {
             "2026": "GLASGOW_CITY"
+          },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
           },
           "rent": {
             "2026": 7200.0
@@ -844,6 +856,9 @@
           "local_authority": {
             "2026": "GLASGOW_CITY"
           },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
+          },
           "rent": {
             "2026": 7200.0
           },
@@ -864,6 +879,9 @@
           },
           "local_authority": {
             "2026": "GLASGOW_CITY"
+          },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
           },
           "rent": {
             "2026": 7200.0
@@ -886,6 +904,9 @@
           "local_authority": {
             "2026": "GLASGOW_CITY"
           },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
+          },
           "rent": {
             "2026": 7200.0
           },
@@ -906,6 +927,9 @@
           },
           "local_authority": {
             "2026": "GLASGOW_CITY"
+          },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
           },
           "rent": {
             "2026": 7200.0
@@ -928,6 +952,9 @@
           "local_authority": {
             "2026": "GLASGOW_CITY"
           },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
+          },
           "rent": {
             "2026": 7200.0
           },
@@ -948,6 +975,9 @@
           },
           "local_authority": {
             "2026": "GLASGOW_CITY"
+          },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
           },
           "rent": {
             "2026": 7200.0
@@ -970,6 +1000,9 @@
           "local_authority": {
             "2026": "GLASGOW_CITY"
           },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
+          },
           "rent": {
             "2026": 7200.0
           },
@@ -990,6 +1023,9 @@
           },
           "local_authority": {
             "2026": "GLASGOW_CITY"
+          },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
           },
           "rent": {
             "2026": 7200.0
@@ -1012,6 +1048,9 @@
           "local_authority": {
             "2026": "GLASGOW_CITY"
           },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
+          },
           "rent": {
             "2026": 7200.0
           },
@@ -1032,6 +1071,9 @@
           },
           "local_authority": {
             "2026": "GLASGOW_CITY"
+          },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
           },
           "rent": {
             "2026": 7200.0
@@ -1054,6 +1096,9 @@
           "local_authority": {
             "2026": "GLASGOW_CITY"
           },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
+          },
           "rent": {
             "2026": 7200.0
           },
@@ -1074,6 +1119,9 @@
           },
           "local_authority": {
             "2026": "GLASGOW_CITY"
+          },
+          "brma": {
+            "2026": "GREATER_GLASGOW"
           },
           "rent": {
             "2026": 7200.0

@@ -62,6 +62,7 @@ class RuleData:
     params: Mapping[str, Any]
     effective_from: date | None
     effective_to: date | None
+    source_ids: tuple[str, ...] = ()
 
     def in_effect(self, day: date) -> bool:
         # An undated rule cannot certify anything: legal expiry wins over freshness.
@@ -196,7 +197,9 @@ def _build(document: dict[str, Any], sha256: str, predicates: Mapping[str, Predi
         if start and end and start > end:
             issues.append(f"rule {rule_id} ends before it starts")
         issues += _unresolved(f"rule {rule_id} source_ids", body["source_ids"], sources)
-        rules[rule_id] = RuleData(rule_id, body["role"], body.get("params", {}), start, end)
+        rules[rule_id] = RuleData(
+            rule_id, body["role"], body.get("params", {}), start, end, tuple(body["source_ids"])
+        )
         public[rule_id] = {
             "id": rule_id,
             "version": body["version"],

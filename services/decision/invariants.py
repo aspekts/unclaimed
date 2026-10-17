@@ -9,8 +9,8 @@ from __future__ import annotations
 from typing import Any
 
 from decision.contract import Detail
+from decision.evidence import degraded
 
-DEGRADING_BADGES = {"synthetic", "stale", "conflict"}
 FINANCIAL_PRODUCTS = {"lifetime-isa", "help-to-save"}
 
 
@@ -20,9 +20,12 @@ def assessment_errors(body: dict[str, Any]) -> list[Detail]:
         return []
     details: list[Detail] = []
     evidence = data["sources"] + body["provenance"]
-    if any(s["badge"] in DEGRADING_BADGES for s in evidence) and not body["degraded"]:
+    if degraded(evidence) and not body["degraded"]:
         details.append(
-            Detail("/degraded", "must be true with synthetic, stale or conflicting evidence")
+            Detail(
+                "/degraded",
+                "must be true with synthetic, stale, conflicting or unverified evidence",
+            )
         )
     source_ids = {s["id"] for s in data["sources"]}
     details += _ordered("/data/headline", data["headline"], "lower_pence", "upper_pence")

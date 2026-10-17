@@ -63,6 +63,9 @@ class BroadbandOffer:
     effective_from: date | None
     effective_to: date | None
     source: Source
+    nationwide: bool = True  # available UK-wide or across Scotland, not one region
+    restricted: bool = False  # extra conditions beyond the qualifying award (e.g. nil income)
+    apply_url: str | None = None
 
 
 class CouncilResolver(Protocol):
