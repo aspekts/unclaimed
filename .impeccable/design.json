@@ -1,0 +1,408 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-17T00:00:00Z",
+  "title": "Design System: Unclaimed",
+  "extensions": {
+    "colorMeta": {
+      "brand-blue": {
+        "role": "primary",
+        "displayName": "Public-Service Blue",
+        "canonical": "#1F5FBF",
+        "tonalRamp": [
+          "#EAF1FB",
+          "#C7D7F0",
+          "#AFC6EC",
+          "#6F95D6",
+          "#1F5FBF",
+          "#184C99",
+          "#133C7A"
+        ]
+      },
+      "brand-blue-hover": {
+        "role": "primary",
+        "displayName": "Pressed Blue",
+        "canonical": "#184C99"
+      },
+      "brand-blue-deep": {
+        "role": "primary",
+        "displayName": "Deep Blue",
+        "canonical": "#133C7A"
+      },
+      "brand-blue-tint": {
+        "role": "primary",
+        "displayName": "Blue Wash",
+        "canonical": "#EAF1FB"
+      },
+      "brand-blue-soft": {
+        "role": "primary",
+        "displayName": "Soft Blue (logo dot and pending hatch only)",
+        "canonical": "#6F95D6"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#111318",
+        "tonalRamp": [
+          "#FFFFFF",
+          "#FAFAFB",
+          "#F6F7F9",
+          "#EEF0F3",
+          "#E4E6EA",
+          "#D6D9DE",
+          "#B4B9C1",
+          "#8A919B",
+          "#6B727D",
+          "#555C67",
+          "#3D434D",
+          "#1F2329",
+          "#111318"
+        ]
+      },
+      "text-strong": {
+        "role": "neutral",
+        "displayName": "Strong Grey",
+        "canonical": "#3D434D"
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Muted Grey",
+        "canonical": "#555C67"
+      },
+      "text-subtle": {
+        "role": "neutral",
+        "displayName": "Subtle Grey (icons, disabled only)",
+        "canonical": "#6B727D"
+      },
+      "border-control": {
+        "role": "neutral",
+        "displayName": "Control Edge",
+        "canonical": "#8A919B"
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#D6D9DE"
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#F6F7F9"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#FFFFFF"
+      },
+      "caution-bg": {
+        "role": "semantic",
+        "displayName": "Caution Amber",
+        "canonical": "#FFF6E8",
+        "tonalRamp": [
+          "#FFF6E8",
+          "#F0CF94",
+          "#8F5A00",
+          "#5C3B00"
+        ]
+      },
+      "error": {
+        "role": "semantic",
+        "displayName": "Error Red",
+        "canonical": "#B42318",
+        "tonalRamp": [
+          "#FEF0EE",
+          "#F2B8B0",
+          "#B42318",
+          "#912018",
+          "#6A150F"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Headline £ range on the plan, in ink, tabular."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "S1 question headline, once per journey."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Results page titles."
+      },
+      "headline-sm": {
+        "displayName": "Headline small",
+        "purpose": "Intake page titles."
+      },
+      "title-lg": {
+        "displayName": "Title large",
+        "purpose": "Section headings, drawer title, card money figures (26px)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card titles, persona names, wordmark."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Root text style; tabular figures set on the root."
+      },
+      "tag": {
+        "displayName": "Tag",
+        "purpose": "Provenance tags."
+      }
+    },
+    "fontSource": {
+      "family": "Inter",
+      "weights": "400 600 (variable, latin subset)",
+      "format": "woff2, self-hosted in bundle",
+      "display": "swap",
+      "licence": "SIL OFL 1.1, Copyright 2016 The Inter Project Authors",
+      "fallback": "-apple-system, 'Segoe UI', Roboto, Arial, sans-serif",
+      "retiredWeights": [
+        700,
+        800
+      ]
+    },
+    "shadows": [
+      {
+        "name": "card-rest",
+        "value": "0 1px 2px rgba(17, 19, 24, 0.04)",
+        "purpose": "Plan cards and main panel."
+      },
+      {
+        "name": "drawer",
+        "value": "-24px 0 56px rgba(17, 19, 24, 0.22)",
+        "purpose": "'Why this?' side drawer only."
+      }
+    ],
+    "focus": {
+      "value": "outline: 3px solid #1F5FBF",
+      "offsets": {
+        "in-card": "2px",
+        "primary-and-form-footer": "3px",
+        "logo": "4px",
+        "text-input": "1px"
+      },
+      "trigger": ":focus-visible (inputs :focus)"
+    },
+    "browserSurfaces": {
+      "selection": "background #EAF1FB; color #111318",
+      "accentColor": "#1F5FBF",
+      "caretColor": "#1F5FBF",
+      "fontSmoothing": "antialiased",
+      "linkUnderline": "1px, offset 0.18em"
+    },
+    "motion": [
+      {
+        "name": "disclosure-chevron",
+        "value": "transform 0.15s ease",
+        "purpose": "Chevron rotation on expand/collapse; the only animation."
+      }
+    ],
+    "layout": {
+      "container": "1200px max, 40px gutters",
+      "responsive": "intrinsic: auto-fit minmax(min(420px,100%),1fr) grids and clamp() padding; no breakpoint tokens",
+      "targets": {
+        "primary": "52-56px",
+        "standard": "48px",
+        "utility": "44px",
+        "inline-source-link": "36px min"
+      }
+    },
+    "contrast": {
+      "pairs": 47,
+      "text": 41,
+      "ui": 6,
+      "allPass": true,
+      "lowestText": "5.34:1 brand blue on tint",
+      "lowestControlBorder": "3.18:1 control edge on white",
+      "note": "Mid Rule #B4B9C1 (1.97:1) is not a control boundary."
+    },
+    "retired": {
+      "colors": [
+        "#0B6650",
+        "#084A3A",
+        "#0A4637",
+        "#E3F1EC",
+        "#10201A",
+        "#56655F",
+        "#D9DFDB",
+        "#F3F5F2",
+        "#F2B04A"
+      ],
+      "fonts": [
+        "Public Sans"
+      ],
+      "weights": [
+        700,
+        800
+      ],
+      "shapes": [
+        "pill 999px on text-bearing elements"
+      ]
+    },
+    "openIssues": [
+      "Eyebrow kickers (uppercase tracked labels above headings) are a carried defect, not a type role.",
+      "S2 error: £-prefix inputs overflow at 390px (pre-existing).",
+      "Mobile header crowding at 390px.",
+      "Off-scale radii left by the reskin: 12px icon tiles, 14px sample cards, 8px prefix inputs.",
+      "Close button and unselected sample card use #B4B9C1 (1.97:1) as their edge."
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Every primary action; 48px in cards, 52-56px on page footers and S1.",
+      "html": "<button class=\"ds-btn-primary\">Apply on GOV.UK</button>",
+      "css": ".ds-btn-primary{font-family:'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:6px;background:#1F5FBF;color:#FFFFFF;font-size:16px;font-weight:600;cursor:pointer}.ds-btn-primary:hover{background:#184C99}.ds-btn-primary:focus-visible{outline:3px solid #1F5FBF;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Paired secondary action such as 'Why this?'.",
+      "html": "<button class=\"ds-btn-secondary\">Why this?</button>",
+      "css": ".ds-btn-secondary{font-family:'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;min-height:48px;padding:0 20px;border:2px solid #1F5FBF;border-radius:6px;background:#FFFFFF;color:#1F5FBF;font-size:16px;font-weight:600;box-sizing:border-box;cursor:pointer}.ds-btn-secondary:hover{background:#EAF1FB;color:#184C99}.ds-btn-secondary:focus-visible{outline:3px solid #1F5FBF;outline-offset:2px}"
+    },
+    {
+      "name": "Utility Button",
+      "kind": "button",
+      "refersTo": "button-utility",
+      "description": "Header and low-priority actions such as 'Start again'.",
+      "html": "<button class=\"ds-btn-utility\">Start again</button>",
+      "css": ".ds-btn-utility{font-family:'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;min-height:44px;padding:0 16px;border:1.5px solid #8A919B;border-radius:6px;background:#FFFFFF;color:#111318;font-size:16px;font-weight:600;box-sizing:border-box;cursor:pointer}.ds-btn-utility:hover{border-color:#111318}.ds-btn-utility:focus-visible{outline:3px solid #1F5FBF;outline-offset:2px}"
+    },
+    {
+      "name": "Status Chips",
+      "kind": "chip",
+      "refersTo": "chip-status",
+      "description": "Eligibility chips with icon and word; 4px corners.",
+      "html": "<span class=\"ds-chip ds-chip-ok\">&#10003; Eligible</span> <span class=\"ds-chip ds-chip-caution\">&#9681; Conditional</span>",
+      "css": ".ds-chip{font-family:'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 8px;border-radius:4px;font-size:15px;font-weight:600;border:1px solid}.ds-chip-ok{background:#EAF1FB;border-color:#AFC6EC;color:#133C7A}.ds-chip-caution{background:#FFF6E8;border-color:#F0CF94;color:#5C3B00}"
+    },
+    {
+      "name": "Provenance Tags",
+      "kind": "chip",
+      "refersTo": "tag-official-rule",
+      "description": "curated_official_rule and model_estimate labels; 6px corners.",
+      "html": "<span class=\"ds-tag ds-tag-rule\">Official rule</span> <span class=\"ds-tag ds-tag-model\">Model estimate</span>",
+      "css": ".ds-tag{font-family:'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;padding:1px 8px;border-radius:6px;font-size:13px;font-weight:600;border:1px solid}.ds-tag-rule{background:#EAF1FB;border-color:#AFC6EC;color:#133C7A}.ds-tag-model{background:#EEF0F3;border-color:#B4B9C1;color:#3D434D}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "White panel on the ground; 1px rule, 10px corners, card-rest shadow.",
+      "html": "<div class=\"ds-card\"><strong>Universal Credit</strong><div class=\"ds-fig\">&pound;4,900 &ndash; &pound;6,800</div></div>",
+      "css": ".ds-card{font-family:'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;font-variant-numeric:tabular-nums;background:#FFFFFF;border:1px solid #D6D9DE;border-radius:10px;padding:18px 20px;box-shadow:0 1px 2px rgba(17,19,24,0.04);color:#111318;font-size:17px}.ds-card strong{font-size:22px;font-weight:600;letter-spacing:-0.01em}.ds-fig{font-size:26px;font-weight:600;letter-spacing:-0.01em}"
+    },
+    {
+      "name": "Estimate Notice",
+      "kind": "custom",
+      "refersTo": "notice-info",
+      "description": "Required notice above every result.",
+      "html": "<div class=\"ds-notice\">Estimate only &mdash; not an eligibility determination. Confirm with the awarding body before claiming.</div>",
+      "css": ".ds-notice{font-family:'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;background:#EEF3FB;border:1px solid #C3D3EE;border-radius:10px;padding:14px 16px;color:#133C7A;font-size:15px;font-weight:600}"
+    },
+    {
+      "name": "Sample-Data Banner",
+      "kind": "custom",
+      "refersTo": "sample-banner",
+      "description": "Neutral slate band marking synthetic data.",
+      "html": "<div class=\"ds-sample\"><span>SAMPLE DATA</span> You're looking at Jamie, a made-up household.</div>",
+      "css": ".ds-sample{font-family:'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;background:#EEF0F3;color:#1F2329;padding:12px 16px;font-size:15px}.ds-sample span{padding:2px 10px;border-radius:4px;background:#3D434D;color:#FFFFFF;font-size:14px;font-weight:600;margin-right:8px}"
+    },
+    {
+      "name": "Text Input (error)",
+      "kind": "input",
+      "refersTo": "input-text",
+      "description": "52px field with joined £ prefix; error state shown. Radius unresolved (see open issues).",
+      "html": "<input class=\"ds-input ds-input-err\" value=\"six hundred\" aria-invalid=\"true\">",
+      "css": ".ds-input{font-family:'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;height:52px;padding:0 14px;border:1.5px solid #8A919B;background:#FFFFFF;color:#111318;font-size:18px;box-sizing:border-box}.ds-input-err{border:2px solid #B42318}.ds-input:focus{outline:3px solid #1F5FBF;outline-offset:1px}"
+    },
+    {
+      "name": "Wordmark",
+      "kind": "custom",
+      "refersTo": "wordmark",
+      "description": "Logo tile plus wordmark; never paired with partner marks.",
+      "html": "<span class=\"ds-wm\"><svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" aria-hidden=\"true\"><rect width=\"34\" height=\"34\" rx=\"9\" fill=\"#1F5FBF\"/><path d=\"M11 9.5v8.5a6 6 0 0 0 12 0V9.5\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><circle cx=\"17\" cy=\"14.6\" r=\"2.6\" fill=\"#6F95D6\"/></svg>Unclaimed</span>",
+      "css": ".ds-wm{font-family:'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;display:inline-flex;align-items:center;gap:10px;font-size:22px;font-weight:600;letter-spacing:-0.01em;color:#111318}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Straight Answer",
+    "overview": "Unclaimed follows the category standard and plays it straight: cool, quiet product UI at a Stripe / Linear / Monzo craft bar. A cool neutral ramp on white surfaces, one public-service blue for every action, Inter at three weights with tabular figures, 1px rules and a soft card shadow. It replaced the forest-green, Public Sans 800, pill-shaped civic-fintech default.",
+    "keyCharacteristics": [
+      "Cool neutral ramp, white surfaces",
+      "One brand blue for actions, links, focus, selection",
+      "Inter 400/500/600, tabular figures",
+      "Radii 4 / 6 / 10px; circles only on equal-sided marks",
+      "1px rules, soft shadows"
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Brand blue means act here or focused/selected; never decoration or headline colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meaning-Only Hue Rule",
+        "body": "Amber only for caution, red only for errors.",
+        "section": "colors"
+      },
+      {
+        "name": "The No-Hue Sample Rule",
+        "body": "Sample and synthetic data are marked in neutral slate with the words SAMPLE DATA.",
+        "section": "colors"
+      },
+      {
+        "name": "The Three-Weight Rule",
+        "body": "Only 400, 500, 600. 700 and 800 are retired.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Money Rule",
+        "body": "tabular-nums on the root; every figure aligns.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tight-Only-When-Large Rule",
+        "body": "Negative tracking only at 22px and up.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "Separation is a 1px rule; thicker edges are interactive.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Equal-Sides Circle Rule",
+        "body": "Full rounding only where width equals height.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do use Public-Service Blue for every primary action, link, focus ring, selection and native control, and nothing else.",
+      "Do set money in Ink with tabular figures.",
+      "Do pair every status colour with words and an icon.",
+      "Do keep Inter 400/500/600, self-hosted, with the system fallback.",
+      "Do keep 3px blue focus outlines with an offset on every interactive element.",
+      "Do use 4px chips, 6px tags, 6px controls, 10px panels, circles only on equal-sided marks.",
+      "Do print the exact estimate notice above every result and copied plan."
+    ],
+    "donts": [
+      "Don't reintroduce forest green #0B6650 or its family.",
+      "Don't reintroduce Public Sans or weights 700/800.",
+      "Don't use pills on text-bearing elements.",
+      "Don't use green-tinted greys.",
+      "Don't add a second accent hue, gradients or decorative colour fields; amber is caution only.",
+      "Don't use red for money, debt or urgency.",
+      "Don't imply endorsement by Glasgow City Council, BlackRock, GUTS or any awarding body, or use their brand assets.",
+      "Don't use #B4B9C1 or lighter as the only edge of a control.",
+      "Don't set body text in Subtle Grey.",
+      "Don't use hard zero-blur offset shadows."
+    ]
+  }
+}
