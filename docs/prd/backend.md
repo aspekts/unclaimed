@@ -2,6 +2,8 @@
 
 17 October 2026 · Owners: Marcus (`aspekts`) and Kay (`naykakashima`) · Design and acceptance plan; implementation pending.
 
+Initial kickoff direction: [ADR 0007](../adr/0007-hackathon-contract-decisions.md) records Marcus's Q1–Q7 decisions and approved local PE pin. It supersedes the freshness-first task, new public evaluated-predicate trace and quick-wins control for this hackathon slice. Kay can start with the shared public snapshot interface instead of the omitted freshness adapter. The [minimum-facts contract](facts-contract.md) is the common Q5 design baseline; current OpenAPI remains the wire contract until amended. Marcus explicitly owns Q4. Shared-engine split and remaining B0 sign-offs are still pending.
+
 ## Outcome, scope and boundaries
 
 For Jamie, a 24-year-old single parent in Glasgow working about 20 hours/week, answer **“Which three should I claim first?”** with a feasible, evidenced sequence and incremental first-year portfolio range. Support fewer than three actions. Alex, 20, in an all-student flat, is the labelled second run. The [technical PRD](../PRD.md), [engine](../decision-engine.md), [architecture](../architecture.md), [adapter](../policyengine-integration.md), [sources](../data-sources.md), [tests](../testing-strategy.md), [ADRs](../adr/README.md) and [OpenAPI](../../api/openapi.yaml) are normative.

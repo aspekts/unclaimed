@@ -2,6 +2,8 @@
 
 Proposed design only. [PRD](PRD.md) fixes Jamie as primary and six core entitlement groups; Alex is a “same engine, different answer” second run.
 
+The initial hackathon direction in [ADR 0007](adr/0007-hackathon-contract-decisions.md) supersedes requirements for a new public evaluated-predicate trace and quick-wins control in this slice. Keep internal gates/reconciliation and the existing public evidence fields. Use the [shared minimum-facts contract](prd/facts-contract.md) as Q5's common design baseline; adopt it in OpenAPI before dependent implementation.
+
 ## Evaluation pipeline
 
 1. Validate confirmed facts, units, period, entities and jurisdiction; preserve unknowns.
@@ -64,3 +66,5 @@ region chooses Scotland's CTR scheme; local_authority does not. The supplied Jam
 | university-id, course-id, residency-category | Curated registry IDs; unknown supported |
 
 This registry is intentionally a first-slice design. Full benefit/SAAS residency and exception questionnaires require verified rules before expansion; no unmapped answer implies eligibility. Link partner/child facts through `people` and validate exactly one self, unique IDs and age/relationship consistency. Money ranges must have lower ≤ upper; `complete=true` requires question=null and `complete=false` requires a question.
+
+Q5's structured award, council-tax, broadband and per-person bus records supersede overlapping registry entries for new intake once adopted in OpenAPI. Do not accept competing sources of truth or invent aliases during implementation. Marcus owns the Q4 question-type schema extension and validation.
