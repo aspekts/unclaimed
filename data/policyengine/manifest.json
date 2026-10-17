@@ -32,6 +32,36 @@
       "path": "fixtures/alex-uc-gate-only-2026.json",
       "sha256": "45ab1fdf270684db3807029988644403ecf1b04ae1fcb4cb50b5ec7911facdb7",
       "request_key": "fd19c2f17428b43dfc128060b4ceaae4ec1a542356f9ab897e18e8b6909bf40b"
+    },
+    {
+      "path": "fixtures/alex-uc-gate-maidstone-2026.json",
+      "sha256": "722f4e73e3257f5ab1f5198e3ebd10cc274f037ea417dc92949e0fed089367f3",
+      "request_key": "d796691ffa1a2a42af89b2591f11dc193db8253d75741c0baeadc336dc51a276"
+    },
+    {
+      "path": "fixtures/assessment-jamie-2026.json",
+      "sha256": "3d01ee77c8ddfe44a930cd779f08ea2b64fbb8778aa0aa5c97e06edb4525f2e8",
+      "request_key": "59bed8c9c552d593602f4aae1475e3e8d5a10268a2201aec32bca914a2438679"
+    },
+    {
+      "path": "fixtures/assessment-alex-exceptions-unanswered-1-2026.json",
+      "sha256": "6d9572d7f63ab879367863518d855e0c9a2971adda678d082abcf5cc85d3560e",
+      "request_key": "755edad4c0281f404f1f35e8c0765d5aba7cdf5a157c904df81560d4240d5d16"
+    },
+    {
+      "path": "fixtures/assessment-alex-exceptions-unanswered-2-2026.json",
+      "sha256": "784da234d781576faf94a3a8cb3e98ce1f157a368c05f23314b4f2f2488611f6",
+      "request_key": "660ac10fd30ea26340dc3b35cade4b38e33a1eb8d6e54727ff790b4d8da40e26"
+    },
+    {
+      "path": "fixtures/assessment-morgan-student-lone-parent-2026.json",
+      "sha256": "e46d11113dfd60d57c876bea972b0d1c20065d6b6985f5033806762ca153f6a2",
+      "request_key": "94c5bb83f3bd38bc21b39de9cdca05fd624fce88d9ec59332df08486f6870d6d"
+    },
+    {
+      "path": "fixtures/assessment-riley-mixed-household-2026.json",
+      "sha256": "c9b59be9f89dbf28fb7139131e08aa5175cc8f14648c4c5564536db5363bc892",
+      "request_key": "a0df976d3c31161d36216b8e2bdc28051168fec9524a7508098cfe6ba2ab27a7"
     }
   ],
   "hosted_observation": {

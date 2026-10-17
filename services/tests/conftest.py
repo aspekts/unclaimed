@@ -15,6 +15,7 @@ ROUTES = {
     "/v1/entitlements": "get",
     "/v1/rules/{id}": "get",
     "/v1/sources/health": "get",
+    "/v1/councils/resolve": "post",
 }
 
 

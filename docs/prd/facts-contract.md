@@ -2,7 +2,7 @@
 
 17 October 2026 · Q5 design baseline selected by the working agent under Marcus's instruction. Applies to frontend intake, API validation, decision rules, PE mapping and fixtures. Marcus owns the wire contract; Kay reviews source/rule meanings; Abdu and Sophina consume the same fields.
 
-This is the shared implementation brief, **not yet an accepted wire payload**. Add these optional fields to `api/openapi.yaml` before wiring consumers or accepting them. Existing request examples remain valid. Marcus separately owns Q4's question-type schema extension and validation. Do not create competing question IDs or frontend-only substitutes for these facts.
+Adopted in OpenAPI 0.3.0 as optional fields with runtime cross-field validation ([ADR 0009](../adr/0009-b2-orchestration-decisions.md)); this brief remains the semantic reference for those fields. Existing request examples remain valid. Marcus separately owns Q4's question-type schema extension and validation. Do not create competing question IDs or frontend-only substitutes for these facts.
 
 ## Common semantics
 
