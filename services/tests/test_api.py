@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 
 import pytest
@@ -360,87 +361,76 @@ def test_household_size_limit(client, jamie_request, size):
         assert response.status_code == 200
 
 
-def _set_person_income(facts, value):
-    facts["people"][0]["employment_income_annual_pence"] = value
+def set_pointer(document, pointer, value):
+    """Set a JSON-pointer location, creating missing objects on the way."""
+    *parents, leaf = pointer.removeprefix("/").split("/")
+    for part in parents:
+        if isinstance(document, list):
+            document = document[int(part)]
+        else:
+            document = document.setdefault(part, {})
+    document[leaf] = value
 
 
-def _set_fact(name):
-    def set_(facts, value):
-        facts[name] = value
-
-    return set_
-
-
-def _set_council_tax(name):
-    def set_(facts, value):
-        # The gross bill is raised too, so only the schema bound is under test.
-        facts["council_tax_annual_pence"] = value
-        facts["council_tax"] = {name: value}
-
-    return set_
-
-
-def _set_award(facts, value):
-    facts["benefit_awards"] = [
-        {"entitlement_id": "child-benefit", "status": "awarded", "current_annual_pence": value}
-    ]
-
-
-def _set_broadband(name):
-    def set_(facts, value):
-        facts["broadband"] = {name: value}
-
-    return set_
-
-
-def _set_bus_spend(facts, value):
-    facts["bus_travel"] = [{"person_id": "child", "eligible_spend_annual_pence": value}]
-
-
-# (schema, property, where it is set, JSON pointer of the value)
+# (schema, property, JSON pointer of the value, facts it needs to be otherwise valid)
 MONEY = [
-    ("Person", "employment_income_annual_pence", _set_person_income, "/facts/people/0/"),
-    ("Facts", "rent_annual_pence", _set_fact("rent_annual_pence"), "/facts/"),
-    ("Facts", "council_tax_annual_pence", _set_fact("council_tax_annual_pence"), "/facts/"),
-    ("Facts", "capital_pence", _set_fact("capital_pence"), "/facts/"),
-    ("BenefitAward", "current_annual_pence", _set_award, "/facts/benefit_awards/0/"),
+    ("Person", "employment_income_annual_pence", "/facts/people/0/", {}),
+    ("Facts", "rent_annual_pence", "/facts/", {}),
+    ("Facts", "council_tax_annual_pence", "/facts/", {}),
+    ("Facts", "capital_pence", "/facts/", {}),
+    (
+        "BenefitAward",
+        "current_annual_pence",
+        "/facts/benefit_awards/0/",
+        {"benefit_awards": [{"entitlement_id": "child-benefit", "status": "awarded"}]},
+    ),
+    # The gross bill is at its maximum too, so only the schema bound is under test.
     (
         "CouncilTaxFacts",
         "current_bill_annual_pence",
-        _set_council_tax("current_bill_annual_pence"),
         "/facts/council_tax/",
+        {"council_tax_annual_pence": 100_000_000},
     ),
     (
         "CouncilTaxFacts",
         "current_ctr_annual_pence",
-        _set_council_tax("current_ctr_annual_pence"),
         "/facts/council_tax/",
+        {"council_tax_annual_pence": 100_000_000},
     ),
+    ("BroadbandFacts", "current_monthly_pence", "/facts/broadband/", {}),
+    ("BroadbandFacts", "exit_cost_pence", "/facts/broadband/", {}),
     (
-        "BroadbandFacts",
-        "current_monthly_pence",
-        _set_broadband("current_monthly_pence"),
-        "/facts/broadband/",
+        "BusTravel",
+        "eligible_spend_annual_pence",
+        "/facts/bus_travel/0/",
+        {"bus_travel": [{"person_id": "child"}]},
     ),
-    ("BroadbandFacts", "exit_cost_pence", _set_broadband("exit_cost_pence"), "/facts/broadband/"),
-    ("BusTravel", "eligible_spend_annual_pence", _set_bus_spend, "/facts/bus_travel/0/"),
 ]
 
 
-@pytest.mark.parametrize(("schema", "name", "set_", "pointer"), MONEY, ids=[m[1] for m in MONEY])
-def test_monetary_amount_over_the_limit_is_422(client, jamie_request, schema, name, set_, pointer):
-    jamie_request["mode"] = "live"
-    set_(jamie_request["facts"], schema_property(schema, name)["maximum"] + 1)
-    assert_422(client, jamie_request, {(pointer + name, "is above the maximum")})
+@pytest.fixture(params=MONEY, ids=[m[1] for m in MONEY])
+def money(request, jamie_request):
+    """A request whose monetary fact sits `offset` pence above its schema maximum."""
+    schema, name, parent, setup = request.param
+
+    def build(offset):
+        body = copy.deepcopy(jamie_request)
+        body["mode"] = "live"
+        body["facts"] |= copy.deepcopy(setup)
+        set_pointer(body, parent + name, schema_property(schema, name)["maximum"] + offset)
+        return body, parent + name
+
+    return build
 
 
-@pytest.mark.parametrize(("schema", "name", "set_", "pointer"), MONEY, ids=[m[1] for m in MONEY])
-def test_monetary_amount_at_the_limit_is_accepted(
-    client, jamie_request, schema, name, set_, pointer
-):
-    jamie_request["mode"] = "live"
-    set_(jamie_request["facts"], schema_property(schema, name)["maximum"])
-    response = post(client, ASSESS, jamie_request)
+def test_monetary_amount_over_the_limit_is_422(client, money):
+    body, pointer = money(1)
+    assert_422(client, body, {(pointer, "is above the maximum")})
+
+
+def test_monetary_amount_at_the_limit_is_accepted(client, money):
+    body, _ = money(0)
+    response = post(client, ASSESS, body)
     assert_contract(response, ASSESS)
     assert response.status_code == 200, details(response)
 
