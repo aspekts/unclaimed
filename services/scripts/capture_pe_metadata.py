@@ -157,6 +157,25 @@ def main() -> None:
         }
     )
     manifest.setdefault("fixtures", [])
+    # Kay's SourceManifestEntry shape (services/integration/manifest.ts) for the combined
+    # source manifest; public_source() strips the internal fields for API responses.
+    manifest["source"] = {
+        "id": "policyengine",
+        "url": f"https://pypi.org/project/policyengine-uk/{model_version}/",
+        "last_checked_at": None,
+        "verification": "unverified_check_before_build",
+        "badge": "model_estimate",
+        "licence": "AGPL-3.0",
+        "role": "calculation_provider",
+        "publisher": "PolicyEngine",
+        "jurisdiction": "UK",
+        "retrieved_at": manifest["metadata"]["captured_at"],
+        "hash": f"sha256:{manifest['metadata']['sha256']}",
+        "version": model_version,
+        "owner": "Marcus",
+        "reviewer": "Kay",
+        "verification_status": "pending_review",
+    }
     if args.hosted_metadata:
         hosted_document = json.loads(args.hosted_metadata.read_text())
         observation = {

@@ -2,10 +2,10 @@ name: services
 
 on:
   pull_request:
-    paths: ["services/**", "api/**", "data/policyengine/**", ".github/workflows/services.yml"]
+    paths: ["services/**", "api/**", "data/policyengine/**", "data/fixtures/**", ".github/workflows/services.yml"]
   push:
     branches: [main]
-    paths: ["services/**", "api/**", "data/policyengine/**", ".github/workflows/services.yml"]
+    paths: ["services/**", "api/**", "data/policyengine/**", "data/fixtures/**", ".github/workflows/services.yml"]
 
 permissions:
   contents: read
@@ -24,3 +24,13 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
+
+  integration-ts:
+    # Kay's TypeScript adapters/types: Node's built-in test runner and type stripping, no deps.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test "services/integration/__tests__/*.test.ts"

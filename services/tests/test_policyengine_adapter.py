@@ -212,3 +212,52 @@ def test_recorded_requests_pass_validation():
         SNAPSHOT.validate_request(
             fixture_request(json.loads((DATA_DIR / entry["path"]).read_text()))
         )
+
+
+# Kay's source manifest types (services/integration/manifest.ts)
+
+MANIFEST_TS = DATA_DIR.parents[1] / "services" / "integration" / "manifest.ts"
+
+
+def ts_interface_fields(name: str) -> tuple[set[str], set[str]]:
+    """(required, optional) field names of a TypeScript interface, including its base."""
+    import re
+
+    source = MANIFEST_TS.read_text()
+    match = re.search(rf"interface {name}(?: extends (\w+))? \{{(.*?)\n\}}", source, re.S)
+    required, optional = set(), set()
+    for field, mark in re.findall(r"^\s+(\w+)(\??):", match.group(2), re.M):
+        (optional if mark else required).add(field)
+    if match.group(1):
+        base_required, base_optional = ts_interface_fields(match.group(1))
+        required |= base_required
+        optional |= base_optional
+    return required, optional
+
+
+def ts_union(name: str) -> set[str]:
+    import re
+
+    body = re.search(rf"type {name} =(.*?);", MANIFEST_TS.read_text(), re.S).group(1)
+    return set(re.findall(r'"([^"]+)"', body))
+
+
+def test_pe_source_entry_matches_kays_manifest_type():
+    entry = load_manifest()["source"]
+    required, optional = ts_interface_fields("SourceManifestEntry")
+    assert required <= set(entry) <= required | optional
+    assert entry["jurisdiction"] in ts_union("SourceJurisdiction")
+    assert entry["verification_status"] in ts_union("ManifestVerificationStatus")
+    assert entry["hash"] == f"sha256:{SNAPSHOT.sha256}"
+    assert entry["version"] == SNAPSHOT.model_version
+
+
+def test_public_source_strips_internal_fields_and_matches_openapi():
+    from decision import contract
+    from integration.policyengine import public_source
+
+    source = public_source(load_manifest()["source"])
+    required, optional = ts_interface_fields("Source")
+    assert set(source) <= required | optional
+    assert "hash" not in source and "owner" not in source
+    assert contract.schema_errors("Source", source) == []

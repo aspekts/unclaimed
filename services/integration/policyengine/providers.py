@@ -42,6 +42,25 @@ def load_snapshot(data_dir: Path = DATA_DIR) -> MetadataSnapshot:
     return snapshot
 
 
+# Public OpenAPI Source fields; everything else in a manifest entry stays internal.
+PUBLIC_SOURCE_FIELDS = (
+    "id",
+    "url",
+    "last_checked_at",
+    "verification",
+    "badge",
+    "effective_from",
+    "effective_to",
+    "licence",
+    "role",
+)
+
+
+def public_source(entry: dict[str, Any]) -> dict[str, Any]:
+    """Project a SourceManifestEntry onto the public Source shape."""
+    return {k: entry[k] for k in PUBLIC_SOURCE_FIELDS if k in entry}
+
+
 @dataclass(frozen=True)
 class Health:
     status: str  # available | stale | unavailable | unknown

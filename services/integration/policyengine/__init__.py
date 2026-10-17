@@ -9,6 +9,7 @@ from integration.policyengine.providers import (
     load_manifest,
     load_snapshot,
     make_provider,
+    public_source,
 )
 from integration.policyengine.types import (
     AdapterError,
@@ -30,4 +31,5 @@ __all__ = [
     "load_manifest",
     "load_snapshot",
     "make_provider",
+    "public_source",
 ]
