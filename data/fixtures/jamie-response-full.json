@@ -16,14 +16,14 @@
           "value_basis": "first_year_cash"
         },
         "likelihood": "likely",
-        "expected_first_year_value_pence": 330000,
+        "expected_first_year_value_pence": null,
         "base_scenario_first_year_value_pence": null,
         "rule_ids": [
           "uc-basic-eligibility",
           "uc-student-exception",
           "uc-earnings-taper"
         ],
-        "source_ids": ["govuk-uc-eligibility", "govuk-content-api-uc"],
+        "source_ids": ["govuk-uc-eligibility"],
         "prerequisite_ids": [],
         "exclusive_group": null,
         "effort_minutes_range": {
@@ -58,7 +58,7 @@
           "value_basis": "first_year_cash"
         },
         "likelihood": "likely",
-        "expected_first_year_value_pence": 96200,
+        "expected_first_year_value_pence": null,
         "base_scenario_first_year_value_pence": null,
         "rule_ids": [
           "scp-qualifying-benefit",
@@ -84,7 +84,7 @@
           "Notify Social Security Scotland of changes in qualifying benefit status.",
           "Child must remain ordinarily resident in Scotland."
         ],
-        "waiting_time_note": null,
+        "waiting_time_note": "Not recorded for this synthetic fixture.",
         "risks": [
           "Award pauses if qualifying benefit lapses before child's sixth birthday."
         ]
@@ -124,7 +124,7 @@
         "ongoing_obligations": [
           "Report changes in income, capital or household composition to GCC."
         ],
-        "waiting_time_note": null,
+        "waiting_time_note": "Not recorded for this synthetic fixture.",
         "risks": [
           "Reduction amount depends on income, capital and applicable amounts — confirm with GCC.",
           "CTR is not transferable between council areas."
@@ -135,7 +135,7 @@
       {
         "id": "govuk-uc-eligibility",
         "url": "https://www.gov.uk/universal-credit/eligibility",
-        "last_checked_at": "2026-10-17",
+        "last_checked_at": null,
         "verification": "unverified_check_before_build",
         "badge": "synthetic",
         "effective_from": null,
@@ -145,7 +145,7 @@
       {
         "id": "mygov-scp",
         "url": "https://www.mygov.scot/scottish-child-payment",
-        "last_checked_at": "2026-10-17",
+        "last_checked_at": null,
         "verification": "unverified_check_before_build",
         "badge": "synthetic",
         "effective_from": null,
@@ -155,7 +155,7 @@
       {
         "id": "mygov-ctr",
         "url": "https://www.mygov.scot/council-tax/discounts-exemptions-and-reductions",
-        "last_checked_at": "2026-10-17",
+        "last_checked_at": null,
         "verification": "unverified_check_before_build",
         "badge": "synthetic",
         "effective_from": null,
@@ -165,7 +165,7 @@
       {
         "id": "bill-glasgow-2026-27",
         "url": "https://www.gov.scot/publications/council-tax-datasets/",
-        "last_checked_at": "2026-10-17",
+        "last_checked_at": null,
         "verification": "unverified_check_before_build",
         "badge": "synthetic",
         "effective_from": "2026-04-01",
@@ -206,12 +206,12 @@
     ]
   },
   "errors": [],
-  "degraded": false,
+  "degraded": true,
   "provenance": [
     {
       "id": "govuk-uc-eligibility",
       "url": "https://www.gov.uk/universal-credit/eligibility",
-      "last_checked_at": "2026-10-17",
+      "last_checked_at": null,
       "verification": "unverified_check_before_build",
       "badge": "synthetic",
       "effective_from": null,
@@ -221,7 +221,7 @@
     {
       "id": "mygov-scp",
       "url": "https://www.mygov.scot/scottish-child-payment",
-      "last_checked_at": "2026-10-17",
+      "last_checked_at": null,
       "verification": "unverified_check_before_build",
       "badge": "synthetic",
       "effective_from": null,
@@ -231,7 +231,7 @@
     {
       "id": "mygov-ctr",
       "url": "https://www.mygov.scot/council-tax/discounts-exemptions-and-reductions",
-      "last_checked_at": "2026-10-17",
+      "last_checked_at": null,
       "verification": "unverified_check_before_build",
       "badge": "synthetic",
       "effective_from": null,
@@ -241,7 +241,7 @@
     {
       "id": "bill-glasgow-2026-27",
       "url": "https://www.gov.scot/publications/council-tax-datasets/",
-      "last_checked_at": "2026-10-17",
+      "last_checked_at": null,
       "verification": "unverified_check_before_build",
       "badge": "synthetic",
       "effective_from": "2026-04-01",
