@@ -1,0 +1,611 @@
+{
+  "schema": "unclaimed.rule-pack/1",
+  "version": "glasgow-2026-27-draft",
+  "label": "draft",
+  "description": "Glasgow City 2026/27 draft rule pack: official sources and parameters, reusing the stand-in predicate logic. Pending Kay's two-person review (ADR 0010); every source stays unverified_check_before_build until then.",
+  "jurisdiction": "Glasgow City, Scotland",
+  "sources": [
+    {
+      "id": "gov-uk-uc-students",
+      "url": "https://www.gov.uk/guidance/universal-credit-and-students",
+      "last_checked_at": "2026-10-17T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "uc-regulations-2013-reg-14",
+      "url": "https://www.legislation.gov.uk/uksi/2013/376/regulation/14",
+      "last_checked_at": "2026-10-17T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "ctr-scotland-regulations-2021",
+      "url": "https://www.legislation.gov.uk/ssi/2021/249/contents",
+      "last_checked_at": "2026-10-17T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "mygov-council-tax-discounts",
+      "url": "https://www.mygov.scot/council-tax/discounts-exemptions-and-reductions",
+      "last_checked_at": "2026-10-17T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "mygov-scottish-child-payment",
+      "url": "https://www.mygov.scot/scottish-child-payment",
+      "last_checked_at": "2026-10-17T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "transport-scotland-ypfbt",
+      "url": "https://www.transport.gov.scot/concessionary-travel/young-persons-free-bus-travel-scheme/",
+      "last_checked_at": "2026-10-17T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "ofcom-social-tariffs-guidance",
+      "url": "https://www.ofcom.org.uk/phones-and-broadband/saving-money/social-tariffs",
+      "last_checked_at": "2026-10-17T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    }
+  ],
+  "entitlements": [
+    {
+      "id": "universal-credit",
+      "name": "Universal Credit",
+      "method": "policyengine",
+      "scope": "core",
+      "required_inputs": [
+        "people",
+        "rent_annual_pence",
+        "capital_pence",
+        "student-dependent-child"
+      ],
+      "verification": "unverified_check_before_build",
+      "rule_ids": [
+        "uc-student-exclusion"
+      ],
+      "source_ids": [
+        "gov-uk-uc-students",
+        "uc-regulations-2013-reg-14"
+      ],
+      "value_basis": "first_year_cash",
+      "likelihood": "likely",
+      "effort_minutes": [
+        45,
+        90
+      ],
+      "effort_basis": "Editorial estimate (unvalidated); waits assume a monthly assessment period where relevant.",
+      "waiting_weeks": [
+        5,
+        5,
+        7
+      ],
+      "waiting_time_note": "First payment usually about five weeks after the claim.",
+      "apply_url": "https://www.gov.uk/apply-universal-credit",
+      "exclusive_group": null,
+      "prerequisite_ids": [],
+      "assumptions": [],
+      "ongoing_obligations": [
+        "Report changes in income, rent or household."
+      ],
+      "risks": [
+        "Overpayments must be repaid if circumstances are not reported."
+      ]
+    },
+    {
+      "id": "scottish-child-payment",
+      "name": "Scottish Child Payment",
+      "method": "policyengine",
+      "scope": "core",
+      "required_inputs": [
+        "people",
+        "benefit_awards"
+      ],
+      "verification": "unverified_check_before_build",
+      "rule_ids": [
+        "scp-eligible-child"
+      ],
+      "source_ids": [
+        "mygov-scottish-child-payment"
+      ],
+      "value_basis": "first_year_cash",
+      "likelihood": "likely",
+      "effort_minutes": [
+        15,
+        30
+      ],
+      "effort_basis": "Editorial estimate (unvalidated); waits assume a monthly assessment period where relevant.",
+      "waiting_weeks": [
+        2,
+        4,
+        8
+      ],
+      "waiting_time_note": "Starts once a qualifying benefit is awarded.",
+      "apply_url": "https://www.mygov.scot/scottish-child-payment/how-to-apply",
+      "exclusive_group": null,
+      "prerequisite_ids": [
+        "universal-credit"
+      ],
+      "assumptions": [],
+      "ongoing_obligations": [
+        "Tell Social Security Scotland if the qualifying award stops."
+      ],
+      "risks": []
+    },
+    {
+      "id": "council-tax-reduction",
+      "name": "Council Tax Reduction",
+      "method": "policyengine",
+      "scope": "core",
+      "required_inputs": [
+        "people",
+        "council_tax_annual_pence",
+        "council_tax"
+      ],
+      "verification": "unverified_check_before_build",
+      "rule_ids": [
+        "ctr-student-exclusion"
+      ],
+      "source_ids": [
+        "ctr-scotland-regulations-2021",
+        "mygov-council-tax-discounts"
+      ],
+      "value_basis": "first_year_bill_saving",
+      "likelihood": "likely",
+      "effort_minutes": [
+        20,
+        40
+      ],
+      "effort_basis": "Editorial estimate (unvalidated); waits assume a monthly assessment period where relevant.",
+      "waiting_weeks": [
+        0,
+        2,
+        6
+      ],
+      "waiting_time_note": "Applied to the bill after the council decides the claim.",
+      "apply_url": null,
+      "exclusive_group": null,
+      "prerequisite_ids": [],
+      "assumptions": [],
+      "ongoing_obligations": [
+        "Report changes in income or household."
+      ],
+      "risks": []
+    },
+    {
+      "id": "council-tax-relief",
+      "name": "Council tax exemption or single person discount",
+      "method": "own_rule",
+      "scope": "core",
+      "required_inputs": [
+        "people",
+        "council_tax_annual_pence",
+        "all-occupants-full-time-students",
+        "non-disregarded-adult-count"
+      ],
+      "verification": "unverified_check_before_build",
+      "rule_ids": [
+        "council-tax-liability-route"
+      ],
+      "source_ids": [
+        "mygov-council-tax-discounts"
+      ],
+      "value_basis": "first_year_bill_saving",
+      "likelihood": "certain",
+      "effort_minutes": [
+        10,
+        20
+      ],
+      "effort_basis": "Editorial estimate (unvalidated); waits assume a monthly assessment period where relevant.",
+      "waiting_weeks": [
+        0,
+        2,
+        4
+      ],
+      "waiting_time_note": "Applied to the bill once the council confirms the occupants.",
+      "apply_url": null,
+      "exclusive_group": "council-tax-liability-route",
+      "prerequisite_ids": [],
+      "assumptions": [],
+      "ongoing_obligations": [
+        "Tell the council if someone moves in or stops studying."
+      ],
+      "risks": []
+    },
+    {
+      "id": "broadband-social-tariff",
+      "name": "Broadband social tariff",
+      "method": "curated",
+      "scope": "core",
+      "required_inputs": [
+        "broadband",
+        "benefit_awards"
+      ],
+      "verification": "unverified_check_before_build",
+      "rule_ids": [
+        "broadband-social-tariff-offer"
+      ],
+      "source_ids": [
+        "ofcom-social-tariffs-guidance"
+      ],
+      "value_basis": "first_year_bill_saving",
+      "likelihood": "possible",
+      "effort_minutes": [
+        30,
+        60
+      ],
+      "effort_basis": "Editorial estimate (unvalidated); waits assume a monthly assessment period where relevant.",
+      "waiting_weeks": [
+        1,
+        2,
+        4
+      ],
+      "waiting_time_note": "Starts when the provider switches the contract.",
+      "apply_url": "https://www.ofcom.org.uk/phones-and-broadband/saving-money/social-tariffs",
+      "exclusive_group": null,
+      "prerequisite_ids": [
+        "universal-credit"
+      ],
+      "assumptions": [],
+      "ongoing_obligations": [],
+      "risks": [
+        "Provider availability and contract terms vary."
+      ]
+    },
+    {
+      "id": "young-persons-free-bus",
+      "name": "Young Persons' Free Bus Travel",
+      "method": "own_rule",
+      "scope": "core",
+      "required_inputs": [
+        "people",
+        "bus_travel"
+      ],
+      "verification": "unverified_check_before_build",
+      "rule_ids": [
+        "ypfbt-age-range"
+      ],
+      "source_ids": [
+        "transport-scotland-ypfbt"
+      ],
+      "value_basis": "first_year_bill_saving",
+      "likelihood": "certain",
+      "effort_minutes": [
+        15,
+        30
+      ],
+      "effort_basis": "Editorial estimate (unvalidated); waits assume a monthly assessment period where relevant.",
+      "waiting_weeks": [
+        2,
+        3,
+        6
+      ],
+      "waiting_time_note": "Travel is free once the card arrives.",
+      "apply_url": "https://www.transport.gov.scot/concessionary-travel/young-persons-free-bus-travel-scheme/",
+      "exclusive_group": null,
+      "prerequisite_ids": [],
+      "assumptions": [],
+      "ongoing_obligations": [],
+      "risks": []
+    }
+  ],
+  "questions": [
+    {
+      "id": "student-dependent-child",
+      "prompt": "Are you, as a full-time student, responsible for a child who lives with you?",
+      "why": "Full-time students are usually excluded from Universal Credit and Council Tax Reduction, but not if they are responsible for a child.",
+      "can_skip": true,
+      "choices": []
+    },
+    {
+      "id": "student-disability-exception",
+      "prompt": "Do you get a disability benefit, or have limited capability for work?",
+      "why": "Some disabled students can still get Universal Credit and Council Tax Reduction.",
+      "can_skip": true,
+      "choices": []
+    },
+    {
+      "id": "other-student-uc-exception",
+      "prompt": "Does another Universal Credit student exception apply to you?",
+      "why": "A few other situations let full-time students claim Universal Credit.",
+      "can_skip": true,
+      "choices": []
+    },
+    {
+      "id": "student-funding-annual-pence",
+      "prompt": "How much student funding do you get in a year?",
+      "why": "Student income counts in the means test, and the model cannot see it.",
+      "can_skip": true,
+      "choices": []
+    },
+    {
+      "id": "all-occupants-full-time-students",
+      "prompt": "Is everyone who lives with you a full-time student?",
+      "why": "Homes where everyone is a full-time student are exempt from council tax.",
+      "can_skip": true,
+      "choices": []
+    },
+    {
+      "id": "non-disregarded-adult-count",
+      "prompt": "How many adults live with you who are not full-time students?",
+      "why": "With only one counted adult the bill is cut by a quarter before any reduction.",
+      "can_skip": true,
+      "choices": []
+    },
+    {
+      "id": "council-tax-band",
+      "prompt": "Which council tax band is your home in?",
+      "why": "The band sets the bill that any discount or reduction is taken from.",
+      "can_skip": true,
+      "choices": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H"
+      ]
+    },
+    {
+      "id": "broadband-current-monthly-pence",
+      "prompt": "How much do you pay for broadband each month?",
+      "why": "A social tariff only saves money if it costs less than your current deal.",
+      "can_skip": true,
+      "choices": []
+    },
+    {
+      "id": "broadband-exit-cost-pence",
+      "prompt": "What would it cost to leave your current broadband contract?",
+      "why": "An exit fee is taken off the first-year saving.",
+      "can_skip": true,
+      "choices": []
+    }
+  ],
+  "rules": [
+    {
+      "id": "uc-student-exclusion",
+      "role": "uc_student_gate",
+      "version": "glasgow-2026-27-draft",
+      "effective_from": "2026-04-01",
+      "effective_to": "2027-03-31",
+      "verification": "unverified_check_before_build",
+      "source_ids": [
+        "gov-uk-uc-students",
+        "uc-regulations-2013-reg-14"
+      ],
+      "exclusive_group": null,
+      "prerequisite_ids": [],
+      "predicates": [
+        "If every claimant is a confirmed full-time student, UC is excluded unless an exception applies: responsible for a child, disability with limited capability for work and PIP/DLA, or another listed exception.",
+        "A partner who is not a full-time student keeps the joint claim open.",
+        "Unknown status or unanswered exceptions never exclude."
+      ],
+      "explanation_template": "Your student status and exceptions are compared with the Universal Credit student rule.",
+      "affected_amounts": [
+        "universal-credit"
+      ],
+      "value_base": "Applied before calculation: a confirmed exclusion sends is_uc_eligible=false.",
+      "params": {
+        "exception_question_ids": [
+          "student-dependent-child",
+          "student-disability-exception",
+          "other-student-uc-exception"
+        ]
+      }
+    },
+    {
+      "id": "ctr-student-exclusion",
+      "role": "ctr_student_gate",
+      "version": "glasgow-2026-27-draft",
+      "effective_from": "2026-04-01",
+      "effective_to": "2027-03-31",
+      "verification": "unverified_check_before_build",
+      "source_ids": [
+        "ctr-scotland-regulations-2021",
+        "mygov-council-tax-discounts"
+      ],
+      "exclusive_group": null,
+      "prerequisite_ids": [],
+      "predicates": [
+        "Full-time students are generally excluded from Council Tax Reduction unless an exception applies, such as responsibility for a child or disability.",
+        "Enforced in the input plan: the model has no CTR eligibility input."
+      ],
+      "explanation_template": "Your student status is compared with the Scottish Council Tax Reduction student rule.",
+      "affected_amounts": [
+        "council-tax-reduction"
+      ],
+      "value_base": "Enforced in the input plan (no CTR eligibility input exists in the model). CTR is calculated only on the residual liability after exemption or discount.",
+      "params": {
+        "exception_question_ids": [
+          "student-dependent-child",
+          "student-disability-exception"
+        ]
+      }
+    },
+    {
+      "id": "student-income-unmodelled",
+      "role": "student_income",
+      "version": "glasgow-2026-27-draft",
+      "effective_from": "2026-04-01",
+      "effective_to": "2027-03-31",
+      "verification": "unverified_check_before_build",
+      "source_ids": [
+        "gov-uk-uc-students",
+        "ctr-scotland-regulations-2021"
+      ],
+      "exclusive_group": null,
+      "prerequisite_ids": [],
+      "predicates": [
+        "An excepted full-time student's UC and CTR amounts stay unresolved until student funding is confirmed as nil, because the model has no student-income input."
+      ],
+      "explanation_template": "Student funding counts in the means test.",
+      "affected_amounts": [
+        "universal-credit",
+        "council-tax-reduction"
+      ],
+      "value_base": "Disputed amounts count only in the upper bound.",
+      "params": {
+        "funding_question_id": "student-funding-annual-pence",
+        "exception_question_ids": [
+          "other-student-uc-exception",
+          "student-dependent-child",
+          "student-disability-exception"
+        ]
+      }
+    },
+    {
+      "id": "council-tax-liability-route",
+      "role": "council_tax_route",
+      "version": "glasgow-2026-27-draft",
+      "effective_from": "2026-04-01",
+      "effective_to": "2027-03-31",
+      "verification": "unverified_check_before_build",
+      "source_ids": [
+        "mygov-council-tax-discounts"
+      ],
+      "exclusive_group": "council-tax-liability-route",
+      "prerequisite_ids": [],
+      "predicates": [
+        "Adults are people aged 18 or over; full-time students are disregarded.",
+        "A home where every adult is a full-time student is exempt. One counted adult gets a 25% single person discount. Otherwise no discount."
+      ],
+      "explanation_template": "Your household's adults are counted against the council tax discount and exemption rules.",
+      "affected_amounts": [
+        "council-tax-liability",
+        "council-tax-reduction"
+      ],
+      "value_base": "Apply full exemption first; otherwise apply any discount; CTR then uses the residual.",
+      "params": {
+        "adult_age": 18,
+        "discounts": {
+          "exempt": [
+            1,
+            1
+          ],
+          "single_person_discount": [
+            1,
+            4
+          ]
+        },
+        "missing_question_ids": [
+          "all-occupants-full-time-students",
+          "non-disregarded-adult-count"
+        ]
+      }
+    },
+    {
+      "id": "scp-eligible-child",
+      "role": "scp_child",
+      "version": "glasgow-2026-27-draft",
+      "effective_from": "2026-04-01",
+      "effective_to": "2027-03-31",
+      "verification": "unverified_check_before_build",
+      "source_ids": [
+        "mygov-scottish-child-payment"
+      ],
+      "exclusive_group": null,
+      "prerequisite_ids": [
+        "universal-credit"
+      ],
+      "predicates": [
+        "A child under 16 lives in the household; payment also needs an actual qualifying award such as Universal Credit."
+      ],
+      "explanation_template": "The children in your household are compared with the Scottish Child Payment age rule.",
+      "affected_amounts": [
+        "scottish-child-payment"
+      ],
+      "value_base": "Annual rate per eligible child, after a qualifying award.",
+      "params": {
+        "max_child_age": 15
+      }
+    },
+    {
+      "id": "ypfbt-age-range",
+      "role": "bus_travel",
+      "version": "glasgow-2026-27-draft",
+      "effective_from": "2026-04-01",
+      "effective_to": "2027-03-31",
+      "verification": "unverified_check_before_build",
+      "source_ids": [
+        "transport-scotland-ypfbt"
+      ],
+      "exclusive_group": null,
+      "prerequisite_ids": [],
+      "predicates": [
+        "Scottish residents aged 5 to 21 (under 22) can get a free bus travel card; residency is assumed from the selected council."
+      ],
+      "explanation_template": "Ages in your household are compared with the free bus travel age range.",
+      "affected_amounts": [
+        "young-persons-free-bus"
+      ],
+      "value_base": "Displaced eligible bus spend; unknown spend stays unquantified.",
+      "params": {
+        "min_age": 5,
+        "max_age": 21
+      }
+    },
+    {
+      "id": "broadband-social-tariff-offer",
+      "role": "broadband_offer",
+      "version": "glasgow-2026-27-draft",
+      "effective_from": "2026-04-01",
+      "effective_to": "2027-03-31",
+      "verification": "unverified_check_before_build",
+      "source_ids": [
+        "ofcom-social-tariffs-guidance"
+      ],
+      "exclusive_group": null,
+      "prerequisite_ids": [
+        "universal-credit"
+      ],
+      "predicates": [
+        "Anyone in a household claiming Universal Credit can switch to a listed social tariff. The saving is current spend less the tariff price over 12 months, less any known exit fee."
+      ],
+      "explanation_template": "Your current broadband costs are compared with a reviewed social tariff.",
+      "affected_amounts": [
+        "broadband-social-tariff"
+      ],
+      "value_base": "Net displaced spend over the next 12 months, less any known exit fee.",
+      "params": {
+        "months": 12
+      }
+    }
+  ]
+}

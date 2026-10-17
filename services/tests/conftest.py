@@ -7,7 +7,9 @@ from fastapi.testclient import TestClient
 
 from decision import contract
 from decision.app import create_app
+from decision.rate_limit import RateLimitConfig, RateLimiter
 from integration.policyengine import make_provider
+from integration.sources.standins import SyntheticCouncilResolver
 
 ROUTES = {
     "/v1/assessments": "post",
@@ -21,7 +23,13 @@ ROUTES = {
 
 @pytest.fixture
 def client():
-    with TestClient(create_app(make_provider("fixture")), raise_server_exceptions=False) as c:
+    # Behavioural tests are not about throttling; tests/test_rate_limit.py covers it.
+    app = create_app(
+        make_provider("fixture"),
+        resolver=SyntheticCouncilResolver(),  # no live network in CI
+        limiter=RateLimiter(RateLimitConfig.disabled()),
+    )
+    with TestClient(app, raise_server_exceptions=False) as c:
         yield c
 
 

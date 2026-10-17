@@ -20,6 +20,18 @@ Status: B2 orchestration ([ADR 0009](../docs/adr/0009-b2-orchestration-decisions
 
 `questions.py` asks only the registry questions that would resolve an open gate or amount, gates first. `POST /v1/councils/resolve` resolves a postcode (Q1) without echoing or storing it. `decision/profiles.py` holds the labelled synthetic households: the offline-demo allowlist and the golden cases.
 
+### Sources and wiring
+
+`decision/wiring.py` picks the rule pack and adapters. The real ones are the defaults:
+
+| Variable | Default | Alternative |
+| --- | --- | --- |
+| `UNCLAIMED_RULE_PACK` | `glasgow-2026-27-draft`: official sources, real parameters, pending Kay's review | `synthetic-b2-standin` |
+| `UNCLAIMED_DECISION_DATA` | `snapshot`: Scottish Government band charges and Ofcom tariffs in [`data/sources`](../data/sources) | `synthetic` |
+| `UNCLAIMED_GEOGRAPHY` | `postcodes_io`: live lookup by GSS code, one retry, falls back to manual selection | `synthetic` (CI) |
+
+Unverified decision data keeps every response `degraded=true` (`decision/evidence.py`). Scottish CTR amounts from the model are withheld after failing the [independent validation check](../docs/validation/ctr-independent-check.md). CTR shows as an unknown-valued action with an `unresolved` reconciliation. UC and SCP agreed with the check for Jamie. Every PE request sets `brma=GREATER_GLASGOW`, because the model's default is LOTHIAN.
+
 Shared frontend fixtures are generated from the pipeline: `uv run python scripts/build_consumer_fixtures.py`. CI fails if they are stale.
 
 ## Run
@@ -51,7 +63,13 @@ The OpenAPI document is the only schema. Requests and tests validate against it 
 
 `decision/invariants.py` checks the assessment rules the schema cannot express. Synthetic evidence implies `degraded`, and source references must resolve. Expected values stay null while ranking is uncalibrated. Ranks run 1..n with prerequisites first, ranges are ordered, and relief never exceeds liability. Mocks and every shared consumer fixture in [`data/fixtures`](../data/fixtures) are tested against the schema and these rules.
 
-`offline_demo` accepts only the bundled synthetic profiles in `decision/profiles.py`. `earnings_scenarios_annual_pence` returns 422 until B5. Rate limiting (429) is not implemented yet.
+`offline_demo` accepts only the bundled synthetic profiles in `decision/profiles.py`. `earnings_scenarios_annual_pence` returns 422 until B5.
+
+## Rate limiting
+
+Every path, unknown ones included, is rate-limited per client by `decision/rate_limit.py` before any handler reads the body, so an over-limit request gets 429 rather than 413. Each client has an in-memory token bucket for all requests (`UNCLAIMED_RATE_LIMIT_PER_MINUTE`, default 60). The expensive POST routes (assessments, questions, councils) also draw on a stricter bucket (`UNCLAIMED_RATE_LIMIT_POST_PER_MINUTE`, default 20). The burst equals the per-minute limit, and `0` disables a limit. A 429 uses the error envelope with `RATE_LIMITED`, `no-store` and an integer `Retry-After` (seconds until one token is free, at least 1); there are no `X-RateLimit-*` headers.
+
+The client is the socket peer. `X-Forwarded-For` is ignored unless `UNCLAIMED_TRUST_PROXY=1`, and then only its right-most address is used. Addresses are never logged or stored: buckets are keyed by an HMAC-SHA256 under a random per-process secret, so keys mean nothing after a restart. At most 10,000 clients are held (least recently seen evicted first), and clients idle for 10 minutes are dropped. The limiter is per process, so several workers each apply their own limit.
 
 ## PolicyEngine adapter
 
