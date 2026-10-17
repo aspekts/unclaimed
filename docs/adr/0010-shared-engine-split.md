@@ -70,6 +70,12 @@ Each rule declares a `role`, the `RulePack` slot it fills. Each role needs exact
 
 The migration left every PE request and every consumer fixture unchanged.
 
+**Glasgow 2026/27 draft pack.** For time, Marcus added `data/rules/glasgow-2026-27-draft/` with predicates in `decision/rules/glasgow.py`. It is now the default (`UNCLAIMED_RULE_PACK`). It carries official source URLs (gov.uk, legislation.gov.uk, mygov.scot, Transport Scotland, Ofcom), effective dates for 2026/27 and the real parameters, and it reuses the stand-in's logic. The real adapters arrived at the same time:
+- the Scottish Government band charges and Ofcom tariffs as hashed snapshots in `data/sources/`;
+- the postcodes.io resolver.
+
+All of this is Kay's area, so it is a draft for his two-person review. Every source stays `unverified_check_before_build`, which keeps assessments degraded until he confirms or replaces it.
+
 ## Rationale and alternatives
 
 The hybrid keeps reviewable, dated, hashable facts in data, where the provenance manifest and public rule routes need them. Logic stays in Python, where the student and liability predicates are clearest and directly unit-tested. Alternatives rejected:

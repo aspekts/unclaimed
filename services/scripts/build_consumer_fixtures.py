@@ -26,6 +26,7 @@ ASSESS = "/v1/assessments"
 # file -> (provider, profile, mode)
 GENERATED = {
     "jamie-response-full.json": ("fixture", "jamie", "offline_demo"),
+    "jamie-band-b-response.json": ("fixture", "jamie-band-b-2026-27", "offline_demo"),
     "alex-response.json": ("fixture", "alex-all-student-flat", "offline_demo"),
     "jamie-response-pe-off.json": ("off", "jamie", "live"),
 }

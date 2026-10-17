@@ -100,8 +100,10 @@ def test_jamie_answers_which_three_first():
         "baseline_annual_pence": 140_000,
         "route": "single_person_discount",
         "residual_before_ctr_annual_pence": 105_000,
-        "ctr_annual_pence": 0,  # income-driven, on the residual bill
+        "ctr_annual_pence": None,  # withheld: the model's CTR failed the independent check
     }
+    (ctr,) = [r for r in data["reconciliations"] if r["entitlement_id"] == "council-tax-reduction"]
+    assert ctr["status"] == "unresolved" and ctr["adjusted_annual_pence"] is None
     headline = data["headline"]
     assert headline["value_basis"] == "first_year_portfolio"
     assert headline["lower_pence"] <= headline["upper_pence"]
@@ -115,6 +117,7 @@ def test_take_up_flags_follow_gates_and_glasgow_is_explicit():
     for home in households(request):
         assert home["region"] == {"2026": "SCOTLAND"}
         assert home["local_authority"] == {"2026": "GLASGOW_CITY"}
+        assert home["brma"] == {"2026": "GREATER_GLASGOW"}  # model default is LOTHIAN
     assert not any("is_uc_eligible" in unit for unit in benunits(request).values())
     assert {unit["would_claim_uc"]["2026"] for unit in benunits(request).values()} == {True, False}
 
@@ -237,12 +240,9 @@ def test_mixed_household_discount_then_ctr_on_residual():
     liability = body["data"]["council_tax_liability"]
     assert liability["route"] == "single_person_discount"
     assert liability["residual_before_ctr_annual_pence"] == 105_000
-    relief = (
-        liability["baseline_annual_pence"]
-        - liability["residual_before_ctr_annual_pence"]
-        + liability["ctr_annual_pence"]
-    )
-    assert relief <= liability["baseline_annual_pence"]
+    assert liability["ctr_annual_pence"] is None  # withheld until CTR passes validation
+    discount = liability["baseline_annual_pence"] - liability["residual_before_ctr_annual_pence"]
+    assert discount == 35_000 <= liability["baseline_annual_pence"]
 
 
 def test_region_selects_the_scottish_scheme():
@@ -340,3 +340,38 @@ def test_council_outside_coverage_assesses_nothing():
     assert data["headline"] == {"lower_pence": None, "upper_pence": None, "value_basis": "unknown"}
     assert data["council_tax_liability"]["route"] == "unknown"
     assert body["degraded"] is True
+
+
+def test_jamie_with_the_official_band_b_charge():
+    from decision import wiring
+
+    request = profiles.request("jamie-band-b-2026-27", mode="live")
+    body = assess(request, wiring.dependencies(Recording(make_provider("fixture"))))
+    assert assessment_errors(body) == [] and body["errors"] == []
+    data = body["data"]
+    assert plan(body) == ["universal-credit", "scottish-child-payment", "council-tax-relief"]
+    assert data["council_tax_liability"] == {
+        "baseline_annual_pence": 132_689,  # Scottish Government 2026-27, council tax only
+        "route": "single_person_discount",
+        "residual_before_ctr_annual_pence": 99_517,
+        "ctr_annual_pence": None,
+    }
+    relief = data["actions"][2]
+    assert relief["value"]["upper_pence"] == 132_689 - 99_517
+    source_ids = {s["id"] for s in data["sources"]}
+    assert "gov-scot-council-tax-by-band-2026-27" in source_ids
+    assert body["degraded"] is True  # official but unverified until two-person review
+
+
+def test_unvalidated_ctr_is_never_money():
+    """The independent check failed for CTR: no response may carry a model CTR amount."""
+    for name in profiles.PROFILES:
+        body, _ = run(name)
+        assert "council-tax-reduction" not in [
+            a["entitlement_id"]
+            for a in body["data"]["actions"]
+            if a["value"]["lower_pence"] or a["value"]["upper_pence"]
+        ]
+        for r in body["data"]["reconciliations"]:
+            if r["entitlement_id"] == "council-tax-reduction":
+                assert r["adjusted_annual_pence"] in (None, 0)  # 0 only from a rule

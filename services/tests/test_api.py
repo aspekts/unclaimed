@@ -96,7 +96,7 @@ def test_next_question_then_complete(client, jamie_request):
 
 def test_catalogue_rule_and_health(client):
     assert assert_contract(client.get("/v1/entitlements"), "/v1/entitlements")["degraded"]
-    rule_id = "synthetic-council-tax-route"
+    rule_id = "council-tax-liability-route"
     assert (
         assert_contract(client.get(f"/v1/rules/{rule_id}"), "/v1/rules/{id}")["data"]["id"]
         == rule_id
@@ -108,10 +108,10 @@ def test_catalogue_rule_and_health(client):
         "checked_at": None,
         "version": "2.135.3",
     }
-    # Synthetic stand-ins for Kay's adapters never report themselves as available.
+    # Committed official snapshots are available; geography is the test's synthetic resolver.
     assert {s["source_id"]: s["status"] for s in health["data"]["sources"][1:]} == {
-        "synthetic-band-bills": "unknown",
-        "synthetic-broadband-offers": "unknown",
+        "gov-scot-council-tax-by-band-2026-27": "available",
+        "ofcom-social-tariffs": "available",
         "synthetic-geography": "unknown",
     }
     assert health["degraded"] is True

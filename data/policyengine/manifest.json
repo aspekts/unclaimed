@@ -10,9 +10,9 @@
   },
   "metadata": {
     "path": "metadata-policyengine-uk-2.135.3.json",
-    "sha256": "0438acc8a3ee3dcd48f4cf2f892bce69538a039b0867fe15b1bd8f605955b5b0",
-    "captured_at": "2026-10-17T16:56:02+00:00",
-    "allowlisted_variables": 20,
+    "sha256": "fb7415bd05dcbe4ff92dcf454d81f4594f3fbd97de1afc97ca05ff2ea50b0464",
+    "captured_at": "2026-10-17T19:23:54+00:00",
+    "allowlisted_variables": 21,
     "full_model_variables": 1181,
     "full_model_fingerprint": "29d1fe79d68023719bfd467614f87eca416ffac4d1049feae080f0fac718fc37"
   },
@@ -20,48 +20,53 @@
   "fixtures": [
     {
       "path": "fixtures/jamie-2026.json",
-      "sha256": "4fbedd8d20e8ebfcf94b056c99589a4543d6f992c5845387fbde4a1f5bf458dc",
+      "sha256": "240ec15bb6a7c42916e4c4dfd54dd9caf618c5779139efa620a3059be4cf7143",
       "request_key": "b6c9c5c0772202bfa983015ea4275f890d69331627d23422dd58f668f700f0d9"
     },
     {
       "path": "fixtures/alex-raw-2026.json",
-      "sha256": "e53e5856d630bddc34ee4e6ac299b697c010d2e2fc4c31fba4a9f44f37958886",
+      "sha256": "af8d7633d6aaccc19e3d7caa496bdad4288e88eae6cced558d6cdbaf86448ba5",
       "request_key": "83bf1a886b7dfd9aeb8b43c8270fb958c553f056cb502f7c4be2ce28e3419588"
     },
     {
       "path": "fixtures/alex-uc-gate-only-2026.json",
-      "sha256": "45ab1fdf270684db3807029988644403ecf1b04ae1fcb4cb50b5ec7911facdb7",
+      "sha256": "cfc4f111d6836e2c4b78bb0729be6c2aadc52c3c1c9149caf96a35b7ffce4620",
       "request_key": "fd19c2f17428b43dfc128060b4ceaae4ec1a542356f9ab897e18e8b6909bf40b"
     },
     {
       "path": "fixtures/alex-uc-gate-maidstone-2026.json",
-      "sha256": "722f4e73e3257f5ab1f5198e3ebd10cc274f037ea417dc92949e0fed089367f3",
+      "sha256": "c5939e0274db418ff381e9d535894c2f6e564733dc99955cc3836b923d390e3d",
       "request_key": "d796691ffa1a2a42af89b2591f11dc193db8253d75741c0baeadc336dc51a276"
     },
     {
       "path": "fixtures/assessment-jamie-2026.json",
-      "sha256": "3d01ee77c8ddfe44a930cd779f08ea2b64fbb8778aa0aa5c97e06edb4525f2e8",
-      "request_key": "59bed8c9c552d593602f4aae1475e3e8d5a10268a2201aec32bca914a2438679"
+      "sha256": "27f9476585679c214703ae05028c309fbc45a983ebd0bea20fefd8cec8b6ac7b",
+      "request_key": "85ecc1b3d410a0925b3a8337667a8d226d15efed7888a9a2a9cbe8ca72336fea"
+    },
+    {
+      "path": "fixtures/assessment-jamie-band-b-2026-27-2026.json",
+      "sha256": "f15df305b5f38c10859b66ed1e30bd66a064d09f99f90ac4a7af501306b98cd4",
+      "request_key": "a8ba647c95eeda067235870c4d826c98e58bba2748d9e76b0c13728add16dc38"
     },
     {
       "path": "fixtures/assessment-alex-exceptions-unanswered-1-2026.json",
-      "sha256": "6d9572d7f63ab879367863518d855e0c9a2971adda678d082abcf5cc85d3560e",
-      "request_key": "755edad4c0281f404f1f35e8c0765d5aba7cdf5a157c904df81560d4240d5d16"
+      "sha256": "4eb07e5fccbeec2271fca11b99470de49cfc56af90b3c66aec8903ee60853c64",
+      "request_key": "56a69608bd85f5e658ec9fb6e3e7bf05cc973d6e6a9d34882ef6c63f1ac64e5d"
     },
     {
       "path": "fixtures/assessment-alex-exceptions-unanswered-2-2026.json",
-      "sha256": "784da234d781576faf94a3a8cb3e98ce1f157a368c05f23314b4f2f2488611f6",
-      "request_key": "660ac10fd30ea26340dc3b35cade4b38e33a1eb8d6e54727ff790b4d8da40e26"
+      "sha256": "f85a48d1ba93a75084f1434cb6778a36ecda1bdd6d7a1dbcadfa5fd3c3404795",
+      "request_key": "c72fafdfac6776ef7dbc11c77333e7630d25b101e5730728068ad3501504e4ad"
     },
     {
       "path": "fixtures/assessment-morgan-student-lone-parent-2026.json",
-      "sha256": "e46d11113dfd60d57c876bea972b0d1c20065d6b6985f5033806762ca153f6a2",
-      "request_key": "94c5bb83f3bd38bc21b39de9cdca05fd624fce88d9ec59332df08486f6870d6d"
+      "sha256": "8af2d2515c1a00752618c2e9032c42a560fa64ae852395e5e48310ac8d1967a1",
+      "request_key": "c4fb5784f01d49f07b773ba884e9403b0ec8a334eeba3f2da633f0c13f8f6e3d"
     },
     {
       "path": "fixtures/assessment-riley-mixed-household-2026.json",
-      "sha256": "c9b59be9f89dbf28fb7139131e08aa5175cc8f14648c4c5564536db5363bc892",
-      "request_key": "a0df976d3c31161d36216b8e2bdc28051168fec9524a7508098cfe6ba2ab27a7"
+      "sha256": "55fb74067182db8f5cd1b6d22b7cbf50f9de6410a826d2fad1e7ccf826b2b37d",
+      "request_key": "0d511eeb0d920d89aca73da8c349052fbf3a68b36c9caf861a95d651fcd71dee"
     }
   ],
   "hosted_observation": {
@@ -85,8 +90,8 @@
     "role": "calculation_provider",
     "publisher": "PolicyEngine",
     "jurisdiction": "UK",
-    "retrieved_at": "2026-10-17T16:56:02+00:00",
-    "hash": "sha256:0438acc8a3ee3dcd48f4cf2f892bce69538a039b0867fe15b1bd8f605955b5b0",
+    "retrieved_at": "2026-10-17T19:23:54+00:00",
+    "hash": "sha256:fb7415bd05dcbe4ff92dcf454d81f4594f3fbd97de1afc97ca05ff2ea50b0464",
     "version": "2.135.3",
     "owner": "Marcus",
     "reviewer": "Kay",
