@@ -14,13 +14,19 @@ import hashlib
 import json
 import os
 import threading
+import time
 from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any, Protocol
 
 from integration.manifest import SourceHealthEntry
-from integration.policyengine.deadline import LOCAL_BUDGET_SECONDS, Budget
+from integration.policyengine.deadline import (
+    LOCAL_BUDGET_SECONDS,
+    Budget,
+    current_deadline,
+    wait_seconds,
+)
 from integration.policyengine.metadata import DATA_DIR, MetadataSnapshot
 from integration.policyengine.types import (
     AdapterError,
@@ -116,7 +122,7 @@ class FixtureProvider:
 
 
 class LocalProvider:
-    """In-process policyengine-uk. Import and first calculation take ~20s: call warm() at start.
+    """In-process policyengine-uk. Import and system build take ~3s cold: call warm() at start.
 
     reuse_system builds one CountryTaxBenefitSystem in warm() and a policyengine-core
     simulation over it per request (~0.05s, not ~1.7s). policyengine_uk.Simulation also
@@ -126,7 +132,9 @@ class LocalProvider:
 
     Calls are serialised on the shared system. A call abandoned at its deadline
     (integration.policyengine.deadline) still holds the lock until it finishes, so later
-    calls wait at most `lock_timeout` seconds and then fail as a TIMEOUT instead of queuing.
+    calls wait at most `lock_timeout` seconds, or less if their caller's deadline is sooner,
+    and then fail as a TIMEOUT instead of queuing. A call whose deadline passed while it
+    waited releases the lock without simulating.
     """
 
     name = "local"
@@ -163,9 +171,12 @@ class LocalProvider:
                 FailureKind.VERSION_MISMATCH,
                 [f"installed {installed} differs from metadata {self.snapshot.model_version}"],
             )
-        with self._warm_lock:
+        _acquire(self._warm_lock, self.lock_timeout, "model still warming")
+        try:
             if self._simulation_cls is None:
                 self._build()
+        finally:
+            self._warm_lock.release()
 
     def _build(self) -> None:
         from policyengine_uk import Simulation
@@ -193,9 +204,11 @@ class LocalProvider:
     def calculate(self, request: CalculationRequest) -> CalculationResult:
         self.snapshot.validate_request(request)
         self.warm()
-        if not self._lock.acquire(timeout=self.lock_timeout):
-            raise AdapterError(FailureKind.TIMEOUT, ["shared model busy"])
+        _acquire(self._lock, self.lock_timeout, "shared model busy")
         try:
+            deadline = current_deadline()
+            if deadline is not None and time.monotonic() >= deadline:
+                raise AdapterError(FailureKind.TIMEOUT, ["caller gave up while waiting"])
             simulation = self._simulation(copy.deepcopy(request.situation))
             raw = {name: _by_entity(simulation, name, request.period) for name in request.outputs}
         except AdapterError:
@@ -219,6 +232,12 @@ class LocalProvider:
         return Health(
             "available" if installed == self.snapshot.model_version else "stale", installed
         )
+
+
+def _acquire(lock: threading.Lock, limit: float, issue: str) -> None:
+    wait = wait_seconds(limit)
+    if wait <= 0 or not lock.acquire(timeout=wait):
+        raise AdapterError(FailureKind.TIMEOUT, [issue])
 
 
 def _by_entity(simulation, name: str, period: str) -> dict[str, Any]:
