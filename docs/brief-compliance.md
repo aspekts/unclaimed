@@ -1,0 +1,42 @@
+# Brief compliance
+
+Sources read in full using pdftotext -layout: supplied extended GUTS challenge brief (three pages) and slides (challenge, engineering, prizes). Extended brief controls grading. Status throughout: **designed; implementation pending**, except the documentation/contract scaffold which exists. No test or end-to-end application claim is made.
+
+## Core requirements
+
+| Brief requirement | Where / how designed | Build evidence required |
+| --- | --- | --- |
+| 1. At least two distinct sources | data-sources.md: PE plus independent curated official council-tax rules; geography/guidance also available | Integrated source manifests and combined result, not two PE feeds |
+| 2. API-first, request/response, consistent errors, specification | ../api/openapi.yaml; PRD §7 | Contract validation and consumer/adapter checks before UI wiring |
+| 3. Three separated layers | architecture.md, apps/web/, services/decision/, services/integration/ | Boundary review and end-to-end call path |
+| 4. Engineering standards | testing-strategy.md, CONTRIBUTING.md, ADRs, architecture resilience | Modular readable code, lint/format, unit and integration passes, meaningful commits, setup and secret scan |
+| 5. Cohesive accessible UX | personas.md; PRD §4–6 | Alex journey, unified visual language, accessibility and comprehension review |
+| 6. Responsible AI, not an LLM call alone | responsible-ai.md answers four questions | Deterministic path, disclosure, verifier and manual/template fallback |
+
+## Every submission checklist item
+
+| Group / item | Design evidence | Acceptance and current gap |
+| --- | --- | --- |
+| Product: one named user + decision | personas.md: Alex; “Which three should I claim first?” | Named demo script pending |
+| Product: two independent sources | data-sources.md | Actual integration pending |
+| Product: normalisation/comparison/interpretation | decision-engine.md | First-year units, portfolio ranking and conflict tests pending |
+| Product: end-to-end path | architecture.md sequence; PRD §4 | Running intake → action → evidence demo pending |
+| Engineering: API design | ../api/openapi.yaml | Draft present; implementation contract validation pending |
+| Engineering: layer separation | Folder READMEs and ADR 0001 | Scaffold present; code boundaries pending |
+| Engineering: core unit tests | testing-strategy.md | Tests not yet implemented |
+| Engineering: at least one integration test | testing-strategy.md | Offline full-path test not yet implemented |
+| Engineering: graceful failure | architecture.md; API degraded envelope | Failure integration tests/demo pending |
+| Engineering: no secrets / inputs validated | .gitignore; API bounded schemas; responsible-ai.md | Input runtime validation and secret scan pending |
+| Reproducibility: README/prerequisites | ../README.md | Documentation setup present; runtime prerequisites pending |
+| Reproducibility: clean setup | ../README.md; PRD phase 4 | No application run command yet; supply pinned one-command offline build |
+| Reproducibility: architecture diagram/trade-offs | architecture.md and ADRs | Design present; verify it matches final implementation |
+| Experience: accessible/cohesive | PRD §4–6; testing-strategy.md | WCAG and usability checks pending |
+| Experience: source/recommendation explanations | decision-engine.md; rule contract | Trace UI and source manifests pending |
+| AI: usage/checks disclosed | responsible-ai.md | Documentation AI disclosed; future product usage must also be shown in app |
+| AI: fallback unavailable/wrong | responsible-ai.md | Manual/template path designed; failure test pending |
+
+## Slides and judging emphasis
+
+Slides request original branded cohesion, modular linted code, slow/bad-data resilience and a one-command/container run: PRD §4, §6, §11 and testing-strategy.md cover these as build gates. The final slide contains prizes, not an additional product requirement.
+
+Judge's central question: does the app improve the decision over raw sources? Demonstrate a reordered top three after an answer, a conditional unlock rather than an unconditional claim, and the student UC discrepancy explained before money is counted. Measure comprehension, not number of data feeds or screens.

@@ -1,0 +1,2229 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Unclaimed API — design only",
+    "version": "0.1.0",
+    "description": "No server exists. JSON syntax is used as valid YAML 1.2. All examples are synthetic contract illustrations, not verified entitlement outputs. All responses use data/error/meta with meta.degraded. Success has error=null; failure has data=null. No stored assessment IDs. Money is integer GBP pence; unknown values are null or omitted. Offline mode supports labelled bundled fixtures only; unsupported profiles return 422. Runtime must enforce range lower<=upper, source/rule references, conditional question consistency, and semantic household validation. The answers registry is versioned with the rule pack; unsupported answer IDs are rejected. GET responses use live mode unless deployment is configured offline. Health is status, not a guarantee of calculation correctness."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8000",
+      "description": "Proposed local development address; not running"
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/v1/assessments": {
+      "post": {
+        "operationId": "assess",
+        "summary": "Evaluate confirmed facts without storing a profile",
+        "responses": {
+          "200": {
+            "description": "Successful response; may contain partial results.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "headline": {
+                      "lower_pence": null,
+                      "upper_pence": null,
+                      "value_basis": "unknown"
+                    },
+                    "restricted_savings": {
+                      "lower_pence": null,
+                      "upper_pence": null,
+                      "value_basis": "unknown"
+                    },
+                    "actions": [],
+                    "sources": [
+                      {
+                        "id": "gcc-council-tax",
+                        "url": "https://www.glasgow.gov.uk/",
+                        "last_checked_at": null,
+                        "verification": "unverified_check_before_build",
+                        "badge": "synthetic"
+                      }
+                    ],
+                    "reconciliations": [
+                      {
+                        "entitlement_id": "universal-credit",
+                        "model_annual_pence": 76300,
+                        "adjusted_annual_pence": null,
+                        "status": "unresolved",
+                        "reason": "Supplied model regression; full-time student exceptions need verification. Not an award.",
+                        "rule_ids": [
+                          "student-uc-review"
+                        ]
+                      }
+                    ],
+                    "earnings_scenarios": [],
+                    "omitted_entitlement_ids": [
+                      "universal-credit"
+                    ],
+                    "rule_pack_version": "design-only",
+                    "model_version": null
+                  },
+                  "error": null,
+                  "meta": {
+                    "request_id": "example-ephemeral",
+                    "degraded": true,
+                    "mode": "offline_demo",
+                    "warnings": [
+                      "Synthetic contract example; no eligibility has been verified."
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until retry."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "UNAVAILABLE",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": true,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Maximum 64 KiB. Facts are transient; omitted optional fields are unknown, not zero. Answer IDs and units must match the rule-pack question registry; people IDs must be unique with exactly one self. Cross-field validation returns 422.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentRequest"
+              },
+              "example": {
+                "assessment_date": "2026-10-17",
+                "mode": "offline_demo",
+                "facts": {
+                  "council": "GLASGOW_CITY",
+                  "people": [
+                    {
+                      "id": "alex",
+                      "age": 20,
+                      "full_time_student": true,
+                      "employment_income_annual_pence": 600000,
+                      "relationship_to_applicant": "self"
+                    }
+                  ]
+                },
+                "consent_hosted_calculation": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/questions/next": {
+      "post": {
+        "operationId": "nextQuestion",
+        "summary": "Choose a question using the current facts",
+        "responses": {
+          "200": {
+            "description": "Successful response; may contain partial results.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextQuestionEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "complete": false,
+                    "question": {
+                      "id": "student-dependent-child",
+                      "prompt": "Are you responsible for a child?",
+                      "why": "Student Universal Credit exceptions may change the plan; current rules need verification.",
+                      "answer_type": "boolean",
+                      "choices": [],
+                      "can_skip": true
+                    }
+                  },
+                  "error": null,
+                  "meta": {
+                    "request_id": "example-ephemeral",
+                    "degraded": true,
+                    "mode": "offline_demo",
+                    "warnings": [
+                      "Synthetic contract example; no eligibility has been verified."
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until retry."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "UNAVAILABLE",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": true,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Maximum 64 KiB. Facts are transient; omitted optional fields are unknown, not zero. Answer IDs and units must match the rule-pack question registry; people IDs must be unique with exactly one self. Cross-field validation returns 422.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionRequest"
+              },
+              "example": {
+                "assessment_date": "2026-10-17",
+                "mode": "offline_demo",
+                "facts": {
+                  "council": "GLASGOW_CITY",
+                  "people": [
+                    {
+                      "id": "alex",
+                      "age": 20,
+                      "full_time_student": true,
+                      "employment_income_annual_pence": 600000,
+                      "relationship_to_applicant": "self"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/entitlements": {
+      "get": {
+        "operationId": "listEntitlements",
+        "summary": "Return the versioned discovery catalogue",
+        "responses": {
+          "200": {
+            "description": "Successful response; may contain partial results.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "entitlements": [
+                      {
+                        "id": "council-tax-student-exemption",
+                        "name": "Student council tax exemption",
+                        "method": "own_rule",
+                        "required_inputs": [
+                          "full_time_student",
+                          "occupants",
+                          "liable_person"
+                        ],
+                        "rule_ids": [
+                          "student-council-tax"
+                        ],
+                        "source_ids": [
+                          "gcc-council-tax"
+                        ],
+                        "verification": "unverified_check_before_build"
+                      }
+                    ],
+                    "sources": [
+                      {
+                        "id": "gcc-council-tax",
+                        "url": "https://www.glasgow.gov.uk/",
+                        "last_checked_at": null,
+                        "verification": "unverified_check_before_build",
+                        "badge": "synthetic"
+                      }
+                    ]
+                  },
+                  "error": null,
+                  "meta": {
+                    "request_id": "example-ephemeral",
+                    "degraded": true,
+                    "mode": "offline_demo",
+                    "warnings": [
+                      "Synthetic contract example; no eligibility has been verified."
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until retry."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "UNAVAILABLE",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": true,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/rules/{id}": {
+      "get": {
+        "operationId": "getRule",
+        "summary": "Return a dated rule and provenance",
+        "responses": {
+          "200": {
+            "description": "Successful response; may contain partial results.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "id": "student-council-tax",
+                    "version": "design-only",
+                    "jurisdiction": "Glasgow City, Scotland",
+                    "effective_from": null,
+                    "effective_to": null,
+                    "predicates": [
+                      "Confirm full-time status, all occupants, liability and effective dates against official rules before enabling."
+                    ],
+                    "explanation_template": "Your confirmed household facts are compared with the dated council rule.",
+                    "sources": [
+                      {
+                        "id": "gcc-council-tax",
+                        "url": "https://www.glasgow.gov.uk/",
+                        "last_checked_at": null,
+                        "verification": "unverified_check_before_build",
+                        "badge": "synthetic"
+                      }
+                    ],
+                    "verification": "unverified_check_before_build"
+                  },
+                  "error": null,
+                  "meta": {
+                    "request_id": "example-ephemeral",
+                    "degraded": true,
+                    "mode": "offline_demo",
+                    "warnings": [
+                      "Synthetic contract example; no eligibility has been verified."
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until retry."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "UNAVAILABLE",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": true,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,80}$"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/sources/health": {
+      "get": {
+        "operationId": "sourceHealth",
+        "summary": "Return public provider status",
+        "responses": {
+          "200": {
+            "description": "Successful response; may contain partial results.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceHealthEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "sources": [
+                      {
+                        "source_id": "policyengine",
+                        "status": "unknown",
+                        "checked_at": null,
+                        "version": null
+                      }
+                    ]
+                  },
+                  "error": null,
+                  "meta": {
+                    "request_id": "example-ephemeral",
+                    "degraded": true,
+                    "mode": "offline_demo",
+                    "warnings": [
+                      "Synthetic contract example; no eligibility has been verified."
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until retry."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": false,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Failure; no usable data. See error.code and field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "error": {
+                    "code": "UNAVAILABLE",
+                    "message": "Request could not be completed.",
+                    "details": []
+                  },
+                  "meta": {
+                    "request_id": "example-error",
+                    "degraded": true,
+                    "mode": "live",
+                    "warnings": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Person": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "age": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120
+          },
+          "full_time_student": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "employment_income_annual_pence": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "GBP pence, annual unless value_basis states otherwise."
+          },
+          "relationship_to_applicant": {
+            "type": "string",
+            "enum": [
+              "self",
+              "partner",
+              "child",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "age",
+          "relationship_to_applicant"
+        ]
+      },
+      "Facts": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "council": {
+            "type": "string",
+            "enum": [
+              "GLASGOW_CITY",
+              "OTHER",
+              "UNKNOWN"
+            ]
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "rent_annual_pence": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "GBP pence, annual unless value_basis states otherwise."
+          },
+          "council_tax_annual_pence": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "GBP pence, annual unless value_basis states otherwise."
+          },
+          "capital_pence": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "GBP pence, annual unless value_basis states otherwise."
+          },
+          "already_claimed_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "maxItems": 50
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Answer"
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "council",
+          "people"
+        ]
+      },
+      "Answer": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "question_id",
+          "value"
+        ]
+      },
+      "AssessmentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "assessment_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "offline_demo"
+            ]
+          },
+          "facts": {
+            "$ref": "#/components/schemas/Facts"
+          },
+          "consent_hosted_calculation": {
+            "type": "boolean",
+            "default": false
+          },
+          "earnings_scenarios_annual_pence": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000,
+              "description": "GBP pence, annual unless value_basis states otherwise."
+            },
+            "minItems": 2,
+            "maxItems": 7
+          }
+        },
+        "required": [
+          "assessment_date",
+          "mode",
+          "facts"
+        ]
+      },
+      "QuestionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "assessment_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "offline_demo"
+            ]
+          },
+          "facts": {
+            "$ref": "#/components/schemas/Facts"
+          },
+          "skipped_question_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "assessment_date",
+          "mode",
+          "facts"
+        ]
+      },
+      "Source": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "last_checked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "verification": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "unverified_check_before_build"
+            ]
+          },
+          "badge": {
+            "type": "string",
+            "enum": [
+              "model_estimate",
+              "curated_official_rule",
+              "stale",
+              "synthetic",
+              "conflict"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "last_checked_at",
+          "verification",
+          "badge"
+        ]
+      },
+      "Range": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "lower_pence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "upper_pence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "value_basis": {
+            "type": "string",
+            "enum": [
+              "first_year_cash",
+              "first_year_bill_saving",
+              "restricted_savings",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "lower_pence",
+          "upper_pence",
+          "value_basis"
+        ]
+      },
+      "Action": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "entitlement_id": {
+            "type": "string"
+          },
+          "rank": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "eligibility": {
+            "type": "string",
+            "enum": [
+              "eligible",
+              "conditional",
+              "unknown"
+            ]
+          },
+          "value": {
+            "$ref": "#/components/schemas/Range"
+          },
+          "effort_minutes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "likelihood": {
+            "type": "string",
+            "enum": [
+              "certain",
+              "likely",
+              "possible"
+            ]
+          },
+          "score_expected_pence_per_minute": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "rule_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "prerequisite_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "apply_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          }
+        },
+        "required": [
+          "entitlement_id",
+          "rank",
+          "eligibility",
+          "value",
+          "effort_minutes",
+          "likelihood",
+          "score_expected_pence_per_minute",
+          "rule_ids",
+          "source_ids",
+          "prerequisite_ids",
+          "apply_url"
+        ]
+      },
+      "Reconciliation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "entitlement_id": {
+            "type": "string"
+          },
+          "model_annual_pence": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "adjusted_annual_pence": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "overridden",
+              "unresolved"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "rule_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "entitlement_id",
+          "model_annual_pence",
+          "adjusted_annual_pence",
+          "status",
+          "reason",
+          "rule_ids"
+        ]
+      },
+      "ScenarioPoint": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "employment_income_annual_pence": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "GBP pence, annual unless value_basis states otherwise."
+          },
+          "net_household_income_annual_pence": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reconciled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "employment_income_annual_pence",
+          "net_household_income_annual_pence",
+          "reconciled"
+        ]
+      },
+      "Assessment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "headline": {
+            "$ref": "#/components/schemas/Range"
+          },
+          "restricted_savings": {
+            "$ref": "#/components/schemas/Range"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            },
+            "maxItems": 3
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "reconciliations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reconciliation"
+            }
+          },
+          "earnings_scenarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScenarioPoint"
+            },
+            "maxItems": 7
+          },
+          "omitted_entitlement_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rule_pack_version": {
+            "type": "string"
+          },
+          "model_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "headline",
+          "restricted_savings",
+          "actions",
+          "sources",
+          "reconciliations",
+          "earnings_scenarios",
+          "omitted_entitlement_ids",
+          "rule_pack_version",
+          "model_version"
+        ]
+      },
+      "Question": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "answer_type": {
+            "type": "string",
+            "enum": [
+              "boolean",
+              "number",
+              "choice"
+            ]
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "can_skip": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "prompt",
+          "why",
+          "answer_type",
+          "choices",
+          "can_skip"
+        ]
+      },
+      "NextQuestion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "complete": {
+            "type": "boolean"
+          },
+          "question": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Question"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "complete",
+          "question"
+        ]
+      },
+      "Entitlement": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "policyengine",
+              "own_rule",
+              "curated",
+              "signpost"
+            ]
+          },
+          "required_inputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rule_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verification": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "unverified_check_before_build"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "method",
+          "required_inputs",
+          "rule_ids",
+          "source_ids",
+          "verification"
+        ]
+      },
+      "Catalogue": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "entitlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entitlement"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          }
+        },
+        "required": [
+          "entitlements",
+          "sources"
+        ]
+      },
+      "Rule": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "jurisdiction": {
+            "type": "string"
+          },
+          "effective_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "effective_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "predicates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "explanation_template": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "verification": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "unverified_check_before_build"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "jurisdiction",
+          "effective_from",
+          "effective_to",
+          "predicates",
+          "explanation_template",
+          "sources",
+          "verification"
+        ]
+      },
+      "SourceHealth": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "available",
+                    "stale",
+                    "unavailable",
+                    "unknown"
+                  ]
+                },
+                "checked_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "version": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "source_id",
+                "status",
+                "checked_at",
+                "version"
+              ]
+            }
+          }
+        },
+        "required": [
+          "sources"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_REQUEST",
+              "NOT_FOUND",
+              "UNSUPPORTED_MEDIA_TYPE",
+              "PAYLOAD_TOO_LARGE",
+              "RATE_LIMITED",
+              "UNAVAILABLE",
+              "INTERNAL_ERROR"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "message"
+              ]
+            }
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "details"
+        ]
+      },
+      "Meta": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "degraded": {
+            "type": "boolean"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "offline_demo"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "request_id",
+          "degraded",
+          "mode",
+          "warnings"
+        ]
+      },
+      "AssessmentEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Assessment"
+          },
+          "error": {
+            "type": "null"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "error",
+          "meta"
+        ]
+      },
+      "NextQuestionEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/NextQuestion"
+          },
+          "error": {
+            "type": "null"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "error",
+          "meta"
+        ]
+      },
+      "CatalogueEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Catalogue"
+          },
+          "error": {
+            "type": "null"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "error",
+          "meta"
+        ]
+      },
+      "RuleEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Rule"
+          },
+          "error": {
+            "type": "null"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "error",
+          "meta"
+        ]
+      },
+      "SourceHealthEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SourceHealth"
+          },
+          "error": {
+            "type": "null"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "error",
+          "meta"
+        ]
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "null"
+          },
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "error",
+          "meta"
+        ]
+      }
+    }
+  }
+}
