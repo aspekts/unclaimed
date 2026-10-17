@@ -11,6 +11,7 @@ from __future__ import annotations
 import copy
 import json
 import logging
+import warnings
 
 import httpx
 import pytest
@@ -46,7 +47,7 @@ SENTINELS = [
     ISSUE,
 ]
 LOGGERS = ["", "uvicorn", "uvicorn.error", "uvicorn.access", "fastapi", "starlette", "httpx"]
-LOGGERS += ["httpcore", "asyncio", "decision", "integration", "policyengine_uk"]
+LOGGERS += ["httpcore", "asyncio", "py.warnings", "decision", "integration", "policyengine_uk"]
 
 
 def facts(**overrides) -> dict:
@@ -75,7 +76,8 @@ def request(**fact_overrides) -> dict:
 
 @pytest.fixture
 def logs(caplog):
-    """Every record from every relevant logger at DEBUG, propagating or not."""
+    """Every record from every relevant logger at DEBUG, propagating or not, and every
+    warning, whether or not the app routes warnings through logging."""
     caplog.set_level(logging.DEBUG)
     attached = []
     for name in LOGGERS:
@@ -84,7 +86,10 @@ def logs(caplog):
         if name and not logger.propagate:
             logger.addHandler(caplog.handler)
             attached.append(logger)
-    yield caplog
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        caplog.warnings = caught
+        yield caplog
     for logger in attached:
         logger.removeHandler(caplog.handler)
 
@@ -98,6 +103,7 @@ def captured_text(logs, capsys) -> str:
     records = [logs.handler.format(r) for r in logs.records]
     # exc_text and args too: a formatter could print either.
     records += [f"{r.args!r} {r.exc_text or ''}" for r in logs.records]
+    records += [f"{w.category.__name__}: {w.message}" for w in logs.warnings]
     return "\n".join([*records, out, err])
 
 
@@ -110,8 +116,11 @@ def make_client(provider=None, resolver=None) -> TestClient:
     return TestClient(app, raise_server_exceptions=False)
 
 
-def postcodes_io(status: int = 200) -> PostcodesIoResolver:
-    def handler(_request: httpx.Request) -> httpx.Response:
+def postcodes_io(status: int = 200, raises: type[Exception] | None = None) -> PostcodesIoResolver:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if raises is not None:
+            # As httpx would: the exception carries the request, URL and all.
+            raise raises(f"failed {request.url}", request=request)
         if status != 200:
             return httpx.Response(status, json={"status": status})
         body = {"country": "Scotland", "codes": {"admin_district": GLASGOW_CITY_GSS}}
@@ -188,6 +197,17 @@ def test_postcode_is_never_echoed(logs, capsys):
     assert leaked(captured_text(logs, capsys)) == []
 
 
+@pytest.mark.parametrize("raises", [httpx.ConnectError, httpx.ReadTimeout])
+def test_postcodes_io_transport_failure_keeps_the_postcode_private(logs, capsys, raises):
+    with make_client(resolver=postcodes_io(raises=raises)) as client:
+        response = client.post(RESOLVE, json={"postcode": POSTCODE})
+    body = assert_contract(response, RESOLVE)
+    assert body["data"]["manual_selection_required"] is True
+    assert [e["code"] for e in body["errors"]] == ["SOURCE_UNAVAILABLE"]
+    assert leaked(response.text) == []
+    assert leaked(captured_text(logs, capsys)) == []
+
+
 def test_error_responses_never_carry_household_values():
     with make_client() as client:
         responses = drive_everything(client)
@@ -238,3 +258,21 @@ def test_unexpected_exception_is_contained_and_logged_without_its_message(logs, 
     text = captured_text(logs, capsys)
     assert leaked(text) == []
     assert "RuntimeError" in text  # the type is still diagnosable
+
+
+def test_contained_500_survives_a_failure_to_build_its_envelope(logs, capsys, monkeypatch):
+    def broken(_exc):
+        raise RuntimeError(f"envelope failed for {PERSON_ID}")
+
+    monkeypatch.setattr("decision.app.error_response", broken)
+    app = create_app(
+        LeakyProvider(RuntimeError(f"income {INCOME}")),
+        resolver=SyntheticCouncilResolver(),
+        limiter=RateLimiter(RateLimitConfig.disabled()),
+    )
+    with TestClient(app, raise_server_exceptions=True) as client:
+        response = client.post(ASSESS, json=request())
+    body = assert_contract(response, ASSESS)
+    assert response.status_code == 500
+    assert [e["code"] for e in body["errors"]] == ["INTERNAL_ERROR"]
+    assert leaked(response.text + captured_text(logs, capsys)) == []
