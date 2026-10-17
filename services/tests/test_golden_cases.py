@@ -2,6 +2,9 @@
 
 Recorded synthetic fixtures only. Amounts are model estimates, not award oracles; the
 assertions are about gates, sequencing, interactions and honesty, plus exact replay.
+
+Every case runs against both the synthetic stand-in pack and the Glasgow 2026/27 draft
+pack (ADR 0010 acceptance: a pack must keep these cases passing).
 """
 
 from __future__ import annotations
@@ -15,11 +18,22 @@ from decision import profiles
 from decision.assessment import Dependencies, assess, plan_requests
 from decision.envelope import ApiError
 from decision.invariants import assessment_errors
-from decision.rules import standin
+from decision.rules import glasgow, standin
 from integration.policyengine import AdapterError, FailureKind, make_provider
 from integration.policyengine.metadata import DATA_DIR
 from integration.policyengine.variables import ENTITY_GROUPS
 from integration.sources.standins import SyntheticBandBills, SyntheticOffers
+
+PACKS = {standin.VERSION: standin.load, glasgow.VERSION: glasgow.load}
+_pack = standin.load  # replaced per test by the `rule_pack` fixture
+
+
+@pytest.fixture(autouse=True, params=sorted(PACKS))
+def rule_pack(request, monkeypatch):
+    """Run each case on every pack, including those assessed through decision.wiring."""
+    monkeypatch.setitem(globals(), "_pack", PACKS[request.param])
+    monkeypatch.setenv("UNCLAIMED_RULE_PACK", request.param)
+    return PACKS[request.param]()
 
 
 class Recording:
@@ -48,7 +62,7 @@ class NullOutputs(Recording):
 
 def deps(provider=None):
     provider = provider or Recording(make_provider("fixture"))
-    return Dependencies(provider, standin.load(), SyntheticBandBills(), SyntheticOffers())
+    return Dependencies(provider, _pack(), SyntheticBandBills(), SyntheticOffers())
 
 
 def run(name, edit=None, provider=None):
@@ -74,6 +88,14 @@ def benunits(request):
 
 
 # Jamie
+
+
+def test_cases_run_on_the_selected_pack(rule_pack):
+    from decision import wiring
+
+    body, _ = run("jamie")
+    assert body["data"]["rule_pack_version"] == rule_pack.version
+    assert wiring.dependencies(make_provider("off")).rules.version == rule_pack.version
 
 
 def test_jamie_regression_replays_exact_model_outputs():
