@@ -87,6 +87,19 @@ uv run --extra policyengine python scripts/measure_api.py --label "<named demo h
 
 It prints the machine (platform, CPU, logical CPUs, RAM, versions) with the numbers. The target is p95 under 2 s and nothing over the 5 s deadline, recorded on the named demo hardware; a run elsewhere is indicative only. `scripts/measure_pe.py` times the provider alone.
 
+Recorded by Marcus, 18 October 2026, on his MacBook (Apple M2, 8 logical CPUs, 8 GB RAM, macOS 26.5.2 arm64; Python 3.13.13, `policyengine-uk` 2.135.3, FastAPI 0.143.3). **Unverified — confirm this is the demo laptop**; the run was not given a named `--label`.
+
+| Measure | Seconds |
+| --- | --- |
+| Imports, including `policyengine_uk` | 3.576 |
+| App built | 4.574 |
+| Startup done (model warm) | 5.100 |
+| First response (cold start) | 5.247 |
+| First request alone | 0.147 |
+| Warm p50 / p95 / max, 100 synthetic 10-person households | 0.0480 / 0.0757 / 0.3851 |
+
+Target met: p95 under 2 s and max under the 5 s deadline. Cold start is process start to first response, so the model preload happens before the API accepts traffic.
+
 ## PolicyEngine adapter
 
 `integration/policyengine` validates every request against a pinned metadata snapshot before dispatch. Checks cover allowlisted variables, entity placement, membership, period, type, enum values, and explicit `region` and `local_authority`. After a calculation, any missing, null or non-finite requested output is an `ADAPTER_ERROR`, even when the provider reported success. Requests may contain only null placeholders for requested outputs.
