@@ -6,11 +6,13 @@ docs are disabled so the hand-written contract stays the only description.
 
 from __future__ import annotations
 
+import logging
 import re
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
 from starlette.exceptions import HTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from decision import assessment, evidence, profiles, public_rules, questions, wiring
 from decision.contract import Detail
@@ -21,6 +23,36 @@ from integration.policyengine import AdapterError, CalculationProvider, make_pro
 from integration.sources.types import CouncilResolver, SourceError
 
 RULE_ID = re.compile(r"[a-z0-9-]{1,80}")
+logger = logging.getLogger(__name__)
+
+
+class ContainErrors:
+    """Answer an unhandled exception with the 500 envelope and log only its type.
+
+    Starlette re-raises after its 500 handler so the server can log the traceback, and an
+    exception message (from the model, say) may carry household values (ADR 0003).
+    """
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        started = False
+
+        async def tracked(message: Message) -> None:
+            nonlocal started
+            started = started or message["type"] == "http.response.start"
+            await send(message)
+
+        try:
+            await self.app(scope, receive, tracked)
+        except Exception as exc:
+            logger.error("unhandled %s", type(exc).__name__)
+            if not started:
+                await error_response(ApiError(500, Code.INTERNAL_ERROR))(scope, receive, send)
 
 
 def create_app(
@@ -35,6 +67,8 @@ def create_app(
     resolver = resolver or wiring.resolver()
     # Limits come from the environment unless a caller (tests) supplies its own.
     limiter = limiter or RateLimiter()
+    # httpx logs each outbound URL at INFO, and the postcodes.io URL holds the postcode.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -52,6 +86,7 @@ def create_app(
     app.state.deps = deps
     # Every path, unknown ones included, is limited before any handler reads the body.
     app.add_middleware(RateLimitMiddleware, limiter=limiter)
+    app.add_middleware(ContainErrors)
 
     @app.exception_handler(ApiError)
     async def api_error(_request: Request, exc: ApiError):
