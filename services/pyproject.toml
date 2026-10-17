@@ -1,0 +1,43 @@
+[project]
+name = "unclaimed-services"
+version = "0.1.0"
+description = "Unclaimed decision and integration services (one deployable, two logical layers)."
+requires-python = ">=3.13,<3.14"
+license = "AGPL-3.0-only"
+dependencies = [
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "uvicorn>=0.30",
+    "jsonschema[format-nongpl]>=4.23",
+]
+
+[project.optional-dependencies]
+# Local calculation provider. Pinned per ADR 0007; never needed for CI or frontend mocks.
+policyengine = [
+    "policyengine-uk==2.135.3",
+    "policyengine-core==3.33.4",
+]
+
+[dependency-groups]
+dev = [
+    "openapi-spec-validator>=0.7",
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not policyengine'"
+markers = [
+    "policyengine: needs the local policyengine extra (opt-in, not run in CI)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

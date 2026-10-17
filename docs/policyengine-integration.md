@@ -2,6 +2,13 @@
 
 Current kickoff direction: Marcus approved local `policyengine-uk==2.135.3` / `policyengine-core==3.33.4` after a Python 3.13.13 packaging and network-disabled Jamie smoke test. See [ADR 0007](adr/0007-hackathon-contract-decisions.md) for measured results and scope. The captured hosted API remains 3.38.1 and metadata model 2.130.1; do not pair that metadata with the local model or enable hosted fallback until compatibility is established. Matching local metadata/dependency pinning remains B1 work. The paragraph below preserves the earlier supplied observations.
 
+B1 evidence, 17 October 2026: the adapter lives in [`services/integration/policyengine`](../services/README.md#policyengine-adapter), with the pinned snapshot, synthetic fixtures and hashed manifest in [`data/policyengine`](../data/policyengine/README.md). The resolved dependency set is locked in `services/uv.lock` as an optional extra, so CI never installs the model. Findings:
+
+- Interface compatibility, not calculation parity: all 20 allowlisted variables have identical entity, type, period and enum values in hosted metadata 2.130.1 and local 2.135.3. Across the whole model, 24 variables exist only locally and 6 only in hosted metadata. Hosted fallback stays disabled.
+- The pinned model has **no CTR eligibility input**, and `would_claim_council_tax_reduction` is formula-derived. CTR student exclusion must therefore be enforced in the input plan, as specified above.
+- Through the adapter, the local model reproduces Jamie exactly and Alex's spurious ~£6,163 UC. With only `is_uc_eligible:false`, Alex still receives CTR of £986.76. That uses the illustrative £1,400 band-B bill; the supplied ~£787 came from an unrecorded bill.
+- `policyengine_uk.Simulation` construction costs ~1.5s per household, against 0.12s for the calculation itself. Reusing one `CountryTaxBenefitSystem` through `policyengine_core` gave identical outputs for all three fixtures in ~0.04s. That is a B2 candidate, but needs broader parity evidence before adoption.
+
 Baseline: supplied live checks, 17 October 2026. Not independently repeated here. Runtime API https://api.policyengine.org; specification reports 3.38.1 and model metadata 2.130.1. PyPI policyengine-uk was 2.135.1: do not assume parity. Both policyengine-uk and policyengine-api are **AGPL-3.0** (verified in the supplied review). Meet source/distribution obligations; local invocation, packaging and parity remain build gates. Pin package and metadata together.
 
 | Endpoint | Purpose | Observed / limitation |
