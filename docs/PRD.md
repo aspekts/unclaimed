@@ -1,184 +1,143 @@
 # Unclaimed: technical product requirements
 
-Version 0.1 · 17 October 2026 · Status: decision-ready design; documentation-only repository. Product: **Unclaimed — Money left on the table**. Challenge: BlackRock / GUTS, “One app. Every source. One clear decision.”
+Version 0.2 · 17 October 2026 · **Documentation-only design; implementation pending.** BlackRock / GUTS: “One app. Every source. One clear decision.”
 
-## 1. Problem and decision
+## 1. One user, one decision
 
-Entitlement information is scattered across benefits calculators, Scottish guidance, council pages, university support and commercial discounts. A list makes the user do the comparison. Unclaimed converts confirmed household facts into a short, evidenced action plan answering **“Which three should I claim first?”**
+**Jamie, 24, a single parent in Glasgow working about 20 hours/week**, asks **“Which three should I claim first?”** The primary journey compares incremental support, explains interactions and gives an application sequence for this week. Jamie could also be a part-time student single parent to merge the parent and student stories: student parents can qualify for UC, subject to other conditions and student-income treatment. This optional variant must not change the named lead.
 
-Primary story: **Alex, 20, a full-time University of Glasgow student**, rents in an all-student Glasgow flat and earns approximately £6,000/year. Alex wants three worthwhile next actions, their effort and the conditions that could change the answer. We must establish liability, student status, finances and travel rather than assume a student qualifies for every scheme. **Jamie, 24, a single parent working about 20 hours/week**, demonstrates benefits, childcare and work trade-offs through the same engine. See [personas](personas.md).
+**Alex, 20, a full-time University of Glasgow student**, is a labelled **“same engine, different answer” second run**, never the primary demo. Alex may have fewer than three useful actions. See [personas](personas.md).
 
-The judging proposition is a clearer decision than the underlying sources alone: normalise first-year value and effort, reconcile conflicting eligibility outputs, and sequence prerequisite claims. The product explains why an action ranks, why a tempting claim does not, and what fact would change the plan.
+Policy in Practice's [Missing Out 2025](https://policyinpractice.co.uk/publication/missing-out-2025) estimates **£24.1bn/year unclaimed across Great Britain in 2025/26**, including social tariffs. This is an attributed national estimate, not a Glasgow estimate or an amount our limited catalogue can recover.
 
-## 2. Goals, non-goals and measures
+## 2. Goals and boundaries
 
-| Goal | Proposed success measure / evidence |
-| --- | --- |
-| Make three next actions understandable | In five proxy sessions, at least four users identify their next actions and one condition within three minutes |
-| Reduce unnecessary questions | No question without an eligibility gate or plausible effect on the top three; report count versus full questionnaire |
-| Explain comparisons | Every ranked action has value basis, effort, likelihood, provenance and dated rule trace |
-| Avoid misleading certainty | Every conflict/stale/unknown source visibly labelled; zero disputed amounts in lower-bound totals |
-| Meet engineering brief | Contract-first review; separated layers; core unit tests and at least one passing offline integration test during build |
-| Demonstrate synthesis | One named-person end-to-end demo combining PE and an independent official council-tax rule, including a failure and a reconciliation |
-| Keep service responsive | Proposed p95 local <2s, overall deadline 5s; benchmark on documented demo hardware |
+Help Jamie identify up to three evidenced actions, their value, prerequisites and obligations. Normalise first-year value, explain why the combination is feasible, and show what missing fact could change it. Targets: four of five proxy users identify their next actions and one condition within three minutes; every ranked action has a dated rule trace; no double-counted bill reduction or disputed amount in the lower bound. These are proposed measures, not results.
 
-These are targets, not measured outcomes. No unsupported national unclaimed-benefits headline will appear. Non-goals: submitting claims, guaranteed awards, investment recommendations, all councils, comprehensive immigration/disability advice, account storage, production document processing, live scraping or replacing official advisers. Lifetime ISA is an informational comparison with liquidity/withdrawal caveats, not a personalised recommendation to open an investment account.
+Non-goals: submitting claims, guaranteed awards, all councils, comprehensive immigration/disability advice, accounts, runtime scraping or personalised financial-product advice. **Every output is an estimate, never a determination.** The core path needs no AI.
 
-## 3. Scope and catalogue
+## 3. Six core entitlement groups
 
-Glasgow City first; jurisdiction resolves UK → Scotland → council. Known outside-area users receive explicit partial coverage, never Glasgow rules. Every row is in the discovery catalogue; only verified, effective and sufficiently specified rows can become quantified recommendations. Build a complete vertical slice before broadening coverage. Empty or unsupported categories remain visible as coverage gaps, not fabricated awards.
+Glasgow City first; jurisdiction is UK → Scotland → council. Outside Glasgow show only supported coverage and explicit gaps. The release target is exactly these six groups, each tested end to end; exemption/SPD are alternative routes within one council-tax group.
 
-Verification key: **Context-tested** means supplied 17 October live API evidence, not verified legal eligibility. **U** means **Unverified — check before build** for current legal rules, amounts, exceptions and application links. Own rules require two-person review.
+| Group | Calculation / inputs | Required evidence before enabling |
+| --- | --- | --- |
+| Universal Credit | PolicyEngine (PE); earnings, rent, capital, household, education/funding and exceptions | Dated UC predicates, complete input mapping and student golden cases |
+| Scottish Child Payment (SCP) | PE + curated qualifying-benefit/child rules | Child/responsibility and qualifying award, application timing and current rate |
+| Council Tax Reduction (CTR) | Scottish PE calculation on residual liability | Scottish student exclusions/exceptions; Glasgow comparison; UC interaction |
+| Council-tax exemption / single-person discount (SPD) | Own rules; all occupants, disregards, liability dates and bill/band | All-student exemption first; otherwise 25% SPD where one counted adult; students disregarded |
+| Broadband social tariff | Curated Ofcom/provider offers; benefit, availability, current bill, service needs and exit cost | Provider-specific qualification; net incremental saving, not advertised saving |
+| Young Persons’ Free Bus Travel | Curated Transport Scotland rule; age 5–21, Scottish residence, card status and bus use | Application/card conditions and self-reported displaced eligible spend; no invented universal £ value |
 
-| Entitlement | Source / method | Minimum additional inputs | Verification and release scope |
-| --- | --- | --- | --- |
-| Council tax student exemption | Own Glasgow/Scottish rule; curated council guidance | Full-time course evidence/dates, all occupants and disregards, liable person, bill | U; primary Alex slice; confirm liability before valuing |
-| 25% single-person discount | Own rule; council guidance | Count of non-disregarded adults, bill, occupancy dates | U; mutually exclusive full exemption route |
-| Council Tax Reduction | PE estimate + Glasgow validation | Income/capital, household, liable amount after discounts, student exceptions | Context-tested model; U Glasgow correctness; Jamie CTR discrepancy unresolved |
-| Railcard break-even | Own arithmetic + curated railcard terms | Age/student route, eligible annual fares, travel times, price, existing card | U; net savings after cost, restrictions and minimum fares; no unverified £35/£105 claim |
-| Lifetime ISA bonus | Own rule + official GOV guidance; PE only partial parameters | Age, residency, account/opening history, affordable contribution, savings goal, access needs | U; proposed 25% bonus must be checked; conditional restricted savings, separate from cash |
-| Help to Save | Own eligibility/timing rule + GOV guidance | Qualifying award/earnings, account history, affordable savings, bonus dates | U; recent rules require check; no bonus assumed inside first year |
-| NHS Low Income Scheme / HC2 | Own Scottish rule + NHS guidance | Income/capital, household/student funding, costs and qualifying award route | U; assess dental/optical/travel support, not prescription savings; context notes Scottish prescriptions already free |
-| Energy support/social tariffs | Curated named schemes incl. Warm Home Discount, own predicates | Supplier, account holder, benefits, country, scheme year | U; do not imply a universal energy social tariff or automatic UC qualification |
-| Broadband social tariffs | Curated provider catalogue + own comparison | Provider/availability, qualifying benefits, current cost, contract/exit costs, required service | U; avoid double counting existing discount; provider-specific conditions |
-| Student hardship funds | Curated University of Glasgow funds + own routing | Enrolment, residency, hardship evidence, funding received, deadlines | U; discretionary awards unknown until confirmed, no guaranteed sum |
-| SAAS | Curated Scottish student support rules | Course, residency history, study history, age/dependants, household income | U; no use of PE England student-finance model |
-| Universal Credit | PE + exception-aware student override | Household/partner, age, earnings, rent, capital, students/funding, children and exceptions | Context-tested; U legal exclusions/exception list; suppress only verified excluded cases |
-| Child Benefit / Scottish Child Payment | PE + curated application/qualifying conditions | Child age/responsibility, existing awards, residency and qualifying benefit | Context-tested model; U legal/rate validation; conditional unlock |
-| Carer Support Payment | PE + Scottish guidance | Caring hours, recipient award, education/earnings and interactions | Metadata coverage context-tested; U mapping/current policy; expand after core slice |
-| Housing Benefit / Tax-Free Childcare / Marriage Allowance / funded early learning | PE-supported discovery, own routing/interaction rules | Scheme-specific housing, ages, childcare, partner and tax facts | Metadata coverage context-tested; U mapping; secondary slice only |
-| Best Start Grants/Foods / Adult Disability Payment | Curated signposting only initially | User interest and broad routing facts | Context says PE absent; U; no quantified recommendation in MVP |
+[Sources](data-sources.md) names dated official links, owners and verification status. General legal facts resolved in the review are accepted as supplied evidence; precise rule encoding, exceptions and local application details still require two-person review. No data snapshots or runnable tests exist yet.
 
-Source ownership, licences, effective dates and fallbacks: [data sources](data-sources.md). Metadata coverage alone does not demonstrate accurate implementation. Current under-26 Scottish NHS dental rules remain U; do not quantify dental savings until checked.
+### Scotland-first secondary information, outside the six
 
-## 4. Journeys and screens
+Retain only entries with a dated official source in [data sources](data-sources.md). SAAS bursary and discretionary/university funds are signposting, without a guessed award. Carer Support Payment includes full-time student carers aged 20+ who meet the other conditions; PE mapping must be tested before expansion. Scotland already provides free prescriptions, NHS dental treatment under 26 and eye examinations: HC2 is lower-priority help for remaining costs such as glasses and hospital travel, never fictional prescription savings.
 
-1. **Start and confirm scope:** Glasgow-first, no account, estimates not awards; choose manual facts or labelled synthetic demo. Explain privacy and coverage before collecting financial inputs.
-2. **Short adaptive intake:** age, council, household, full-time status and broad finances; show why each follow-up matters. “I don't know” preserves uncertainty. Ask student exceptions before excluding UC.
-3. **Headline range:** first-year incremental support/savings range, date, missing coverage and separate restricted-savings subtotal. Do not combine unknown discretionary awards or double count bill reductions.
-4. **Top three:** ordered actions with net first-year range, likelihood label, effort minutes, application link, documents needed and prerequisite status. If fewer than three have evidence, say so; never fill slots with speculative awards.
-5. **Effort map:** value versus active minutes, with textual sortable list and separate processing-time labels. This explains the ranking rather than presenting another dashboard widget.
-6. **Unlock graph:** prerequisite → conditional opportunity; “check” nodes distinguish potential qualification from an award. Accessible list presents the same dependencies.
-7. **Why card:** evaluated facts, passed/failed/unknown predicates, rule ID, source URL, checked/effective dates and badges for model estimate, curated official rule, stale, synthetic or conflict.
-8. **Extra work chart:** user-controlled earnings scenarios, seven points, net household income and marginal change; table equivalent. Keep household/period fixed and reapply exclusions; describe omitted childcare/travel costs. Never promise that extra work always pays more.
-9. **Reconciliation notice:** e.g. “The model returned a UC estimate; your student circumstances may exclude it. We need to check exceptions.” Show raw and adjusted result, omission from total and next question.
-10. **Take action/reset:** official application route and checklist; user may copy their plan. Do not submit a claim. Reset clears transient facts. Lost state on refresh is explained.
+Warm Home Discount is lower-priority, scheme-year-specific information: Scotland uses a Pension Credit Guarantee Core Group and supplier Broader Groups; UC alone does not automatically qualify. Do not publish a 2026/27 award without verified supplier terms.
 
-Alex and Jamie use the same screens, API and rule engine. A controlled demo follows Alex to the top-three plan, opens a source trace and student conflict, then switches to Jamie for unlocks/earnings; disconnect providers to demonstrate partial mode.
+Railcard information is outside MVP: 16–25 Railcard £35/year, roughly £105 break-even at one-third off eligible fares before restrictions. £12 minimum fare applies 04:30–10:00 Mon–Fri except July–August; full-time students aged 26+ may qualify. ScotRail abolished peak fares on 1 September 2025. Use **self-reported annual eligible rail spend**, not an unavailable fares dataset, and ask about minimum-fare journeys and existing cards.
+
+LISA / Help to Save are **unranked financial information**, excluded from the headline and top three. LISA: open 18–39, contribute up to £4,000/year, 25% bonus; access restrictions and a 25% withdrawal charge can reduce the user's own capital. Budget 2025 announced a planned First Time Buyer ISA replacement; do not imply it has already replaced LISA. Help to Save requires UC and at least £1 take-home pay in the last assessment period; £1–£50 monthly savings and conditional 50% bonuses at years 2 and 4, not first-year free money. The review records extension to April 2027; a newer HMRC September 2026 notice says it has been made permanent (linked in the source register). Use dated terms rather than the old expiry as a current fact.
+
+## 4. One cohesive journey
+
+1. Explain Glasgow coverage, transient inputs and estimates; use manual confirmed facts or a labelled synthetic Jamie profile.
+2. Ask household, finances, council, liability and education exceptions before any exclusion. Allow unknowns and show why a question matters.
+3. Show one first-year headline for the chosen feasible action portfolio, up to three ordered action cards, dependencies, active-effort range, waiting time and ongoing duties. Never fill empty slots with speculative claims.
+4. Open an action's “why”: facts, failed/unknown predicates, exact source, effective/checked dates, model and rule versions, conflicts and omissions.
+5. Follow official application links or reset transient state. No claim is submitted by Unclaimed.
+
+Demo: Jamie → top-three plan → prerequisite and source trace → provider-off partial result. Alex is the second run, labelled “same engine, different answer”; an all-student flat has £0 council-tax liability and no UC/CTR absent an exception. Accessible lists carry dependency information; a graph is optional. Earnings scenarios, elaborate effort maps and broad adaptive-question optimisation are stretch features.
 
 ## 5. Functional requirements
 
-| ID | Requirement / acceptance |
+| ID | Acceptance design |
 | --- | --- |
-| F1 | Validate explicit GBP annual inputs, household entities, dates and jurisdiction; unknown is not zero; reject inconsistent data with field errors |
-| F2 | Serve a versioned entitlement catalogue and rule traces with provenance and effective periods |
-| F3 | Calculate eligibility states and model estimates without storing a household; use Glasgow and full-take-up flags explicitly |
-| F4 | Produce up to three marginal actions and explain the score, dependencies, exclusions and already-claimed adjustments |
-| F5 | Return a next question based on value of information or complete; allow skip/edit and full reassessment |
-| F6 | Preserve source conflicts and reconcile before headline, ranking, graph and earnings chart |
-| F7 | Return degraded state and warnings on partial results; independent verified rules remain available |
-| F8 | Support offline labelled demo fixtures; arbitrary inputs must not receive canned live-looking results |
-| F9 | Provide official claim links/checklists; source availability does not imply user eligibility |
-| F10 | Optional AI only after deterministic path; extraction confirmation and explanation verification required |
+| F1 | Validate dates, GBP pence, household membership, typed answers and jurisdiction; missing is unknown, not zero |
+| F2 | Select effective reviewed rules and expose provenance and coverage gaps |
+| F3 | Apply liability/exemption/SPD and student eligibility gates before PE; validate every PE request against pinned metadata (enums, entities, periods and membership) |
+| F4 | Set both region and local_authority plus applicable full-take-up flags; reject any null requested output as an adapter error even with status: ok |
+| F5 | Enumerate feasible combinations of up to three actions, recalculate interactions and rank by expected first-year incremental value; effort only breaks value ties or filters quick wins |
+| F6 | Carry dependencies, exclusive groups, assumptions, obligations, sensitivity and already-claimed adjustments in the plan |
+| F7 | Reconcile before totals and ranking; independent supported results survive provider failure with errors[] and degraded=true |
+| F8 | Offline fixtures are labelled synthetic and restricted to supported profiles; arbitrary inputs never receive canned live-looking estimates |
+| F9 | Provide official application/referral links, estimates wording and rule traces; keep conditional financial products unranked |
 
-## 6. Non-functional requirements
+## 6. Quality and privacy
 
-| Area | Target and boundary |
-| --- | --- |
-| Accessibility | WCAG 2.2 AA; keyboard, screen-reader labels/errors, focus, contrast, 200% zoom, touch targets and reduced motion; chart/graph text alternatives |
-| Privacy | Stateless, no PII storage, no body logs, no persistent browser profile; no-store responses; manual council option; consent before hosted financial-data processing |
-| Performance | Local p95 <2s on specified laptop; 5s end-to-end deadline, bounded payloads and seven scenario points |
-| Resilience | Per-adapter timeouts, bounded retries, Retry-After, jitter, circuit breaker, public-data cache and partial results; no infinite loading |
-| Security | Validate allowlisted fields, bounds and links; no secrets committed; redact errors; no document instructions executed; future dependency lockfiles and secret scan |
-| Reproducibility | Pin model/rule/data versions; fixtures only in CI; later one command/container starts complete offline demo |
-| Observability | Source health, version and coarse timings only; no household dimensions or identifiable traces |
-| Maintainability | Layer boundaries, reviewed ADRs, formatter/linter and tests during build; no app tooling installed in this stage |
+Target WCAG 2.2 AA: keyboard-only operation, visible focus, accessible labels/errors, screen-reader pass, contrast, 200% zoom, narrow viewport and text alternatives (Designer 2). No household body logs, accounts, analytics dimensions or persistent profile cache. Discard postcode after jurisdiction resolution; offer manual council selection. Responses use Cache-Control: no-store. Hosted PE requires explicit consent and retention review: stateless calculation does not prove no upstream logs.
 
-## 7. Architecture, API and data
+Proposed performance: p95 local <2s, 5s overall deadline, 64 KiB requests, at most 10 people. Pin model/rule/data versions. Basic timeouts, bounded retry and reviewed snapshots precede advanced resilience. **Document upload, automated change detection and request coalescing are stretch goals**, with no core dependency. One documented command/container and measured cold start are future build gates, not existing features.
 
-[Architecture](architecture.md) defines the three-layer flow: UI → own API/decision engine → integration adapters. [OpenAPI 3.1](../api/openapi.yaml) is design-only, reviewed before implementation. All responses share `{data, error, meta}` with `meta.degraded`, warning list, request ID and mode; success has error=null, failure data=null. Request IDs are ephemeral correlation IDs, never stored assessment IDs.
+## 7. API-first contract and sources
+
+Review [OpenAPI 3.1](../api/openapi.yaml) **before implementation or consumer wiring**. Every success, partial and failure response uses **{data, errors[], degraded, provenance[], engine_version, snapshot_id}**. This replaces the original data/error/meta envelope. Complete success has errors=[]; partial success can have data plus errors and degraded=true; fatal failure has data=null and at least one error. Engine/snapshot versions are nullable when unavailable, never fabricated. Provenance identifies used calculation/data evidence; unknown values remain unknown. Error details are redacted field paths/messages. See the spec for schema constraints and synthetic examples.
 
 | Endpoint | Purpose |
 | --- | --- |
-| POST /v1/assessments | Full stateless assessment; optional earnings scenarios |
-| POST /v1/questions/next | Resend current facts; next useful question or complete |
-| GET /v1/entitlements | Catalogue, inputs and source/rule links |
+| POST /v1/assessments | Stateless assessment and up to three feasible actions |
+| POST /v1/questions/next | Current confirmed facts → next gate/question or complete |
+| GET /v1/entitlements | Core and explicitly labelled secondary catalogue |
 | GET /v1/rules/{id} | Dated predicates and provenance |
-| GET /v1/sources/health | Public source status/version; no credentials or internal host details |
+| GET /v1/sources/health | Public source/provider status only |
 
-Requests carry confirmed facts and consent, not raw documents. Monetary values are integer pence; PE uses its verified units only inside the adapter. GET endpoints never accept household data. HTTP 200 may contain degraded partial results; 422 means invalid facts, 404 missing rule, 503 no usable assessment. Other documented failures use the same envelope. No authentication is proposed for the initial private demo; public exposure requires abuse controls and review.
+Money is integer GBP pence. GET endpoints never accept household facts. HTTP 200 may be partial; 422 means invalid facts, 404 unknown rule, 503 no usable assessment. No authentication is proposed for a private demo; public exposure requires review and abuse controls.
 
-At least two independent sources support the demo: PE and curated official council-tax guidance. [Data strategy](data-sources.md) requires reviewed snapshots, exact URLs, licences, hashes, retrieval and effective dates. No runtime scraping, no bot bypass. [PolicyEngine integration](policyengine-integration.md) records only supplied observed behaviour and flags missing upstream schemas.
+Decision-changing data sources are postcodes.io (jurisdiction), Scottish Government council-tax-by-band data (bill size), Ofcom offers (tariff comparison), and the curated official rules dataset (eligibility and interactions). **PE is a calculation provider, listed separately**, not counted as an independent data source. GOV.UK Content API supplies only a “last updated” badge; its page edit date is not a rule effective date. No runtime scraping or bot bypass; Glasgow rules are hand-curated.
 
-## 8. Decision engine
+## 8. Decision and interaction model
 
-See [detailed design](decision-engine.md). Base ranking is **expected incremental first-year value ÷ active effort minutes**, weighted by declared likelihood assumptions and adjusted for marginal unlock effects. Rank a feasible portfolio, not independent items: council-tax relief routes interact, UC-dependent edges require confirmed conditions, savings bonuses are not immediate cash, and money already received is not newly claimable.
+[Decision engine](decision-engine.md) specifies combination enumeration. Council-tax exemption and SPD are exclusive liability routes; CTR may reduce the residual after SPD and is zero after full exemption. Combined relief never exceeds the bill. Recalculate UC-dependent CTR/SCP/tariff conditions jointly; applying for UC is not proof of an award. Count prerequisites within the three action slots unless already satisfied; show a conditional sequence, never a guaranteed downstream award.
 
-Adaptive questions maximise plausible improvement in the top-three decision per answering effort. Missing exception inputs trigger questions rather than automatic exclusion. Reconciliation never averages conflicts: verified specific rules may override model outputs; unverified conflict remains uncertain. Student UC override propagates to dependent unlocks and earnings scenarios. Headline ranges are transparent scenario bounds, not statistical confidence intervals.
+Rank expected incremental value during the next 12 months, with transparent scenario assumptions and bounds. Do not turn “likely” labels into arbitrary probability multipliers. With no defensible probabilities, identify expected-value ranking as uncalibrated, compare explicit plausible scenarios and display ordering uncertainty. Effort estimates are unvalidated ranges, never a denominator. Enumerate combinations rather than greedily adding unlock value. Conditional savings products and unknown discretionary awards never enter the £ headline. Show sensitivity to amount, qualification, processing delay and effort assumptions.
 
-## 9. Responsible AI
+Student rules become **inputs**: a confirmed excluded FT student without exceptions maps to is_uc_eligible:false and an explicit CTR exclusion gate, with liability settled first. Do not zero UC after calculation and leave increased CTR behind. Full-time students are generally excluded from Scottish CTR too; lone-parent and other verified exceptions must be assessed. Student lone parents may access UC/CTR subject to the remaining tests; a zero liability still caps CTR at zero.
 
-[Responsible AI](responsible-ai.md) answers all four brief questions:
+The review reproduced ~£6,163/year UC for a 20-year-old FT student with £6,000 earnings and £5,400 rent, correcting the earlier £763 claim. is_uc_eligible:false alone moves value into ~£787 CTR. These are model regressions, not awards. region selects Scotland's CTR scheme; local_authority does not. Jamie's £0 CTR is income-driven in the supplied run, not fixed by changing MAIDSTONE to GLASGOW_CITY. Both fields must still be explicit.
 
-- **Where used:** AI helped draft documentation; future optional extraction and explanation only.
-- **Human decisions:** user confirms every fact and chooses applications; team approves policy rules, assumptions and release.
-- **Checks:** typed extraction, explicit confirmation, deterministic traces and verification of amounts, conditions and source references; human review of rules.
-- **Unavailable/wrong:** manual entry and templates provide the complete product; reject unsupported output. No LLM eligibility, amount or ranking decisions.
+## 9. Liability and financial-information policy
 
-External upload processing is deferred until retention/consent/legal review; the initial API contains no upload endpoint.
+Every result, headline and copied plan must say **“Estimate only — not an eligibility determination. Confirm with the awarding body before claiming.”** Show assumptions, obligations, change-reporting duties and potential overpayment debt or wrongly claimed council-tax discount consequences. Complex, conflicting, immigration/disability or student-income cases receive a referral rather than a confident claim instruction.
+
+Referral routes: [Citizens Advice Scotland](https://www.cas.org.uk/) and [UofG Money Advice / financial advice](https://www.gla.ac.uk/myglasgow/registry/finance/funds/financial%20advice/). Official agencies decide awards. LISA and Help to Save are information, not advice: no product ranking, provider endorsement or “free money” framing; show required personal contributions, bonus timing, access/withdrawal risks and policy-change uncertainty separately.
+
+[Responsible AI](responsible-ai.md): AI assisted this documentation; human reviewers own policy and release decisions. Manual facts and templates form the full core product. Future optional explanation/extraction must be verified, consented and privacy-reviewed; no LLM decides eligibility, value or ranking.
 
 ## 10. Testing and release gates
 
-[Testing strategy](testing-strategy.md) assigns unit, adapter, integration, failure, privacy, accessibility and usability checks. Critical regressions: student UC exceptions; Glasgow geography default; full take-up flags; Jamie CTR mismatch; no duplicated unlock values; annual versus one-off timing; stale rules; AI hallucination; and no household retention.
+[Testing strategy](testing-strategy.md) is an acceptance plan, not passing software. Required golden cases: all-student flat → £0 liability/no CTR; student lone parent → UC and CTR gates allowed (amount remains means-tested/liability-capped); invalid region → rejected before provider; status:ok + null → adapter failure; exemption/SPD/CTR no double counting; dependency-aware top three. Verify each of the six core groups end to end, and at least one combined offline Jamie integration path and one provider-off failure path.
 
-This repository supplies a design, not passing software checks. Release requires a reproducible clean-checkout demo, core unit tests, at least one full offline integration test, accessibility review, source/licence gates and a measured failure demonstration. See [brief mapping](brief-compliance.md) for each required item and its current status.
+Release needs clean-checkout one-command offline startup, source and licence review, core unit/integration tests, accessible journey, validated contract and measured cold/warm timings. Proposed build tooling: Ruff/Black for Python, ESLint/Prettier for web code if chosen, and a pinned OpenAPI 3.1 validator. None is installed or executed as application tooling here.
 
-## 11. Milestones and team
-
-Phases are ordered gates rather than invented event deadlines; agree timeboxes at kick-off.
+## 11. Milestones and ownership
 
 | Phase | Deliverable / exit gate | Owner |
 | --- | --- | --- |
-| 0: specification (this repo) | Scaffold, PRD, API, ADRs and evidence gaps reviewed | All five |
-| 1: verified vertical slice | Confirm legal/source gates; Alex manual facts → independent sources → reconciled top-three plan | SWE 1 API/UI integration; SWE 2 decision; SWE 3 adapters |
-| 2: coherent experience | Accessible intake, action cards, why trace and failure states | Designer 1 journeys/copy; Designer 2 visual system/accessibility; SWE 1 |
-| 3: depth | Jamie, conditional unlocks, adaptive questions and earnings chart with text alternatives | SWE 2 + SWE 3; both designers |
-| 4: hardening/demo | Offline startup, tests, benchmark, source freeze and judged walkthrough | All; one teammate cross-reviews each critical change |
-| 5: optional stretch | Document extraction/plain-English AI only after deterministic gates | SWE 3 + Designer 1; privacy gate first |
+| 0: contract/review | This revised design, API-first review, day-1 questions | All five |
+| 1: Jamie vertical slice | Six core groups, reviewed sources, interactions and manual intake | SWE 1 API/UI; SWE 2 rules/ranking; SWE 3 adapters/snapshots |
+| 2: coherent experience | Action cards, why trace, accessibility, failure states | Designer 1 copy/journey; Designer 2 accessibility/visuals |
+| 3: correctness/demo | Golden cases, offline integration, source freeze; Alex second run | All; independent teammate review |
+| 4: stretch only | Upload, change detection, coalescing, earnings chart, advanced adaptive questions/AI | Only after core gates; privacy gates still apply |
 
-If time contracts, cut uploads, secondary catalogue quantification and animation before cutting provenance, tests or graceful failure. Designers validate comprehension against the decision rather than maximising screen count.
+### Day-1 organiser checklist (answers pending)
 
-## 12. Risks and mitigations
+- Ask whether one-off attributed collection/scraping is allowed and curated static datasets satisfy the source requirement. Glasgow remains hand-curated regardless.
+- Ask about featuring a sponsor-adjacent product such as LISA in a recommendation; our baseline keeps it unranked information.
+- Ask whether a single-persona Jamie demo is acceptable, with Alex optional as a second run.
 
-| Risk | Mitigation / owner |
-| --- | --- |
-| Wrong policy harms trust | Official evidence, two-person rule review, uncertainty and expiry; SWE 2 |
-| Student exclusion oversimplified | Verify full exception list; explicit predicates; conflict notices; SWE 2 |
-| PE default or version drift | Explicit Glasgow/claim flags, pinning, parity fixtures; SWE 3 |
-| Licence blocks local distribution | Verify AGPL obligations before packaging; hosted consented or labelled fixture demo; SWE 3 |
-| Misleading ranking | Show assumptions/sensitivity, net incremental amounts and separate savings; SWE 2 + Designer 1 |
-| Discretionary/incomplete support overstated | Unknown awards unquantified, coverage gaps visible; Designer 1 |
-| Scope overwhelms team | One complete slice first, expansion gates; all |
-| Provider/network failure | Local-first, reviewed snapshots, partial results/offline mode; SWE 3 |
-| Financial facts leak | Stateless memory, no logs/storage, consent gates; SWE 1 |
-| Dense graphs exclude users | Equivalent lists/tables, keyboard and screen-reader review; Designer 2 |
+## 12. Remaining open questions / risks
 
-## 13. Open questions and facts to verify before build
+Resolved by this revision: Jamie leads; six groups chosen; rail spend is self-reported; financial products are excluded; PE licences are AGPL-3.0; Scottish scheme selection and student general exclusions are known. Do not reopen these as unverified basics.
 
-Every entry below is **Unverified — check before build** unless explicitly described as a product choice. Owners must record evidence in the source manifest before enabling affected rules.
+1. SWE 2: encode the complete student exception/student-income rules and test lone-parent cases; independently compare residual CTR with Glasgow's calculator/adviser. Supplied Jamie result is a model regression, not legal validation.
+2. SWE 3: pin local PE/package/metadata versions, capture exact success/axes shapes, measure packaging/startup and local/hosted parity; determine hosted rate limits/retention. AGPL is verified; distribution obligations still need to be met.
+3. SWE 2 + SWE 3: populate exact reviewed rule dates, Glasgow application links, band-bill components (water/sewerage separately), current provider offers/availability and snapshot redistribution terms. No snapshot exists yet.
+4. Designer 1 + SWE 2: current SAAS/UofG fund eligibility/deadlines and CSP education mapping before any secondary quantification; 2026/27 supplier WHD conditions remain unresolved.
+5. Designers: test effort ranges, value scenarios, obligations and sensitivity wording with Jamie-like proxies; no measured award probabilities yet.
+6. All: obtain day-1 organiser answers, assign named people to role owners, choose demo hardware and publish measured startup/performance. External AI retention/provider review is needed only if uploads are pursued as stretch.
 
-1. Current full-time-student UC exclusion and all exceptions; student income treatment and Scottish CTR student conditions (SWE 2).
-2. Glasgow exemption/discount interaction with CTR; compare Jamie's £0 CTR model output against the council calculator (SWE 2).
-3. PolicyEngine licence/redistribution obligations, local invocation, package pin, metadata entity membership, complete success schema and exact axes request syntax; hosted rate limits/retention and version compatibility (SWE 3).
-4. Current railcard price, restrictions and break-even inputs; Help to Save changed eligibility and bonus timing; LISA bonus, limits and withdrawal restrictions (SWE 2).
-5. HC2 Scottish criteria and under-26 dental rules; current Warm Home Discount/other energy eligibility; named broadband tariffs and availability (SWE 3).
-6. University hardship deadlines/criteria, SAAS residency/funding rules and discretionary award treatment (Designer 1 + SWE 2).
-7. Licence/attribution for every source including postcode datasets; organiser position on collection, permitted snapshots and guidance excerpts (SWE 3).
-8. Any national unclaimed-benefits headline figure: omit until attributable, dated and verified (Designer 1).
-9. Product choice: how users want to balance restricted savings versus cash, active effort versus waiting time, and likelihood assumptions; test rather than infer (designers).
-10. Exact offline packaging/one-command tooling, target demo hardware and performance baseline; pick during implementation (SWEs).
-11. External AI/hosted processing retention, consent wording and data-protection requirements; no upload launch until reviewed (SWE 1).
+## 13. Brief traceability
 
-## 14. Brief traceability
-
-The extended brief is grading source of truth; slides add branded cohesion and one-command/container demonstration. [Compliance matrix](brief-compliance.md) maps all six requirements and every checklist item to design evidence and build acceptance. Documentation marks planned implementation honestly; it does not claim the challenge is already satisfied by prose.
+[Compliance matrix](brief-compliance.md) maps the brief to design and missing build evidence. The repository is documentation, not a completed entitlement service.

@@ -5,12 +5,12 @@ Status: acceptance plan only. No executable tests, lint jobs or application exis
 | Level | Cases | Pass condition / owner |
 | --- | --- | --- |
 | Core unit | Rule boundaries, unknown versus zero, dates, geography, student exceptions, mutual exclusions, annualisation, first-year bonus timing | Deterministic expected fixtures; SWE 2 |
-| Ranking unit | Ties, likelihood sensitivity, positive effort, graph cycles, duplicate unlocks, already-claimed amounts | Stable top three and no double counting; SWE 2 |
-| Adapter contract | Entity errors, GLASGOW_CITY, claim flags, scalar/axis output, version mismatch | Recorded responses normalise to typed results; SWE 3 |
+| Ranking unit | Exhaustive subsets versus greedy counterexample, value/scenario sensitivity, effort-only ties/quick-wins, graph cycles, duplicate unlocks, already-claimed amounts | Stable top three and no double counting; SWE 2 |
+| Adapter contract | Metadata entity/enum validation, region=SCOTLAND + GLASGOW_CITY, claim flags, status:ok/null-output failure, scalar/axis output, version mismatch | Recorded responses normalise to typed results; SWE 3 |
 | API contract | Every success/error envelope, unknown fields, bounds, invalid IDs, 422 and 503 | Requests and responses validate against OpenAPI; SWE 1 |
-| Integration (required) | UI/API → decision → local model fixture + independent curated council-tax rule → ranked plan | Alex's full path, provenance and reconciliation asserted offline; all SWEs |
+| Integration (required) | UI/API → decision → local model fixture + band bill, curated council-tax rule and Ofcom offers → ranked plan | Jamie's primary full path, provenance and reconciliation asserted offline; all SWEs |
 | Failure integration | Local model unavailable, hosted timeout or declined consent, stale rule, postcode failure, malformed provider data | Partial results, degraded=true, no invented amounts, manual council path |
-| Earnings scenarios | Seven points, benefit taper transitions, same household/year, reconciled student outcome | Chart and table agree; disputed points omitted |
+| Earnings scenarios (stretch) | Seven points, benefit taper transitions, same household/year, reconciled student outcome | Chart and table agree; disputed points omitted |
 | Accessibility | Keyboard-only, visible focus, screen-reader labels/errors, 200% zoom, narrow viewport, reduced motion, contrast | WCAG 2.2 AA target; no colour-only graph meaning; designers |
 | Privacy/security | No body logs or browser persistence, no-store, secret scan, injection payload, reset | No household facts retained; external calls consent-gated |
 | AI optional | Wrong numbers, fabricated conditions, OCR ambiguity, unavailable provider | Reject or require confirmation; template/manual path remains usable |
@@ -19,8 +19,27 @@ Fixtures must be synthetic, labelled and versioned with rule/model/source manife
 
 Build gate: pinned formatter/linter and contract validator; all core tests and at least one offline integration test pass; one-command offline startup works from a clean checkout; two-person source review complete. Performance target: p95 local assessment <2s for a 10-person household over 100 synthetic requests on the documented demo laptop; verify rather than assume. Resilience deadline is 5s. Record hardware and cold/warm timings.
 
-Usability gate: five student/parent proxy sessions, at least four identify three next actions and explain one condition without help within three minutes. Compare against opening the underlying sources; ask which uncertainty remains. Treat this as a target, not a completed study.
+Usability gate: in five Jamie-like parent proxy sessions, at least four identify their next actions and explain one condition without help within three minutes. Alex is a secondary same-engine check. Compare against opening the underlying sources; ask which uncertainty remains. Treat this as a target, not a completed study.
 
-## Documentation validation on 17 October 2026
+## Mandatory golden and end-to-end cases (not implemented)
 
-The contract parses as JSON (valid YAML 1.2 syntax). A standard-library inspection resolved all schema references and checked 34 embedded request/response examples for types, required fields, additional fields, bounds, enums and oneOf constraints. All 18 local Markdown links resolved, no scaffold placeholder text remained, and git diff --check passed before staging. This is a limited structural check, not a certified OpenAPI 3.1 validation or an application test. No full OpenAPI validator was available and none was installed. Formal specification validation, formats and cross-field invariants remain build checks.
+| Case | Expected assertion |
+| --- | --- |
+| All-student flat | Apply exemption before CTR: £0 council-tax liability, £0 CTR; no additive SPD; UC excluded absent exception |
+| Student lone parent | UC and Scottish CTR student-exception gates **allowed**, not blanket-excluded; means tests/student income still apply; any exemption/zero liability caps CTR at zero |
+| Mixed students plus one counted adult | Students disregarded; 25% SPD if otherwise eligible, then CTR only on residual; combined relief ≤ baseline bill |
+| Rent-inclusive student regression | Supplied PE diagnostic ~£6,163 UC with £5,400 rent; UC-only false input leaves ~£787 CTR. New input plan must prevent both spurious awards, not merely zero UC afterwards |
+| Invalid region / entity | Reject region=ENGLAND and wrong entity locally against metadata, before dispatch |
+| Silent provider failure | status:ok with any null requested output becomes ADAPTER_ERROR; preserve independent data with degraded=true, otherwise 503 |
+| Scottish scheme selection | SCOTLAND with alternate LA diagnostic confirms region selects scheme; production still sets GLASGOW_CITY. Jamie £0 CTR is not blamed on MAIDSTONE |
+| Dependencies / exclusive groups | Enumerate feasible ≤3-action portfolios; prerequisite counts as a slot unless satisfied; apply-for is not awarded; no fourth-action unlock value or duplicate bill savings |
+| Effort / financial products | Doubling effort cannot change value ordering except ties/quick-wins; LISA/Help to Save absent from actions/headline |
+| Six-group coverage | Separate intake → rules/provider fixtures → trace/output checks for UC, SCP, CTR, exemption/SPD, broadband tariff and free bus travel, including ineligible and unknown paths |
+
+Recorded fixtures need model/metadata/source hashes. Supplied observations are not legal award oracles. Independently compare Glasgow residual CTR with the council calculator/adviser. Designers own keyboard, axe and screen-reader checks; choose and record the actual screen reader/browser during build.
+
+## Documentation validation
+
+On 17 October 2026, the revised contract passed OpenAPI 3.1 validation with openapi-spec-validator 0.9.0. jsonschema 4.26.0 validated all **35 embedded request/response examples**, including formats. All **65 internal schema references** and the six required fields of every response envelope were checked. All **44 local Markdown links** (including supplied anchors) resolved, and git diff --check passed. Validation tools ran in a temporary environment outside the repository; no application dependencies or code were added.
+
+These are structural documentation checks, not software unit/integration tests or proof of eligibility correctness. Cross-field policy, ranking and golden-case invariants remain implementation gates. No provider/model calculations were run for this revision.

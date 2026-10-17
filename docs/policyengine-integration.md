@@ -1,10 +1,10 @@
 # PolicyEngine adapter
 
-Baseline: supplied live checks, 17 October 2026. Not independently repeated here. Runtime API https://api.policyengine.org; specification reports 3.38.1 and model metadata 2.130.1. PyPI policyengine-uk was 2.135.1: do not assume parity. Local package integration method, packaging and licence are **Unverified — check before build**. Pin only after parity/licence review.
+Baseline: supplied live checks, 17 October 2026. Not independently repeated here. Runtime API https://api.policyengine.org; specification reports 3.38.1 and model metadata 2.130.1. PyPI policyengine-uk was 2.135.1: do not assume parity. Both policyengine-uk and policyengine-api are **AGPL-3.0** (verified in the supplied review). Meet source/distribution obligations; local invocation, packaging and parity remain build gates. Pin package and metadata together.
 
 | Endpoint | Purpose | Observed / limitation |
 | --- | --- | --- |
-| GET /specification | Build-time contract | 21 endpoints; no authentication defined in supplied spec, not an uptime or unlimited-use promise |
+| GET /specification | Build-time contract | 21 operations across 19 paths; no authentication defined in supplied spec, not an uptime or unlimited-use promise |
 | GET /uk/metadata | Build-time variable/parameter snapshot | 1,163 variables, 2,306 parameters with dated values and enums |
 | POST /uk/calculate | Runtime stateless calculation | Nested household entities, year-keyed values, null asks model to calculate; no storage endpoint used |
 | GET /liveness-check | Provider health | Present/tested in context; exact body not supplied |
@@ -17,7 +17,13 @@ Never call /uk/household or other storage, report, economy or policy endpoints. 
 
 Observed wrapper: `{"household":{"people":{},"benunits":{},"households":{},"axes":[]}}`. Entity bodies use variable values keyed by year, e.g. `"employment_income":{"2026":14000}` and `"universal_credit":{"2026":null}`. This is a shape illustration, **not a complete executable household request**: membership fields, output entity placement and every required variable must be taken from captured metadata/specification before build.
 
-Always set household local_authority to GLASGOW_CITY: default observed was MAIDSTONE. Set benunit would_claim_uc, would_claim_child_benefit and would_claim_council_tax_reduction, and person would_claim_scp, to true to calculate full potential take-up. Explicitly model Scotland, relationships and periods using verified metadata, not UI labels. Correct entity is mandatory: upstream structured errors observed have status, message and errors entries with type, name, path, message, expected_entity_plural and actual_entity_plural. Exact success wrappers and axes syntax were not recorded in the handoff: **Unverified — check before build**; do not infer them.
+Always set **region=SCOTLAND** and **local_authority=GLASGOW_CITY**, using the enum/entity mappings in the pinned metadata. region selects Scotland's CTR scheme; local_authority identifies the council and avoids the MAIDSTONE default, but is not the scheme selector. Set applicable benunit would_claim_uc, would_claim_child_benefit and would_claim_council_tax_reduction, and person would_claim_scp, to true for potential take-up only after legal eligibility gates. Do not use a claim flag to bypass an exclusion.
+
+**Validate every request before dispatch** against that metadata snapshot: variable existence, enum values, types, periods, entity placement and entity membership/references. Invalid region=ENGLAND was observed to return status:ok with null outputs and no error. Reject invalid enums locally; validate response shape, numeric/scalar/series types and series lengths; **any null requested calculation output is an adapter error**, never zero or a successful estimate. A request's null output placeholder is valid; a response's null calculated value is not. Map failures to errors[] with degraded=true if independent results survive, or 503 when none do.
+
+Upstream structured entity errors contain status, message and errors entries with type, name, path, message, expected_entity_plural and actual_entity_plural. Redact/normalise before exposing our contract. Capture complete success wrappers and exact axes syntax before implementation; no runnable upstream request is supplied here.
+
+Before PE runs, evaluate full-time-student exceptions and council-tax liability. A confirmed excluded student maps to **is_uc_eligible:false**, plus an explicit CTR exclusion gate. Only use an upstream CTR eligibility variable if present in captured metadata; otherwise omit that output request and enforce exclusion in the input plan. Apply all-student exemption or SPD before passing residual liability to CTR. PE has **no student exemption or SPD variables**. A student lone parent can pass UC/CTR gates, subject to remaining rules and liability.
 
 Axes varying employment_income from 0 to £30,000 over seven points returned arrays in one call. Normalise all points to the same household, year and currency; reapply own-rule reconciliation at every point. Observed net income example £24.9k at £10k earnings → £31.7k at £30k is a supplied model observation, not advice or an acceptance oracle.
 
@@ -34,6 +40,8 @@ Axes varying employment_income from 0 to £30,000 over seven points returned arr
 
 Jamie fixture: age 24, £14k employment earnings, child 3, Glasgow, annual rent £7,200, council tax £1,400 band B, claim flags true → UC £10,241/year, Child Benefit £1,407/year, Scottish Child Payment £1,466/year, CTR £0 despite scheme_supported=true. These are **unverified model estimates**; compare CTR with Glasgow's calculator before build.
 
-Student fixture: age 20, current_education=TERTIARY, £6k earnings → UC £763/year and CTR £734/year. Full-time UC exclusion is not captured by that input alone. Own exception-aware rules take precedence only when verified; unresolved disagreement remains unknown, with both estimates shown in the trace and disputed money excluded from the headline lower bound. See [decision engine](decision-engine.md).
+Student rent-inclusive fixture: age 20, current_education=TERTIARY, £6k earnings and £5,400 rent → **~£6,163 UC/year**, correcting the earlier £763 figure. Setting is_uc_eligible:false alone moves the output to **~£787 CTR**. Full-time students are generally excluded from Scottish CTR too. This requires the pre-calculation UC/CTR eligibility gates and exemption-first liability pipeline, not post-hoc UC suppression. Student exception mapping must be independently tested. See [decision engine](decision-engine.md).
+
+The review reproduced Jamie's amounts. Jamie's £0 CTR is income-driven in that run, not caused by MAIDSTONE. Independent residual-liability validation against Glasgow remains pending. The supplied run's £1,400 illustrative bill is not a current band-B official bill.
 
 Normalised adapter result must carry model version, source ID, effective period, scalar/series outputs, warnings and degraded state. For local/hosted disagreement never silently switch models: report mismatch and use partial assessment. Consent, timeouts and fallbacks follow [architecture](architecture.md).

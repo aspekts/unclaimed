@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Unclaimed API — design only",
-    "version": "0.1.0",
-    "description": "No server exists. JSON syntax is used as valid YAML 1.2. All examples are synthetic contract illustrations, not verified entitlement outputs. All responses use data/error/meta with meta.degraded. Success has error=null; failure has data=null. No stored assessment IDs. Money is integer GBP pence; unknown values are null or omitted. Offline mode supports labelled bundled fixtures only; unsupported profiles return 422. Runtime must enforce range lower<=upper, source/rule references, conditional question consistency, and semantic household validation. The answers registry is versioned with the rule pack; unsupported answer IDs are rejected. GET responses use live mode unless deployment is configured offline. Health is status, not a guarantee of calculation correctness."
+    "version": "0.2.0",
+    "description": "Design only: no server or snapshots exist. JSON syntax is valid YAML 1.2. Review this contract before implementation. All examples are synthetic. Every response uses {data, errors[], degraded, provenance[], engine_version, snapshot_id}. Complete success has errors=[]; partial data has errors and degraded=true; fatal failure has data=null and nonempty errors. Nullable engine_version identifies our decision engine build, not the PE model_version; snapshot_id identifies the immutable combined rule/data/metadata manifest, null if unavailable. No stored assessment IDs. Money is integer GBP pence. Unknown is never zero. Runtime validates joint ranges, source/rule references, dependencies/exclusive groups, selected-portfolio totals, question consistency, typed answer registry and household relationships. PE enums/entities are validated against pinned metadata and any null requested output is an adapter error even with status:ok. Offline mode supports only labelled synthetic bundled profiles, otherwise 422. Core scope: UC, SCP, CTR, council-tax exemption/SPD, broadband tariff and free bus travel. Financial products remain unranked information excluded from headline. Estimates are not determinations. Runtime also enforces effort lower<=upper and expected-value/probability consistency; a conditional application is not an awarded prerequisite."
   },
   "servers": [
     {
@@ -33,62 +33,155 @@
                 "schema": {
                   "$ref": "#/components/schemas/AssessmentEnvelope"
                 },
-                "example": {
-                  "data": {
-                    "headline": {
-                      "lower_pence": null,
-                      "upper_pence": null,
-                      "value_basis": "unknown"
-                    },
-                    "restricted_savings": {
-                      "lower_pence": null,
-                      "upper_pence": null,
-                      "value_basis": "unknown"
-                    },
-                    "actions": [],
-                    "sources": [
-                      {
-                        "id": "gcc-council-tax",
-                        "url": "https://www.glasgow.gov.uk/",
-                        "last_checked_at": null,
-                        "verification": "unverified_check_before_build",
-                        "badge": "synthetic"
-                      }
-                    ],
-                    "reconciliations": [
-                      {
-                        "entitlement_id": "universal-credit",
-                        "model_annual_pence": 76300,
-                        "adjusted_annual_pence": null,
-                        "status": "unresolved",
-                        "reason": "Supplied model regression; full-time student exceptions need verification. Not an award.",
-                        "rule_ids": [
-                          "student-uc-review"
+                "examples": {
+                  "jamie_design_only": {
+                    "summary": "Primary Jamie profile; design example, not an award",
+                    "value": {
+                      "data": {
+                        "headline": {
+                          "lower_pence": null,
+                          "upper_pence": null,
+                          "value_basis": "unknown"
+                        },
+                        "actions": [],
+                        "sources": [
+                          {
+                            "id": "gcc-council-tax",
+                            "url": "https://www.glasgow.gov.uk/",
+                            "last_checked_at": null,
+                            "verification": "unverified_check_before_build",
+                            "badge": "synthetic"
+                          }
+                        ],
+                        "reconciliations": [],
+                        "earnings_scenarios": [],
+                        "omitted_entitlement_ids": [
+                          "universal-credit",
+                          "scottish-child-payment",
+                          "council-tax-reduction",
+                          "council-tax-relief",
+                          "broadband-social-tariff",
+                          "young-persons-free-bus"
+                        ],
+                        "rule_pack_version": "design-only",
+                        "model_version": null,
+                        "financial_information": [],
+                        "ranking": {
+                          "objective": "expected_first_year_incremental_value",
+                          "calibrated": false,
+                          "assumptions": [
+                            "Synthetic Jamie contract illustration; no calculations, reviewed snapshots or probability calibration exist."
+                          ],
+                          "sensitivity_note": "No ordered actions until sources and facts are verified. Compare qualification, value and timing scenarios; effort only changes ties/quick-wins filtering.",
+                          "quick_wins_max_minutes": null
+                        },
+                        "council_tax_liability": {
+                          "baseline_annual_pence": 140000,
+                          "route": "unknown",
+                          "residual_before_ctr_annual_pence": null,
+                          "ctr_annual_pence": null
+                        },
+                        "estimate_notice": "Estimate only — not an eligibility determination. Confirm with the awarding body before claiming.",
+                        "referral_urls": [
+                          "https://www.cas.org.uk/",
+                          "https://www.gla.ac.uk/myglasgow/registry/finance/funds/financial%20advice/"
                         ]
-                      }
-                    ],
-                    "earnings_scenarios": [],
-                    "omitted_entitlement_ids": [
-                      "universal-credit"
-                    ],
-                    "rule_pack_version": "design-only",
-                    "model_version": null
+                      },
+                      "errors": [],
+                      "degraded": true,
+                      "provenance": [
+                        {
+                          "id": "gcc-council-tax",
+                          "url": "https://www.glasgow.gov.uk/",
+                          "last_checked_at": null,
+                          "verification": "unverified_check_before_build",
+                          "badge": "synthetic"
+                        }
+                      ],
+                      "engine_version": null,
+                      "snapshot_id": null
+                    }
                   },
-                  "error": null,
-                  "meta": {
-                    "request_id": "example-ephemeral",
-                    "degraded": true,
-                    "mode": "offline_demo",
-                    "warnings": [
-                      "Synthetic contract example; no eligibility has been verified."
-                    ]
+                  "null_provider_output": {
+                    "summary": "Partial response after status:ok with null model output",
+                    "value": {
+                      "data": {
+                        "headline": {
+                          "lower_pence": null,
+                          "upper_pence": null,
+                          "value_basis": "unknown"
+                        },
+                        "actions": [],
+                        "sources": [
+                          {
+                            "id": "gcc-council-tax",
+                            "url": "https://www.glasgow.gov.uk/",
+                            "last_checked_at": null,
+                            "verification": "unverified_check_before_build",
+                            "badge": "synthetic"
+                          }
+                        ],
+                        "reconciliations": [],
+                        "earnings_scenarios": [],
+                        "omitted_entitlement_ids": [
+                          "universal-credit",
+                          "scottish-child-payment",
+                          "council-tax-reduction",
+                          "council-tax-relief",
+                          "broadband-social-tariff",
+                          "young-persons-free-bus"
+                        ],
+                        "rule_pack_version": "design-only",
+                        "model_version": null,
+                        "financial_information": [],
+                        "ranking": {
+                          "objective": "expected_first_year_incremental_value",
+                          "calibrated": false,
+                          "assumptions": [
+                            "Synthetic partial-response illustration; independent rules may survive a model failure."
+                          ],
+                          "sensitivity_note": "No ordered actions until sources and facts are verified. Compare qualification, value and timing scenarios; effort only changes ties/quick-wins filtering.",
+                          "quick_wins_max_minutes": null
+                        },
+                        "council_tax_liability": {
+                          "baseline_annual_pence": 140000,
+                          "route": "unknown",
+                          "residual_before_ctr_annual_pence": null,
+                          "ctr_annual_pence": null
+                        },
+                        "estimate_notice": "Estimate only — not an eligibility determination. Confirm with the awarding body before claiming.",
+                        "referral_urls": [
+                          "https://www.cas.org.uk/",
+                          "https://www.gla.ac.uk/myglasgow/registry/finance/funds/financial%20advice/"
+                        ]
+                      },
+                      "errors": [
+                        {
+                          "code": "ADAPTER_ERROR",
+                          "message": "A requested PolicyEngine output was null; model amounts omitted.",
+                          "details": []
+                        }
+                      ],
+                      "degraded": true,
+                      "provenance": [
+                        {
+                          "id": "gcc-council-tax",
+                          "url": "https://www.glasgow.gov.uk/",
+                          "last_checked_at": null,
+                          "verification": "unverified_check_before_build",
+                          "badge": "synthetic"
+                        }
+                      ],
+                      "engine_version": null,
+                      "snapshot_id": null
+                    }
                   }
                 }
               }
             }
           },
           "400": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -104,23 +197,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "INVALID_REQUEST",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "INVALID_REQUEST",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "413": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -136,23 +229,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "PAYLOAD_TOO_LARGE",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "PAYLOAD_TOO_LARGE",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "415": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -168,23 +261,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "UNSUPPORTED_MEDIA_TYPE",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "UNSUPPORTED_MEDIA_TYPE",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "422": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -200,23 +293,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "INVALID_REQUEST",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "INVALID_REQUEST",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "429": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -239,23 +332,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "RATE_LIMITED",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "RATE_LIMITED",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "500": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -271,23 +364,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "INTERNAL_ERROR",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "INTERNAL_ERROR",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "503": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -303,17 +396,17 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "UNAVAILABLE",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": true,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "UNAVAILABLE",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": true,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
@@ -334,13 +427,20 @@
                   "council": "GLASGOW_CITY",
                   "people": [
                     {
-                      "id": "alex",
-                      "age": 20,
-                      "full_time_student": true,
-                      "employment_income_annual_pence": 600000,
+                      "id": "jamie",
+                      "age": 24,
+                      "full_time_student": false,
+                      "employment_income_annual_pence": 1400000,
                       "relationship_to_applicant": "self"
+                    },
+                    {
+                      "id": "child",
+                      "age": 3,
+                      "relationship_to_applicant": "child"
                     }
-                  ]
+                  ],
+                  "rent_annual_pence": 720000,
+                  "council_tax_annual_pence": 140000
                 },
                 "consent_hosted_calculation": false
               }
@@ -373,29 +473,25 @@
                   "data": {
                     "complete": false,
                     "question": {
-                      "id": "student-dependent-child",
-                      "prompt": "Are you responsible for a child?",
-                      "why": "Student Universal Credit exceptions may change the plan; current rules need verification.",
+                      "id": "qualifying-benefit-awarded",
+                      "prompt": "Do you already receive a qualifying benefit?",
+                      "why": "An actual award and other conditions can change Scottish Child Payment and provider-specific tariff eligibility.",
                       "answer_type": "boolean",
                       "choices": [],
                       "can_skip": true
                     }
                   },
-                  "error": null,
-                  "meta": {
-                    "request_id": "example-ephemeral",
-                    "degraded": true,
-                    "mode": "offline_demo",
-                    "warnings": [
-                      "Synthetic contract example; no eligibility has been verified."
-                    ]
-                  }
+                  "errors": [],
+                  "degraded": true,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "400": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -411,23 +507,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "INVALID_REQUEST",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "INVALID_REQUEST",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "413": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -443,23 +539,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "PAYLOAD_TOO_LARGE",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "PAYLOAD_TOO_LARGE",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "415": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -475,23 +571,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "UNSUPPORTED_MEDIA_TYPE",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "UNSUPPORTED_MEDIA_TYPE",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "422": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -507,23 +603,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "INVALID_REQUEST",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "INVALID_REQUEST",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "429": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -546,23 +642,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "RATE_LIMITED",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "RATE_LIMITED",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "500": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -578,23 +674,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "INTERNAL_ERROR",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "INTERNAL_ERROR",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "503": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -610,17 +706,17 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "UNAVAILABLE",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": true,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "UNAVAILABLE",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": true,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
@@ -641,13 +737,20 @@
                   "council": "GLASGOW_CITY",
                   "people": [
                     {
-                      "id": "alex",
-                      "age": 20,
-                      "full_time_student": true,
-                      "employment_income_annual_pence": 600000,
+                      "id": "jamie",
+                      "age": 24,
+                      "full_time_student": false,
+                      "employment_income_annual_pence": 1400000,
                       "relationship_to_applicant": "self"
+                    },
+                    {
+                      "id": "child",
+                      "age": 3,
+                      "relationship_to_applicant": "child"
                     }
-                  ]
+                  ],
+                  "rent_annual_pence": 720000,
+                  "council_tax_annual_pence": 140000
                 }
               }
             }
@@ -693,7 +796,8 @@
                         "source_ids": [
                           "gcc-council-tax"
                         ],
-                        "verification": "unverified_check_before_build"
+                        "verification": "unverified_check_before_build",
+                        "scope": "core"
                       }
                     ],
                     "sources": [
@@ -706,21 +810,25 @@
                       }
                     ]
                   },
-                  "error": null,
-                  "meta": {
-                    "request_id": "example-ephemeral",
-                    "degraded": true,
-                    "mode": "offline_demo",
-                    "warnings": [
-                      "Synthetic contract example; no eligibility has been verified."
-                    ]
-                  }
+                  "errors": [],
+                  "degraded": true,
+                  "provenance": [
+                    {
+                      "id": "gcc-council-tax",
+                      "url": "https://www.glasgow.gov.uk/",
+                      "last_checked_at": null,
+                      "verification": "unverified_check_before_build",
+                      "badge": "synthetic"
+                    }
+                  ],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "400": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -736,23 +844,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "INVALID_REQUEST",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "INVALID_REQUEST",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "429": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -775,23 +883,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "RATE_LIMITED",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "RATE_LIMITED",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "500": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -807,23 +915,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "INTERNAL_ERROR",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "INTERNAL_ERROR",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "503": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -839,17 +947,17 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "UNAVAILABLE",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": true,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "UNAVAILABLE",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": true,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
@@ -897,23 +1005,34 @@
                         "badge": "synthetic"
                       }
                     ],
-                    "verification": "unverified_check_before_build"
+                    "verification": "unverified_check_before_build",
+                    "exclusive_group": "council-tax-liability-route",
+                    "prerequisite_ids": [],
+                    "affected_amounts": [
+                      "council-tax-liability",
+                      "council-tax-reduction"
+                    ],
+                    "value_base": "Apply full exemption first; residual liability is zero, so CTR and SPD cannot add value."
                   },
-                  "error": null,
-                  "meta": {
-                    "request_id": "example-ephemeral",
-                    "degraded": true,
-                    "mode": "offline_demo",
-                    "warnings": [
-                      "Synthetic contract example; no eligibility has been verified."
-                    ]
-                  }
+                  "errors": [],
+                  "degraded": true,
+                  "provenance": [
+                    {
+                      "id": "gcc-council-tax",
+                      "url": "https://www.glasgow.gov.uk/",
+                      "last_checked_at": null,
+                      "verification": "unverified_check_before_build",
+                      "badge": "synthetic"
+                    }
+                  ],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "400": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -929,23 +1048,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "INVALID_REQUEST",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "INVALID_REQUEST",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "429": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -968,23 +1087,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "RATE_LIMITED",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "RATE_LIMITED",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "500": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -1000,23 +1119,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "INTERNAL_ERROR",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "INTERNAL_ERROR",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "503": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -1032,23 +1151,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "UNAVAILABLE",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": true,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "UNAVAILABLE",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": true,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "404": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -1064,17 +1183,17 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "NOT_FOUND",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "NOT_FOUND",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
@@ -1124,21 +1243,17 @@
                       }
                     ]
                   },
-                  "error": null,
-                  "meta": {
-                    "request_id": "example-ephemeral",
-                    "degraded": true,
-                    "mode": "offline_demo",
-                    "warnings": [
-                      "Synthetic contract example; no eligibility has been verified."
-                    ]
-                  }
+                  "errors": [],
+                  "degraded": true,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "400": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -1154,23 +1269,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "INVALID_REQUEST",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "INVALID_REQUEST",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "429": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -1193,23 +1308,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "RATE_LIMITED",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "RATE_LIMITED",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "500": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -1225,23 +1340,23 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "INTERNAL_ERROR",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": false,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "INTERNAL_ERROR",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
           },
           "503": {
-            "description": "Failure; no usable data. See error.code and field details.",
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -1257,17 +1372,17 @@
                 },
                 "example": {
                   "data": null,
-                  "error": {
-                    "code": "UNAVAILABLE",
-                    "message": "Request could not be completed.",
-                    "details": []
-                  },
-                  "meta": {
-                    "request_id": "example-error",
-                    "degraded": true,
-                    "mode": "live",
-                    "warnings": []
-                  }
+                  "errors": [
+                    {
+                      "code": "UNAVAILABLE",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": true,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
                 }
               }
             }
@@ -1349,7 +1464,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 100000000,
-            "description": "GBP pence, annual unless value_basis states otherwise."
+            "description": "Baseline annual council-tax component before discounts/CTR, excluding water/sewerage. Ask what relief is already applied; do not deduct twice."
           },
           "capital_pence": {
             "type": "integer",
@@ -1440,7 +1555,8 @@
               "description": "GBP pence, annual unless value_basis states otherwise."
             },
             "minItems": 2,
-            "maxItems": 7
+            "maxItems": 7,
+            "description": "Stretch capability only; unsupported requests return 422, never silently ignored."
           }
         },
         "required": [
@@ -1516,6 +1632,34 @@
               "synthetic",
               "conflict"
             ]
+          },
+          "effective_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "effective_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "licence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "calculation_provider",
+              "decision_data",
+              "freshness_only"
+            ]
           }
         },
         "required": [
@@ -1524,7 +1668,8 @@
           "last_checked_at",
           "verification",
           "badge"
-        ]
+        ],
+        "description": "Calculation or data evidence used, with verification and synthetic/stale/conflict badges. A freshness-only edit date is not a legal effective date."
       },
       "Range": {
         "type": "object",
@@ -1550,7 +1695,8 @@
               "first_year_cash",
               "first_year_bill_saving",
               "restricted_savings",
-              "unknown"
+              "unknown",
+              "first_year_portfolio"
             ]
           }
         },
@@ -1583,24 +1729,14 @@
           "value": {
             "$ref": "#/components/schemas/Range"
           },
-          "effort_minutes": {
-            "type": "integer",
-            "minimum": 1
-          },
           "likelihood": {
             "type": "string",
             "enum": [
               "certain",
               "likely",
               "possible"
-            ]
-          },
-          "score_expected_pence_per_minute": {
-            "type": [
-              "number",
-              "null"
             ],
-            "minimum": 0
+            "description": "Qualitative evidence label, never a numerical probability."
           },
           "rule_ids": {
             "type": "array",
@@ -1618,7 +1754,8 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Prerequisites already satisfied or included earlier in this up-to-three plan; application alone does not satisfy an award predicate."
           },
           "apply_url": {
             "type": [
@@ -1626,6 +1763,70 @@
               "null"
             ],
             "format": "uri"
+          },
+          "expected_first_year_value_pence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Null without defensible scenario probabilities; never derived from qualitative likelihood weights."
+          },
+          "base_scenario_first_year_value_pence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "effort_minutes_range": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "lower": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "upper": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "basis": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "lower",
+              "upper",
+              "basis"
+            ]
+          },
+          "exclusive_group": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ongoing_obligations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "waiting_time_note": {
+            "type": "string"
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -1633,14 +1834,21 @@
           "rank",
           "eligibility",
           "value",
-          "effort_minutes",
           "likelihood",
-          "score_expected_pence_per_minute",
           "rule_ids",
           "source_ids",
           "prerequisite_ids",
-          "apply_url"
-        ]
+          "apply_url",
+          "expected_first_year_value_pence",
+          "base_scenario_first_year_value_pence",
+          "effort_minutes_range",
+          "exclusive_group",
+          "assumptions",
+          "ongoing_obligations",
+          "waiting_time_note",
+          "risks"
+        ],
+        "description": "One application action in a feasible portfolio. Rank follows prerequisites before downstream claims. Effort is an unvalidated range used only for value ties or an explicit quick-wins filter. Financial products must never appear here. CTR applies only to residual liability; exemption and SPD are exclusive routes."
       },
       "Reconciliation": {
         "type": "object",
@@ -1718,10 +1926,8 @@
         "additionalProperties": false,
         "properties": {
           "headline": {
-            "$ref": "#/components/schemas/Range"
-          },
-          "restricted_savings": {
-            "$ref": "#/components/schemas/Range"
+            "$ref": "#/components/schemas/Range",
+            "description": "Joint first-year range for selected portfolio only; capped bill relief, no financial products/unknown discretionary awards, no disputed lower-bound amounts."
           },
           "actions": {
             "type": "array",
@@ -1763,18 +1969,147 @@
               "string",
               "null"
             ]
+          },
+          "financial_information": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "information": {
+                  "type": "string"
+                },
+                "required_contribution_note": {
+                  "type": "string"
+                },
+                "risks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "source_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "information",
+                "required_contribution_note",
+                "risks",
+                "source_ids"
+              ]
+            }
+          },
+          "ranking": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "objective": {
+                "const": "expected_first_year_incremental_value"
+              },
+              "calibrated": {
+                "type": "boolean"
+              },
+              "assumptions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "sensitivity_note": {
+                "type": "string"
+              },
+              "quick_wins_max_minutes": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              }
+            },
+            "required": [
+              "objective",
+              "calibrated",
+              "assumptions",
+              "sensitivity_note",
+              "quick_wins_max_minutes"
+            ]
+          },
+          "council_tax_liability": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "baseline_annual_pence": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "route": {
+                "type": "string",
+                "enum": [
+                  "exempt",
+                  "single_person_discount",
+                  "none",
+                  "unknown"
+                ]
+              },
+              "residual_before_ctr_annual_pence": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "ctr_annual_pence": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            },
+            "required": [
+              "baseline_annual_pence",
+              "route",
+              "residual_before_ctr_annual_pence",
+              "ctr_annual_pence"
+            ]
+          },
+          "estimate_notice": {
+            "type": "string",
+            "const": "Estimate only — not an eligibility determination. Confirm with the awarding body before claiming."
+          },
+          "referral_urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
           }
         },
         "required": [
           "headline",
-          "restricted_savings",
           "actions",
           "sources",
           "reconciliations",
           "earnings_scenarios",
           "omitted_entitlement_ids",
           "rule_pack_version",
-          "model_version"
+          "model_version",
+          "financial_information",
+          "ranking",
+          "council_tax_liability",
+          "estimate_notice",
+          "referral_urls"
         ]
       },
       "Question": {
@@ -1883,6 +2218,13 @@
               "verified",
               "unverified_check_before_build"
             ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "core",
+              "secondary_information"
+            ]
           }
         },
         "required": [
@@ -1892,7 +2234,8 @@
           "required_inputs",
           "rule_ids",
           "source_ids",
-          "verification"
+          "verification",
+          "scope"
         ]
       },
       "Catalogue": {
@@ -1965,6 +2308,28 @@
               "verified",
               "unverified_check_before_build"
             ]
+          },
+          "exclusive_group": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prerequisite_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "affected_amounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "value_base": {
+            "type": "string",
+            "description": "Bill/benefit base and sequencing; CTR uses residual liability after exemption/SPD."
           }
         },
         "required": [
@@ -1976,7 +2341,11 @@
           "predicates",
           "explanation_template",
           "sources",
-          "verification"
+          "verification",
+          "exclusive_group",
+          "prerequisite_ids",
+          "affected_amounts",
+          "value_base"
         ]
       },
       "SourceHealth": {
@@ -2041,7 +2410,10 @@
               "PAYLOAD_TOO_LARGE",
               "RATE_LIMITED",
               "UNAVAILABLE",
-              "INTERNAL_ERROR"
+              "INTERNAL_ERROR",
+              "ADAPTER_ERROR",
+              "SOURCE_UNAVAILABLE",
+              "RULE_CONFLICT"
             ]
           },
           "message": {
@@ -2071,38 +2443,8 @@
           "code",
           "message",
           "details"
-        ]
-      },
-      "Meta": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "request_id": {
-            "type": "string"
-          },
-          "degraded": {
-            "type": "boolean"
-          },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "live",
-              "offline_demo"
-            ]
-          },
-          "warnings": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "request_id",
-          "degraded",
-          "mode",
-          "warnings"
-        ]
+        ],
+        "description": "Redacted errors for fatal or partial failures. Partial failures preserve independent data and set degraded=true."
       },
       "AssessmentEnvelope": {
         "type": "object",
@@ -2111,17 +2453,62 @@
           "data": {
             "$ref": "#/components/schemas/Assessment"
           },
-          "error": {
-            "type": "null"
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Error"
+            }
           },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
+          "degraded": {
+            "type": "boolean",
+            "description": "True for omitted/uncertain required evidence, synthetic design examples, or provider failure; not an eligibility state."
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "engine_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Decision-engine build version, null when unavailable. PE model version is in assessment data."
+          },
+          "snapshot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Immutable combined rules/data/PE-metadata manifest ID; null if no snapshot exists."
           }
         },
         "required": [
           "data",
-          "error",
-          "meta"
+          "errors",
+          "degraded",
+          "provenance",
+          "engine_version",
+          "snapshot_id"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "degraded": {
+                  "const": false
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "errors": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
         ]
       },
       "NextQuestionEnvelope": {
@@ -2131,17 +2518,62 @@
           "data": {
             "$ref": "#/components/schemas/NextQuestion"
           },
-          "error": {
-            "type": "null"
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Error"
+            }
           },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
+          "degraded": {
+            "type": "boolean",
+            "description": "True for omitted/uncertain required evidence, synthetic design examples, or provider failure; not an eligibility state."
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "engine_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Decision-engine build version, null when unavailable. PE model version is in assessment data."
+          },
+          "snapshot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Immutable combined rules/data/PE-metadata manifest ID; null if no snapshot exists."
           }
         },
         "required": [
           "data",
-          "error",
-          "meta"
+          "errors",
+          "degraded",
+          "provenance",
+          "engine_version",
+          "snapshot_id"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "degraded": {
+                  "const": false
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "errors": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
         ]
       },
       "CatalogueEnvelope": {
@@ -2151,17 +2583,62 @@
           "data": {
             "$ref": "#/components/schemas/Catalogue"
           },
-          "error": {
-            "type": "null"
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Error"
+            }
           },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
+          "degraded": {
+            "type": "boolean",
+            "description": "True for omitted/uncertain required evidence, synthetic design examples, or provider failure; not an eligibility state."
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "engine_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Decision-engine build version, null when unavailable. PE model version is in assessment data."
+          },
+          "snapshot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Immutable combined rules/data/PE-metadata manifest ID; null if no snapshot exists."
           }
         },
         "required": [
           "data",
-          "error",
-          "meta"
+          "errors",
+          "degraded",
+          "provenance",
+          "engine_version",
+          "snapshot_id"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "degraded": {
+                  "const": false
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "errors": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
         ]
       },
       "RuleEnvelope": {
@@ -2171,17 +2648,62 @@
           "data": {
             "$ref": "#/components/schemas/Rule"
           },
-          "error": {
-            "type": "null"
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Error"
+            }
           },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
+          "degraded": {
+            "type": "boolean",
+            "description": "True for omitted/uncertain required evidence, synthetic design examples, or provider failure; not an eligibility state."
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "engine_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Decision-engine build version, null when unavailable. PE model version is in assessment data."
+          },
+          "snapshot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Immutable combined rules/data/PE-metadata manifest ID; null if no snapshot exists."
           }
         },
         "required": [
           "data",
-          "error",
-          "meta"
+          "errors",
+          "degraded",
+          "provenance",
+          "engine_version",
+          "snapshot_id"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "degraded": {
+                  "const": false
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "errors": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
         ]
       },
       "SourceHealthEnvelope": {
@@ -2191,17 +2713,62 @@
           "data": {
             "$ref": "#/components/schemas/SourceHealth"
           },
-          "error": {
-            "type": "null"
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Error"
+            }
           },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
+          "degraded": {
+            "type": "boolean",
+            "description": "True for omitted/uncertain required evidence, synthetic design examples, or provider failure; not an eligibility state."
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "engine_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Decision-engine build version, null when unavailable. PE model version is in assessment data."
+          },
+          "snapshot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Immutable combined rules/data/PE-metadata manifest ID; null if no snapshot exists."
           }
         },
         "required": [
           "data",
-          "error",
-          "meta"
+          "errors",
+          "degraded",
+          "provenance",
+          "engine_version",
+          "snapshot_id"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "degraded": {
+                  "const": false
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "errors": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
         ]
       },
       "ErrorEnvelope": {
@@ -2211,17 +2778,45 @@
           "data": {
             "type": "null"
           },
-          "error": {
-            "$ref": "#/components/schemas/Error"
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "minItems": 1
           },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
+          "degraded": {
+            "type": "boolean",
+            "description": "True for omitted/uncertain required evidence, synthetic design examples, or provider failure; not an eligibility state."
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "engine_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Decision-engine build version, null when unavailable. PE model version is in assessment data."
+          },
+          "snapshot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Immutable combined rules/data/PE-metadata manifest ID; null if no snapshot exists."
           }
         },
         "required": [
           "data",
-          "error",
-          "meta"
+          "errors",
+          "degraded",
+          "provenance",
+          "engine_version",
+          "snapshot_id"
         ]
       }
     }
