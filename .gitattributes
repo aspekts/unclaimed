@@ -15,3 +15,5 @@
 *.ico binary
 *.woff2 binary
 *.woff binary
+*.tsv text eol=lf
+*.xlsx binary

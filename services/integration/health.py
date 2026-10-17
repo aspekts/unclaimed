@@ -1,36 +1,48 @@
-"""Source health aggregation utilities for GET /v1/sources/health.
+"""Source-health aggregation for GET /v1/sources/health.
 
-Each adapter exposes a health() method returning a SourceHealthEntry. This
-module collects those entries and determines the global degraded flag.
+Each entry comes from an adapter's own `health()`, paired with that source's role. The role
+decides whether the entry counts towards `degraded`; source IDs are never matched against an
+allowlist. The role is internal: the response carries only the `SourceHealthEntry` fields
+(OpenAPI `SourceHealth`).
 
-Degraded is true when any source has status other than "available".
-Unknown counts as degraded (ADR 0010): a source not yet wired cannot
-be assumed to provide evidence.
+Evidence-based (ADR 0007 Q7): every `calculation_provider` or `decision_data` source whose
+status is not `available` sets `degraded`, including `unknown`, because a source we have
+not checked is not known to be healthy. `freshness_only` sources (GOV.UK page freshness) are
+reported but never set `degraded`: a freshness outage alone cannot change a decision.
 
-Callers control which sources appear in the payload — only pass entries for
-sources that are assessment-relevant. GOV.UK freshness (display-only) should
-not be passed; its outage must never flip the degraded flag.
+The decision-changing sources for the B2 slice are:
+  1. PolicyEngine (calculation provider);
+  2. postcode-to-council geography;
+  3. council-tax band bills;
+  4. broadband social-tariff offers;
+  5. the curated rule pack.
 """
 
 from __future__ import annotations
 
-from integration.manifest import SourceHealthEntry, SourceHealthPayload
+from collections.abc import Iterable
+from typing import Protocol
+
+from integration.manifest import SourceHealthEntry, SourceRole
+
+RoleTagged = tuple[SourceHealthEntry, SourceRole]
 
 
-def aggregate(*entries: SourceHealthEntry) -> SourceHealthPayload:
-    """Collect adapter health entries into a SourceHealthPayload.
+class HealthCheck(Protocol):
+    """Anything that reports its own health entry, such as a freshness-only source."""
 
-    Pass one SourceHealthEntry per adapter. Only pass entries for
-    assessment-relevant sources; do not pass display-only sources
-    (e.g. govuk-universal-credit-eligibility).
-    """
-    return {"sources": list(entries)}
+    def health(self) -> SourceHealthEntry: ...
 
 
-def is_degraded(payload: SourceHealthPayload) -> bool:
-    """True when any source is not fully available.
+DEGRADING_ROLES: frozenset[SourceRole] = frozenset({"calculation_provider", "decision_data"})
 
-    "unknown" counts as degraded: a source not yet wired or probed is not
-    confirmed available evidence (ADR 0010). Only "available" is healthy.
-    """
-    return any(entry["status"] != "available" for entry in payload["sources"])
+
+def aggregate(entries: Iterable[RoleTagged]) -> tuple[list[SourceHealthEntry], bool]:
+    """Return the public entries in order, and whether any degrading source is not available."""
+    sources: list[SourceHealthEntry] = []
+    degraded = False
+    for entry, role in entries:
+        sources.append(entry)
+        if role in DEGRADING_ROLES and entry["status"] != "available":
+            degraded = True
+    return sources, degraded
