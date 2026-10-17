@@ -24,7 +24,6 @@ from integration.manifest import Source, SourceHealthEntry
 from integration.sources.types import (
     Council,
     CouncilResolution,
-    CouncilResolver,
     SourceError,
     SourceFailure,
 )
@@ -97,12 +96,16 @@ class PostcodesIoResolver:
                 f"{POSTCODES_IO_BASE}/postcodes/{canonical}",
                 headers={"Accept": "application/json"},
             )
-        except httpx.TimeoutException:
+        except httpx.TimeoutException as err:
             self._last_status = "unavailable"
-            raise SourceError(SourceFailure.UNAVAILABLE, ["postcodes.io request timed out"])
-        except Exception:
+            raise SourceError(
+                SourceFailure.UNAVAILABLE, ["postcodes.io request timed out"]
+            ) from err
+        except Exception as err:
             self._last_status = "unavailable"
-            raise SourceError(SourceFailure.UNAVAILABLE, ["postcodes.io request failed"])
+            raise SourceError(
+                SourceFailure.UNAVAILABLE, ["postcodes.io request failed"]
+            ) from err
 
         if resp.status_code == 429 or resp.status_code >= 500:
             # One retry on rate-limit or server error.
@@ -111,16 +114,20 @@ class PostcodesIoResolver:
                     f"{POSTCODES_IO_BASE}/postcodes/{canonical}",
                     headers={"Accept": "application/json"},
                 )
-            except Exception:
+            except Exception as err:
                 self._last_status = "unavailable"
-                raise SourceError(SourceFailure.UNAVAILABLE, ["postcodes.io retry failed"])
+                raise SourceError(
+                    SourceFailure.UNAVAILABLE, ["postcodes.io retry failed"]
+                ) from err
 
         if resp.status_code == 404:
             raise SourceError(SourceFailure.MALFORMED, ["postcode not found"])
 
         if not resp.is_success:
             self._last_status = "unavailable"
-            raise SourceError(SourceFailure.UNAVAILABLE, [f"postcodes.io status {resp.status_code}"])
+            raise SourceError(
+                SourceFailure.UNAVAILABLE, [f"postcodes.io status {resp.status_code}"]
+            )
 
         return resp
 
@@ -128,8 +135,10 @@ class PostcodesIoResolver:
         try:
             result = response.json().get("result", {})
             codes: dict[str, Any] | None = result.get("codes")
-        except Exception:
-            raise SourceError(SourceFailure.MALFORMED, ["postcodes.io response not parseable"])
+        except Exception as err:
+            raise SourceError(
+                SourceFailure.MALFORMED, ["postcodes.io response not parseable"]
+            ) from err
         council = _council_from_codes(codes)
         return CouncilResolution(council=council, source=_SOURCE)
 
