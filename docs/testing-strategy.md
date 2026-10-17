@@ -4,14 +4,14 @@ Status: acceptance plan only. No executable tests, lint jobs or application exis
 
 | Level | Cases | Pass condition / owner |
 | --- | --- | --- |
-| Core unit | Rule boundaries, unknown versus zero, dates, geography, student exceptions, mutual exclusions, annualisation, first-year bonus timing | Deterministic expected fixtures; SWE 2 |
-| Ranking unit | Exhaustive subsets versus greedy counterexample, value/scenario sensitivity, effort-only ties/quick-wins, graph cycles, duplicate unlocks, already-claimed amounts | Stable top three and no double counting; SWE 2 |
-| Adapter contract | Metadata entity/enum validation, region=SCOTLAND + GLASGOW_CITY, claim flags, status:ok/null-output failure, scalar/axis output, version mismatch | Recorded responses normalise to typed results; SWE 3 |
-| API contract | Every success/error envelope, unknown fields, bounds, invalid IDs, 422 and 503 | Requests and responses validate against OpenAPI; SWE 1 |
-| Integration (required) | UI/API → decision → local model fixture + band bill, curated council-tax rule and Ofcom offers → ranked plan | Jamie's primary full path, provenance and reconciliation asserted offline; all SWEs |
+| Core unit | Rule boundaries, unknown versus zero, dates, geography, student exceptions, mutual exclusions, annualisation, first-year bonus timing | Deterministic expected fixtures; Kay rule/data cases, Marcus evaluation/interactions; mutual review |
+| Ranking unit | Exhaustive subsets versus greedy counterexample, value/scenario sensitivity, effort-only ties/quick-wins, graph cycles, duplicate unlocks, already-claimed amounts | Stable top three and no double counting; Marcus, Kay reviews (suggested shared-engine split; confirm at kickoff) |
+| Adapter contract | Metadata entity/enum validation, region=SCOTLAND + GLASGOW_CITY, claim flags, status:ok/null-output failure, scalar/axis output, version mismatch | Recorded responses normalise to typed results; Marcus PE, Kay non-PE adapters |
+| API contract | Every success/error envelope, unknown fields, bounds, invalid IDs, 422 and 503 | Requests and responses validate against OpenAPI; Marcus with Abdu and Sophina as consumers |
+| Integration (required) | UI/API → decision → local model fixture + band bill, curated council-tax rule and Ofcom offers → ranked plan | Jamie's primary full path, provenance and reconciliation asserted offline; Marcus, Kay, Abdu and Sophina |
 | Failure integration | Local model unavailable, hosted timeout or declined consent, stale rule, postcode failure, malformed provider data | Partial results, degraded=true, no invented amounts, manual council path |
 | Earnings scenarios (stretch) | Seven points, benefit taper transitions, same household/year, reconciled student outcome | Chart and table agree; disputed points omitted |
-| Accessibility | Keyboard-only, visible focus, screen-reader labels/errors, 200% zoom, narrow viewport, reduced motion, contrast | WCAG 2.2 AA target; no colour-only graph meaning; designers |
+| Accessibility | Keyboard-only, visible focus, screen-reader labels/errors, 200% zoom, narrow viewport, reduced motion, contrast | WCAG 2.2 AA target; no colour-only graph meaning; Abdu and Sophina (internal split to confirm at kickoff) |
 | Privacy/security | No body logs or browser persistence, no-store, secret scan, injection payload, reset | No household facts retained; external calls consent-gated |
 | AI optional | Wrong numbers, fabricated conditions, OCR ambiguity, unavailable provider | Reject or require confirmation; template/manual path remains usable |
 
@@ -36,7 +36,7 @@ Usability gate: in five Jamie-like parent proxy sessions, at least four identify
 | Effort / financial products | Doubling effort cannot change value ordering except ties/quick-wins; LISA/Help to Save absent from actions/headline |
 | Six-group coverage | Separate intake → rules/provider fixtures → trace/output checks for UC, SCP, CTR, exemption/SPD, broadband tariff and free bus travel, including ineligible and unknown paths |
 
-Recorded fixtures need model/metadata/source hashes. Supplied observations are not legal award oracles. Independently compare Glasgow residual CTR with the council calculator/adviser. Designers own keyboard, axe and screen-reader checks; choose and record the actual screen reader/browser during build.
+Recorded fixtures need model/metadata/source hashes. Supplied observations are not legal award oracles. Independently compare Glasgow residual CTR with the council calculator/adviser. Abdu and Sophina own keyboard, axe and screen-reader checks; choose and record the actual screen reader/browser during build.
 
 ## Documentation validation
 
