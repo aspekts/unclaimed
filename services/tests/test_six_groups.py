@@ -17,7 +17,7 @@ from __future__ import annotations
 import hashlib
 import json
 import socket
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -451,6 +451,9 @@ def test_unknown_council_assesses_no_group(api, pack):
 # what does not depend on the model.
 
 OUT_OF_EFFECT_DAYS = ["2026-03-31", "2027-04-01"]
+# Every group is unvalued and the plan holds three, so the order is the tie-break's.
+OUT_OF_EFFECT_PLAN = [RELIEF, BUS, CTR]
+OUT_OF_EFFECT_OMITTED = sorted([BROADBAND, SCP, UC])
 OWN_RULE_GROUPS = {RELIEF, BUS, BROADBAND}
 
 
@@ -515,9 +518,42 @@ def test_orchestration_out_of_effect_model_groups_are_listed_or_omitted(api, pac
     for action in listed.values():
         assert action["eligibility"] == "unknown"
         assert action["value"]["value_basis"] == "unknown"
-    assert data["headline"]["value_basis"] == "unknown"
-    eligible = {UC, CTR} | ({SCP} if name == "jamie" else set())
-    assert eligible <= set(listed) | set(data["omitted_entitlement_ids"])
+    assert data["headline"] == {"lower_pence": None, "upper_pence": None, "value_basis": "unknown"}
+    # Every rule is disabled, so no group is decided: three fill the plan's slots and the
+    # rest are disclosed as omitted, never dropped.
+    assert list(listed) == OUT_OF_EFFECT_PLAN
+    assert data["omitted_entitlement_ids"] == OUT_OF_EFFECT_OMITTED
+
+
+@pytest.mark.parametrize("day", OUT_OF_EFFECT_DAYS)
+def test_recorded_exemption_keeps_its_zero_residual_when_the_route_is_out_of_effect(api, pack, day):
+    # The household's existing exemption is a fact, and an exempt bill is zero whatever the
+    # route rule says, so the residual and CTR stay known (zero).
+    def edit(facts):
+        facts["council_tax"] = {**facts.get("council_tax", {}), "existing_route": "exempt"}
+
+    body = assess_on(api, pack, "jamie", day, edit)
+    liability = body["data"]["council_tax_liability"]
+    assert liability["route"] == "exempt"
+    assert liability["residual_before_ctr_annual_pence"] == 0
+    assert liability["ctr_annual_pence"] == 0
+    assert RELIEF not in actions(body)  # already in place, never re-recommended
+
+
+@pytest.mark.parametrize("day", OUT_OF_EFFECT_DAYS)
+def test_recorded_single_person_discount_residual_stays_unknown_out_of_effect(api, pack, day):
+    # Unlike an exemption, the discount's size is the route rule's data, which is not in
+    # effect, so the residual is not stated.
+    def edit(facts):
+        facts["council_tax"] = {
+            **facts.get("council_tax", {}),
+            "existing_route": "single_person_discount",
+        }
+
+    body = assess_on(api, pack, "jamie", day, edit)
+    liability = body["data"]["council_tax_liability"]
+    assert liability["route"] == "unknown"
+    assert liability["residual_before_ctr_annual_pence"] is None
 
 
 def test_undetermined_route_is_unknown_even_on_an_in_effect_date(api, pack, monkeypatch):
@@ -572,6 +608,42 @@ def test_disabled_set_matches_the_loaders_date_disabling(pack, name, day):
     assert ctx.disabled == by_loader == set(CORE)  # every rule in both packs is 2026/27
 
 
+def _boundary_days(rule):
+    start = date.fromisoformat(rule["effective_from"])
+    end = date.fromisoformat(rule["effective_to"])
+    one = timedelta(days=1)
+    return [start - one, start, start + one, end - one, end, end + one]
+
+
+@pytest.mark.parametrize("version", sorted(PACKS))
+def test_date_detection_matches_the_loader_on_every_boundary(version):
+    from decision.assessment import _not_in_effect
+    from decision.rules.types import Evaluation
+
+    pack = PACKS[version]()
+    rules = pack._rules  # the loader's own RuleData, to compare its in_effect exactly
+    assert rules
+    for rule_id, data in rules.items():
+        public = pack.public_rule(rule_id)
+        for day in _boundary_days(public):
+            unknown = Evaluation("unknown", (rule_id,), "any reason")
+            assert _not_in_effect(pack, unknown, day) is (not data.in_effect(day)), (
+                rule_id,
+                day,
+            )
+        start = date.fromisoformat(public["effective_from"])
+        end = date.fromisoformat(public["effective_to"])
+        unknown = Evaluation("unknown", (rule_id,), "any reason")
+        assert not _not_in_effect(pack, unknown, start)
+        assert not _not_in_effect(pack, unknown, end)
+        assert _not_in_effect(pack, unknown, start - timedelta(days=1))
+        assert _not_in_effect(pack, unknown, end + timedelta(days=1))
+        # A pass or fail is never treated as disabled, whatever the day.
+        for status in ("pass", "fail"):
+            known = Evaluation(status, (rule_id,), "any reason")
+            assert not _not_in_effect(pack, known, end + timedelta(days=1))
+
+
 def test_unknown_student_status_with_no_question_is_still_an_open_question(pack):
     # Unknown with an empty `missing`, like a disabled rule, but in effect: ADR 0009
     # applies, so a favourable world is modelled and the gate is not disabled.
@@ -589,12 +661,18 @@ def test_unknown_student_status_with_no_question_is_still_an_open_question(pack)
 
 @pytest.fixture
 def expire(pack, tmp_path):
-    """The pack with one entitlement's rule ending before the profiles' assessment date."""
+    """The pack with one rule ending before the profiles' assessment date.
+
+    Takes an entitlement ID, or "student-income" for the student_income role.
+    """
 
     def expired(entitlement):
         module = {standin.VERSION: standin, glasgow.VERSION: glasgow}[pack.version]
         document = json.loads((RULES_DIR / pack.version / "pack.json").read_text())
-        (rule_id,) = rule_ids(pack, entitlement)
+        if entitlement == "student-income":
+            (rule_id,) = [r["id"] for r in document["rules"] if r["role"] == "student_income"]
+        else:
+            (rule_id,) = rule_ids(pack, entitlement)
         next(r for r in document["rules"] if r["id"] == rule_id)["effective_to"] = "2026-09-30"
         raw = (json.dumps(document, indent=2) + "\n").encode()
         (tmp_path / pack.version).mkdir()
@@ -611,20 +689,15 @@ def expire(pack, tmp_path):
 def test_expired_scp_rule_is_unknown_while_uc_is_still_valued(api, pack, expire):
     # SCP's rule is disabled; UC's gate is in effect. The model request is unchanged (the
     # recorded fixture still answers it), but SCP gets no amount in any bound. Unknown
-    # actions only fill spare slots, so SCP is listed as unknown or disclosed as omitted.
+    # actions only fill spare slots; the withheld CTR takes the third, so SCP is disclosed
+    # as omitted.
     expired = expire(SCP)
     with _client(expired) as expired_api:
         body = assess(expired_api, expired, "jamie")
     baseline = assess(api, pack, "jamie")
     assert error_codes(body) == []
-    if SCP in actions(body):
-        scp = actions(body)[SCP]
-        assert scp["eligibility"] == "unknown"
-        assert scp["value"]["value_basis"] == "unknown"
-        assert scp["base_scenario_first_year_value_pence"] is None
-        assert NOT_IN_EFFECT in scp["assumptions"]
-    else:
-        assert SCP in body["data"]["omitted_entitlement_ids"]
+    assert list(actions(body)) == [UC, RELIEF, CTR]
+    assert body["data"]["omitted_entitlement_ids"] == [SCP]
     assert actions(body)[UC]["value"] == actions(baseline)[UC]["value"]
     assert_valued(actions(body)[UC])
     # SCP's amount leaves the headline, in the high bound too.
@@ -632,6 +705,40 @@ def test_expired_scp_rule_is_unknown_while_uc_is_still_valued(api, pack, expire)
     scp_before = actions(baseline)[SCP]["value"]
     assert headline["upper_pence"] == before["upper_pence"] - scp_before["upper_pence"]
     assert headline["lower_pence"] == before["lower_pence"] - scp_before["lower_pence"]
+
+
+def test_expired_student_income_rule_disputes_uc_and_ctr_but_disables_nothing(api, pack, expire):
+    # student_income is not a gate: the pack exposes it only as
+    # StudentGates.student_income_unmodelled, true whenever the rule does not pass. Expired,
+    # it marks UC and CTR as disputed (ADR 0009: counted in the high bound only) for every
+    # household, students or not. The gates stay in effect and nothing is disabled.
+    expired = expire("student-income")
+    ctx = _context_on(expired, "jamie")
+    assert ctx.uc_gate.status == "pass" and ctx.ctr_gate.status == "pass"
+    assert ctx.disabled == set() and ctx.unvalued == set()
+    assert {UC, CTR} <= ctx.disputed
+    with _client(expired) as expired_api:
+        body = assess(expired_api, expired, "jamie")
+    assert error_codes(body) == []  # the model request is unchanged
+    uc = actions(body)[UC]
+    assert uc["eligibility"] == "conditional"
+    assert uc["value"]["lower_pence"] == 0 and uc["value"]["upper_pence"] > 0
+    assert uc["base_scenario_first_year_value_pence"] is None
+    assert "Student income is not in the model, so the amount is unresolved." in (uc["assumptions"])
+
+
+def test_plan_with_no_value_even_at_best_has_an_unknown_headline(pack, expire):
+    # Relief is unvalued (route rule expired) and the bus spend is unanswered: every plan
+    # action is unknown in the high bound, so the headline is unknown, not a confident 0.
+    expired = expire(RELIEF)
+    with _client(expired) as expired_api:
+        body = assess(expired_api, expired, "alex-all-student-flat")
+    data = body["data"]
+    assert data["actions"]
+    for action in data["actions"]:
+        assert action["value"]["value_basis"] == "unknown"
+    assert {RELIEF, BUS} <= set(actions(body))
+    assert data["headline"] == {"lower_pence": None, "upper_pence": None, "value_basis": "unknown"}
 
 
 # With the real local model (opt-in: uv run --extra policyengine pytest -m policyengine)
@@ -701,10 +808,9 @@ def test_orchestration_out_of_effect_gates_yield_no_amounts(modelled_body):
             "value_basis": "unknown",
         }
         assert action["base_scenario_first_year_value_pence"] is None
-    assert data["headline"]["upper_pence"] in (0, None)  # nothing counted
-    # Every model group is either listed as unknown or disclosed as omitted.
-    listed = set(actions(modelled_body))
-    assert {UC, CTR} <= listed | set(data["omitted_entitlement_ids"])
+    assert data["headline"]["value_basis"] == "unknown"  # nothing counted
+    assert list(actions(modelled_body)) == OUT_OF_EFFECT_PLAN
+    assert data["omitted_entitlement_ids"] == OUT_OF_EFFECT_OMITTED
 
 
 @pytest.mark.policyengine
@@ -720,11 +826,13 @@ def test_expired_uc_gate_withholds_uc_and_what_needs_it(pack, expire, local_prov
     data = body["data"]
     assert error_codes(body) == []
     listed = actions(body)
-    for entitlement in (UC, SCP, BROADBAND):
-        assert entitlement in listed or entitlement in data["omitted_entitlement_ids"]
-        if entitlement in listed:
-            assert listed[entitlement]["value"]["value_basis"] == "unknown"
-            assert listed[entitlement]["base_scenario_first_year_value_pence"] is None
+    assert list(listed) == [RELIEF, UC, SCP]
+    assert data["omitted_entitlement_ids"] == [BROADBAND]
+    assert listed[UC]["eligibility"] == "unknown"
+    assert listed[SCP]["eligibility"] == "conditional"  # its own rule is in effect
+    for entitlement in (UC, SCP):
+        assert listed[entitlement]["value"]["value_basis"] == "unknown"
+        assert listed[entitlement]["base_scenario_first_year_value_pence"] is None
     (gate,) = reconciliations(body, UC)
     assert gate["status"] == "unresolved" and NOT_IN_EFFECT in gate["reason"]
     assert data["headline"]["upper_pence"] == listed[RELIEF]["value"]["upper_pence"]

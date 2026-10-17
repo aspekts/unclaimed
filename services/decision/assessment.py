@@ -754,7 +754,11 @@ def _action(ctx: _Context, selection: Selection, entitlement: str, rank: int) ->
 def _liability(ctx: _Context, selection: Selection | None) -> dict[str, Any]:
     plan = frozenset(selection.plan) if selection else frozenset()
     world = ctx.worlds[0]
-    undetermined = ctx.route is None or RELIEF in ctx.unvalued
+    # A recorded exemption leaves nothing payable whatever the route rule says, so its
+    # residual stays known when the route cannot be decided. A recorded single person
+    # discount does not: its fraction is the route rule's data.
+    recorded_exempt = ctx.existing_route == "exempt"
+    undetermined = ctx.route is None or (RELIEF in ctx.unvalued and not recorded_exempt)
     if (
         undetermined
         or ctx.household.council != "GLASGOW_CITY"
@@ -765,7 +769,12 @@ def _liability(ctx: _Context, selection: Selection | None) -> dict[str, Any]:
     else:
         route = _route_for(ctx, world, plan)
     # With no route, the full bill is not a confident residual.
-    residual = None if undetermined else _residual(ctx, world, plan & SCENARIO_INPUT_IDS)
+    if undetermined:
+        residual = None
+    elif RELIEF in ctx.unvalued:  # a recorded exemption under an undecidable route
+        residual = None if ctx.gross_pence is None else 0
+    else:
+        residual = _residual(ctx, world, plan & SCENARIO_INPUT_IDS)
     ctr: int | None = None
     if residual is not None:
         if CTR in ctx.omitted:
@@ -819,7 +828,9 @@ def assess(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]:
     if ctx.candidates:
         selection = select(ctx.candidates.values(), frozenset(ctx.in_baseline), value)
         actions = [_action(ctx, selection, e, i) for i, e in enumerate(selection.plan, start=1)]
-        # Unvalued actions that found no slot are disclosed as omitted, never dropped.
+        # Unvalued actions that found no slot are disclosed as omitted, never dropped. Other
+        # unknown-valued actions (an unanswered amount) that lose a slot are still left out
+        # silently, as before; disclosing those too is a separate follow-up.
         unlisted = (ctx.unvalued & set(ctx.candidates)) - set(selection.plan)
         if unlisted:
             ctx.omitted |= unlisted
@@ -864,8 +875,8 @@ def _headline(ctx: _Context, selection: Selection | None) -> dict[str, Any]:
         if ctx.omitted:
             return _range(None, None, "unknown")
         return _range(0, 0, "first_year_portfolio")
-    if set(selection.plan) <= ctx.unvalued:
-        return _range(None, None, "unknown")  # nothing in the plan can be valued
+    if set(selection.plan) <= selection.totals["high"].unknown:
+        return _range(None, None, "unknown")  # nothing in the plan has a value, even at best
     low = selection.totals["low"].pence
     high = selection.totals["high"].pence
     return _range(
