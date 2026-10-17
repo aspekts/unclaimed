@@ -1,12 +1,14 @@
-"""Time the HTTP API end to end, in process and offline, against the PRD privacy/performance row.
+"""Time the HTTP API end to end through the in-process ASGI app, offline, for the PRD row.
 
     uv run --extra policyengine python scripts/measure_api.py [--runs 100] [--label "demo laptop"]
 
-Cold start runs from process start to the first assessment response: imports, app
-construction, startup (which preloads the local PolicyEngine model) and one request.
-Then `--runs` distinct synthetic 10-person households go through `POST /v1/assessments`
-one at a time via the ASGI app. Default wiring otherwise (Glasgow draft pack, committed
-snapshots), with the synthetic council resolver and network access disabled. Recorded
+Cold start runs from this script's first line to the first assessment response: imports,
+app construction, startup (which preloads the local PolicyEngine model) and one request.
+It excludes interpreter boot and `uv run` start-up, and there is no socket or server
+process. Then `--runs` distinct synthetic 10-person households go through
+`POST /v1/assessments` one at a time via the in-process ASGI app (Starlette TestClient).
+Default wiring otherwise (Glasgow draft pack, committed snapshots), with the synthetic
+council resolver and network access disabled. Recorded
 fixtures hold no 10-person households, so this needs the local provider and its extra.
 
 Target (docs/prd/backend.md): p95 under 2 s locally, nothing over the 5 s deadline, on
