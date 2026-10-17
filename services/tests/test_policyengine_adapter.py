@@ -214,50 +214,40 @@ def test_recorded_requests_pass_validation():
         )
 
 
-# Kay's source manifest types (services/integration/manifest.ts)
-
-MANIFEST_TS = DATA_DIR.parents[1] / "services" / "integration" / "manifest.ts"
+# Source manifest types (integration/manifest.py)
 
 
-def ts_interface_fields(name: str) -> tuple[set[str], set[str]]:
-    """(required, optional) field names of a TypeScript interface, including its base."""
-    import re
+def test_pe_source_entry_matches_the_manifest_type():
+    from typing import get_args
 
-    source = MANIFEST_TS.read_text()
-    match = re.search(rf"interface {name}(?: extends (\w+))? \{{(.*?)\n\}}", source, re.S)
-    required, optional = set(), set()
-    for field, mark in re.findall(r"^\s+(\w+)(\??):", match.group(2), re.M):
-        (optional if mark else required).add(field)
-    if match.group(1):
-        base_required, base_optional = ts_interface_fields(match.group(1))
-        required |= base_required
-        optional |= base_optional
-    return required, optional
+    from integration.manifest import (
+        ManifestVerificationStatus,
+        SourceJurisdiction,
+        SourceManifestEntry,
+    )
 
-
-def ts_union(name: str) -> set[str]:
-    import re
-
-    body = re.search(rf"type {name} =(.*?);", MANIFEST_TS.read_text(), re.S).group(1)
-    return set(re.findall(r'"([^"]+)"', body))
-
-
-def test_pe_source_entry_matches_kays_manifest_type():
     entry = load_manifest()["source"]
-    required, optional = ts_interface_fields("SourceManifestEntry")
-    assert required <= set(entry) <= required | optional
-    assert entry["jurisdiction"] in ts_union("SourceJurisdiction")
-    assert entry["verification_status"] in ts_union("ManifestVerificationStatus")
+    required = SourceManifestEntry.__required_keys__
+    assert required <= set(entry) <= required | SourceManifestEntry.__optional_keys__
+    assert entry["jurisdiction"] in get_args(SourceJurisdiction)
+    assert entry["verification_status"] in get_args(ManifestVerificationStatus)
     assert entry["hash"] == f"sha256:{SNAPSHOT.sha256}"
     assert entry["version"] == SNAPSHOT.model_version
 
 
 def test_public_source_strips_internal_fields_and_matches_openapi():
     from decision import contract
-    from integration.policyengine import public_source
+    from integration.manifest import public_source
 
     source = public_source(load_manifest()["source"])
-    required, optional = ts_interface_fields("Source")
-    assert set(source) <= required | optional
-    assert "hash" not in source and "owner" not in source
+    assert "hash" not in source and "owner" not in source and "reviewer" not in source
     assert contract.schema_errors("Source", source) == []
+
+
+def test_manifest_source_type_matches_openapi_source_fields():
+    from decision import contract
+    from integration.manifest import Source
+
+    schema = contract.spec()["components"]["schemas"]["Source"]
+    assert Source.__required_keys__ == set(schema["required"])
+    assert Source.__required_keys__ | Source.__optional_keys__ == set(schema["properties"])

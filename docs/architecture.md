@@ -1,6 +1,6 @@
 # Architecture
 
-Design status: three logical layers in one deployable demo initially; no application is implemented. This follows the suggested layout unchanged ([ADR 0001](adr/0001-three-layer-architecture.md)).
+Design status: three logical layers in one deployable demo. The backend is Python ([ADR 0008](adr/0008-python-backend.md)), and its B1 skeleton is implemented in `services/`; the frontend is not implemented yet. This follows the suggested layout unchanged ([ADR 0001](adr/0001-three-layer-architecture.md)).
 
 ```mermaid
 flowchart TD
@@ -38,11 +38,24 @@ UI holds transient form state, presents editable facts and accessible textual al
 
 Every response uses {data, errors[], degraded, provenance[], engine_version, snapshot_id}, including failures. A source manifest and rule pack version travel through every result. PE is the calculation provider; postcode jurisdiction, band bills, Ofcom offers and the curated rules dataset are independent decision-data sources. GOV.UK Content API is a freshness badge only. Profile inputs live only in request memory; repeated calls resend facts. Cache public metadata and geography only. Hosted fallback transmits sensitive financial facts: require explicit consent, omit direct identifiers and offer local/offline continuation. A stateless upstream calculation is not proof of upstream log deletion.
 
+## Implementation stack
+
+| Layer | Location | Language and tooling | Responsibilities and boundary |
+| --- | --- | --- | --- |
+| Experience | `apps/web` | Frontend framework and tooling chosen by Abdu/Sophina (pending kickoff) | Accessible UI and transient form state. Calls only the own API over HTTP/JSON, renders envelopes and validates mocks against OpenAPI and `data/fixtures`. No backend imports, provider calls or eligibility logic |
+| Contract | `api/openapi.yaml` | OpenAPI 3.1 (JSON-formatted YAML) | Single wire schema. The backend validates against it at runtime; both sides test fixtures against it |
+| Decision | `services/decision` | Python 3.13 · FastAPI/uvicorn · `jsonschema` | Public routes, envelope, request/cross-field validation, invariants, student gates, reconciliation and ranking. May import integration |
+| Integration | `services/integration` | Python 3.13 · `httpx` · optional pinned `policyengine-uk` | PolicyEngine adapter (metadata validation, fixture/local providers), source adapters and manifest types. Never imports decision (tested) |
+| Data | `data/` | JSON, hashed manifests | Public snapshots, pinned PE metadata, synthetic fixtures. No household data |
+
+One `uv` project (`services/pyproject.toml`, `uv.lock`) builds the single backend deployable. Ruff and pytest run in CI with recorded fixtures only; the PolicyEngine extra is installed only for local calculation and opt-in parity tests. Run commands are in [services](../services/README.md).
+
 ## Trade-offs
 
 | Choice | Benefit | Cost / control |
 | --- | --- | --- |
 | Modular monolith, logical layers | Fast integrated demo, clear boundaries | Import boundary review; split deployment only when justified |
+| One backend language (Python) | In-process PolicyEngine, one toolchain/lock/CI, readable review | Non-Python contributors work in Python; frontend stays independent via OpenAPI |
 | Local PolicyEngine, hosted alternative | Avoid routine network dependence | AGPL-3.0 obligations, packaging and parity tests; no silent version mixing |
 | Versioned curated rules | Auditable, no bot bypass | Human update burden; expiry blocks numeric claims |
 | Stateless requests | Minimal retained data | Repeat payloads; memory reset and no request logging |

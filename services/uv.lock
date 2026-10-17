@@ -1384,6 +1384,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "jsonschema", extra = ["format-nongpl"] },
     { name = "uvicorn" },
 ]
@@ -1396,7 +1397,6 @@ policyengine = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "httpx" },
     { name = "openapi-spec-validator" },
     { name = "pytest" },
     { name = "ruff" },
@@ -1405,6 +1405,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "httpx", specifier = ">=0.27" },
     { name = "jsonschema", extras = ["format-nongpl"], specifier = ">=4.23" },
     { name = "policyengine-core", marker = "extra == 'policyengine'", specifier = "==3.33.4" },
     { name = "policyengine-uk", marker = "extra == 'policyengine'", specifier = "==2.135.3" },
@@ -1414,7 +1415,6 @@ provides-extras = ["policyengine"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "httpx", specifier = ">=0.27" },
     { name = "openapi-spec-validator", specifier = ">=0.7" },
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.6" },
