@@ -68,10 +68,16 @@ def test_budget_defaults_follow_the_architecture():
     assert Budget.from_env(env) == Budget(0.5, 3.0)
 
 
-@pytest.mark.parametrize("raw", ["0", "-1", "two", "inf", "nan"])
+@pytest.mark.parametrize("raw", ["0", "0.001", "-1", "two", "inf", "nan"])
 def test_invalid_budget_fails_at_startup(raw):
     with pytest.raises(ValueError, match="UNCLAIMED_PE_BUDGET_SECONDS"):
         Budget.from_env({"UNCLAIMED_PE_BUDGET_SECONDS": raw})
+
+
+def test_budget_longer_than_the_total_deadline_fails_at_startup():
+    env = {"UNCLAIMED_PE_BUDGET_SECONDS": "6", "UNCLAIMED_ASSESSMENT_DEADLINE_SECONDS": "5"}
+    with pytest.raises(ValueError, match="must not exceed"):
+        Budget.from_env(env)
 
 
 def test_calculation_budget_never_outlives_the_total_deadline():
@@ -164,41 +170,89 @@ def test_a_model_within_budget_is_unaffected():
 # Local provider: an abandoned call still holds the shared-system lock
 
 
-def test_abandoned_local_call_delays_but_never_deadlocks_the_next(monkeypatch):
-    snapshot = make_provider("fixture").snapshot
-    local = LocalProvider(snapshot, lock_timeout=0.05)
-    monkeypatch.setattr(local, "installed_version", lambda: snapshot.model_version)
-    local._simulation_cls = object  # warm() has run; no real model needed
-    gate = threading.Event()
+class StuckModel:
+    """A LocalProvider whose simulation blocks on `gate`, counting simulations started."""
 
-    def stuck(_situation):
-        gate.wait(5)
+    def __init__(self, monkeypatch, lock_timeout):
+        snapshot = make_provider("fixture").snapshot
+        self.local = LocalProvider(snapshot, lock_timeout=lock_timeout)
+        monkeypatch.setattr(self.local, "installed_version", lambda: snapshot.model_version)
+        self.local._simulation_cls = object  # warm() has run; no real model needed
+        monkeypatch.setattr(self.local, "_simulation", self.simulate)
+        self.gate, self.entered, self.simulations = threading.Event(), threading.Event(), 0
+        fixture = json.loads((DATA_DIR / load_manifest()["fixtures"][0]["path"]).read_text())
+        self.request = fixture_request(fixture)
+
+    def simulate(self, _situation):
+        self.simulations += 1
+        self.entered.set()  # called with the shared-system lock held
+        self.gate.wait(5)
         raise RuntimeError("model failure")
 
-    monkeypatch.setattr(local, "_simulation", stuck)
-    fixture = json.loads((DATA_DIR / load_manifest()["fixtures"][0]["path"]).read_text())
-    request = fixture_request(fixture)
-
-    def kind(deadline_seconds):
+    def kind(self, deadline_seconds):
         with pytest.raises(AdapterError) as caught:
-            call_within(lambda: local.calculate(request), time.monotonic() + deadline_seconds)
+            call_within(
+                lambda: self.local.calculate(self.request), time.monotonic() + deadline_seconds
+            )
         return caught.value.kind
 
+    def finish(self):
+        """Release the abandoned call and wait for every calculation worker to exit."""
+        self.gate.set()
+        for worker in threading.enumerate():
+            if worker.name == "pe-calculation":
+                worker.join(2)
+
+
+@pytest.fixture
+def stuck(monkeypatch):
+    model = StuckModel(monkeypatch, lock_timeout=0.05)
+    yield model
+    model.gate.set()
+
+
+def test_abandoned_local_call_delays_but_never_deadlocks_the_next(stuck):
     # The first call overruns and is abandoned, still holding the lock.
-    assert kind(0.05) is FailureKind.TIMEOUT
-    assert local._lock.locked()
+    assert stuck.kind(0.2) is FailureKind.TIMEOUT
+    assert stuck.entered.wait(1) and stuck.local._lock.locked()
     # The next waits only lock_timeout for it, then fails typed instead of queuing.
     started = time.monotonic()
     with pytest.raises(AdapterError) as caught:
-        local.calculate(request)
+        stuck.local.calculate(stuck.request)
     assert caught.value.kind is FailureKind.TIMEOUT
     assert time.monotonic() - started < 0.5
     # Once the abandoned call finishes, the lock is free and later calls run normally.
-    gate.set()
-    for _ in range(100):
-        if not local._lock.locked():
-            break
-        time.sleep(0.01)
-    assert not local._lock.locked()
-    assert kind(1.0) is FailureKind.MALFORMED_OUTPUT
-    assert not local._lock.locked()
+    stuck.finish()
+    assert not stuck.local._lock.locked()
+    assert stuck.kind(1.0) is FailureKind.MALFORMED_OUTPUT
+    assert not stuck.local._lock.locked()
+
+
+def test_abandoned_callers_do_not_queue_wasted_simulations(monkeypatch):
+    # lock_timeout far longer than each caller's budget: workers must follow the caller.
+    stuck = StuckModel(monkeypatch, lock_timeout=0.5)
+    try:
+        assert stuck.kind(0.2) is FailureKind.TIMEOUT
+        assert stuck.entered.wait(1)
+        started = time.monotonic()
+        assert [stuck.kind(0.05) for _ in range(5)] == [FailureKind.TIMEOUT] * 5
+        assert time.monotonic() - started < 0.5
+    finally:
+        stuck.finish()
+    # Only the first call ever simulated; the others gave up with their callers.
+    assert stuck.simulations == 1
+    assert not stuck.local._lock.locked()
+
+
+def test_warm_lock_wait_is_bounded(stuck):
+    stuck.local._simulation_cls = None
+    stuck.local._warm_lock.acquire()  # an abandoned cold build still in progress
+    try:
+        with pytest.raises(AdapterError) as caught:
+            stuck.local.warm()
+        assert caught.value.kind is FailureKind.TIMEOUT
+        assert stuck.kind(0.05) is FailureKind.TIMEOUT
+    finally:
+        stuck.local._warm_lock.release()
+        stuck.finish()
+    assert stuck.simulations == 0
