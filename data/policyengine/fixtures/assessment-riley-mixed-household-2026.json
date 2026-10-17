@@ -1,0 +1,780 @@
+{
+  "schema": "unclaimed.pe-fixture/1",
+  "label": "synthetic",
+  "description": "Assessment batch 1 of 1 for the synthetic 'riley-mixed-household' profile: one household per take-up/liability scenario sharing one input signature, gates applied before calculation. Model estimates with illustrative inputs, not award oracles.",
+  "recorded_at": "2026-10-17T18:12:49+00:00",
+  "provider": "local",
+  "model_version": "2.135.3",
+  "metadata_sha256": "0438acc8a3ee3dcd48f4cf2f892bce69538a039b0867fe15b1bd8f605955b5b0",
+  "request": {
+    "situation": {
+      "people": {
+        "s0_riley": {
+          "age": {
+            "2026": 30
+          },
+          "employment_income": {
+            "2026": 10000.0
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s0_casey": {
+          "age": {
+            "2026": 21
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s1_riley": {
+          "age": {
+            "2026": 30
+          },
+          "employment_income": {
+            "2026": 10000.0
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s1_casey": {
+          "age": {
+            "2026": 21
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s2_riley": {
+          "age": {
+            "2026": 30
+          },
+          "employment_income": {
+            "2026": 10000.0
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s2_casey": {
+          "age": {
+            "2026": 21
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s3_riley": {
+          "age": {
+            "2026": 30
+          },
+          "employment_income": {
+            "2026": 10000.0
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s3_casey": {
+          "age": {
+            "2026": 21
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s4_riley": {
+          "age": {
+            "2026": 30
+          },
+          "employment_income": {
+            "2026": 10000.0
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s4_casey": {
+          "age": {
+            "2026": 21
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s5_riley": {
+          "age": {
+            "2026": 30
+          },
+          "employment_income": {
+            "2026": 10000.0
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s5_casey": {
+          "age": {
+            "2026": 21
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s6_riley": {
+          "age": {
+            "2026": 30
+          },
+          "employment_income": {
+            "2026": 10000.0
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s6_casey": {
+          "age": {
+            "2026": 21
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s7_riley": {
+          "age": {
+            "2026": 30
+          },
+          "employment_income": {
+            "2026": 10000.0
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s7_casey": {
+          "age": {
+            "2026": 21
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        }
+      },
+      "benunits": {
+        "s0_unit": {
+          "members": [
+            "s0_riley"
+          ],
+          "would_claim_uc": {
+            "2026": false
+          },
+          "would_claim_child_benefit": {
+            "2026": true
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": false
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        },
+        "s0_unit_casey": {
+          "members": [
+            "s0_casey"
+          ],
+          "would_claim_uc": {
+            "2026": false
+          },
+          "would_claim_child_benefit": {
+            "2026": false
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": false
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        },
+        "s1_unit": {
+          "members": [
+            "s1_riley"
+          ],
+          "would_claim_uc": {
+            "2026": false
+          },
+          "would_claim_child_benefit": {
+            "2026": true
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": true
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        },
+        "s1_unit_casey": {
+          "members": [
+            "s1_casey"
+          ],
+          "would_claim_uc": {
+            "2026": false
+          },
+          "would_claim_child_benefit": {
+            "2026": false
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": false
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        },
+        "s2_unit": {
+          "members": [
+            "s2_riley"
+          ],
+          "would_claim_uc": {
+            "2026": false
+          },
+          "would_claim_child_benefit": {
+            "2026": true
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": false
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        },
+        "s2_unit_casey": {
+          "members": [
+            "s2_casey"
+          ],
+          "would_claim_uc": {
+            "2026": false
+          },
+          "would_claim_child_benefit": {
+            "2026": false
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": false
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        },
+        "s3_unit": {
+          "members": [
+            "s3_riley"
+          ],
+          "would_claim_uc": {
+            "2026": true
+          },
+          "would_claim_child_benefit": {
+            "2026": true
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": false
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        },
+        "s3_unit_casey": {
+          "members": [
+            "s3_casey"
+          ],
+          "would_claim_uc": {
+            "2026": false
+          },
+          "would_claim_child_benefit": {
+            "2026": false
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": false
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        },
+        "s4_unit": {
+          "members": [
+            "s4_riley"
+          ],
+          "would_claim_uc": {
+            "2026": false
+          },
+          "would_claim_child_benefit": {
+            "2026": true
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": true
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        },
+        "s4_unit_casey": {
+          "members": [
+            "s4_casey"
+          ],
+          "would_claim_uc": {
+            "2026": false
+          },
+          "would_claim_child_benefit": {
+            "2026": false
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": false
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        },
+        "s5_unit": {
+          "members": [
+            "s5_riley"
+          ],
+          "would_claim_uc": {
+            "2026": true
+          },
+          "would_claim_child_benefit": {
+            "2026": true
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": true
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        },
+        "s5_unit_casey": {
+          "members": [
+            "s5_casey"
+          ],
+          "would_claim_uc": {
+            "2026": false
+          },
+          "would_claim_child_benefit": {
+            "2026": false
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": false
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        },
+        "s6_unit": {
+          "members": [
+            "s6_riley"
+          ],
+          "would_claim_uc": {
+            "2026": true
+          },
+          "would_claim_child_benefit": {
+            "2026": true
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": false
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        },
+        "s6_unit_casey": {
+          "members": [
+            "s6_casey"
+          ],
+          "would_claim_uc": {
+            "2026": false
+          },
+          "would_claim_child_benefit": {
+            "2026": false
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": false
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        },
+        "s7_unit": {
+          "members": [
+            "s7_riley"
+          ],
+          "would_claim_uc": {
+            "2026": true
+          },
+          "would_claim_child_benefit": {
+            "2026": true
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": true
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        },
+        "s7_unit_casey": {
+          "members": [
+            "s7_casey"
+          ],
+          "would_claim_uc": {
+            "2026": false
+          },
+          "would_claim_child_benefit": {
+            "2026": false
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": false
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          }
+        }
+      },
+      "households": {
+        "s0_home": {
+          "members": [
+            "s0_riley",
+            "s0_casey"
+          ],
+          "region": {
+            "2026": "SCOTLAND"
+          },
+          "local_authority": {
+            "2026": "GLASGOW_CITY"
+          },
+          "rent": {
+            "2026": 6000.0
+          },
+          "council_tax": {
+            "2026": 1400.0
+          },
+          "council_tax_reduction": {
+            "2026": null
+          }
+        },
+        "s1_home": {
+          "members": [
+            "s1_riley",
+            "s1_casey"
+          ],
+          "region": {
+            "2026": "SCOTLAND"
+          },
+          "local_authority": {
+            "2026": "GLASGOW_CITY"
+          },
+          "rent": {
+            "2026": 6000.0
+          },
+          "council_tax": {
+            "2026": 1400.0
+          },
+          "council_tax_reduction": {
+            "2026": null
+          }
+        },
+        "s2_home": {
+          "members": [
+            "s2_riley",
+            "s2_casey"
+          ],
+          "region": {
+            "2026": "SCOTLAND"
+          },
+          "local_authority": {
+            "2026": "GLASGOW_CITY"
+          },
+          "rent": {
+            "2026": 6000.0
+          },
+          "council_tax": {
+            "2026": 1050.0
+          },
+          "council_tax_reduction": {
+            "2026": null
+          }
+        },
+        "s3_home": {
+          "members": [
+            "s3_riley",
+            "s3_casey"
+          ],
+          "region": {
+            "2026": "SCOTLAND"
+          },
+          "local_authority": {
+            "2026": "GLASGOW_CITY"
+          },
+          "rent": {
+            "2026": 6000.0
+          },
+          "council_tax": {
+            "2026": 1400.0
+          },
+          "council_tax_reduction": {
+            "2026": null
+          }
+        },
+        "s4_home": {
+          "members": [
+            "s4_riley",
+            "s4_casey"
+          ],
+          "region": {
+            "2026": "SCOTLAND"
+          },
+          "local_authority": {
+            "2026": "GLASGOW_CITY"
+          },
+          "rent": {
+            "2026": 6000.0
+          },
+          "council_tax": {
+            "2026": 1050.0
+          },
+          "council_tax_reduction": {
+            "2026": null
+          }
+        },
+        "s5_home": {
+          "members": [
+            "s5_riley",
+            "s5_casey"
+          ],
+          "region": {
+            "2026": "SCOTLAND"
+          },
+          "local_authority": {
+            "2026": "GLASGOW_CITY"
+          },
+          "rent": {
+            "2026": 6000.0
+          },
+          "council_tax": {
+            "2026": 1400.0
+          },
+          "council_tax_reduction": {
+            "2026": null
+          }
+        },
+        "s6_home": {
+          "members": [
+            "s6_riley",
+            "s6_casey"
+          ],
+          "region": {
+            "2026": "SCOTLAND"
+          },
+          "local_authority": {
+            "2026": "GLASGOW_CITY"
+          },
+          "rent": {
+            "2026": 6000.0
+          },
+          "council_tax": {
+            "2026": 1050.0
+          },
+          "council_tax_reduction": {
+            "2026": null
+          }
+        },
+        "s7_home": {
+          "members": [
+            "s7_riley",
+            "s7_casey"
+          ],
+          "region": {
+            "2026": "SCOTLAND"
+          },
+          "local_authority": {
+            "2026": "GLASGOW_CITY"
+          },
+          "rent": {
+            "2026": 6000.0
+          },
+          "council_tax": {
+            "2026": 1050.0
+          },
+          "council_tax_reduction": {
+            "2026": null
+          }
+        }
+      }
+    },
+    "period": "2026",
+    "outputs": [
+      "universal_credit",
+      "scottish_child_payment",
+      "child_benefit",
+      "council_tax_reduction"
+    ]
+  },
+  "outputs": {
+    "universal_credit": {
+      "s0_unit": 0.0,
+      "s0_unit_casey": 0.0,
+      "s1_unit": 0.0,
+      "s1_unit_casey": 0.0,
+      "s2_unit": 0.0,
+      "s2_unit_casey": 0.0,
+      "s3_unit": 4440.19921875,
+      "s3_unit_casey": 0.0,
+      "s4_unit": 0.0,
+      "s4_unit_casey": 0.0,
+      "s5_unit": 4440.19921875,
+      "s5_unit_casey": 0.0,
+      "s6_unit": 4440.19921875,
+      "s6_unit_casey": 0.0,
+      "s7_unit": 4440.19921875,
+      "s7_unit_casey": 0.0
+    },
+    "scottish_child_payment": {
+      "s0_riley": 0.0,
+      "s0_casey": 0.0,
+      "s1_riley": 0.0,
+      "s1_casey": 0.0,
+      "s2_riley": 0.0,
+      "s2_casey": 0.0,
+      "s3_riley": 0.0,
+      "s3_casey": 0.0,
+      "s4_riley": 0.0,
+      "s4_casey": 0.0,
+      "s5_riley": 0.0,
+      "s5_casey": 0.0,
+      "s6_riley": 0.0,
+      "s6_casey": 0.0,
+      "s7_riley": 0.0,
+      "s7_casey": 0.0
+    },
+    "child_benefit": {
+      "s0_unit": 0.0,
+      "s0_unit_casey": 0.0,
+      "s1_unit": 0.0,
+      "s1_unit_casey": 0.0,
+      "s2_unit": 0.0,
+      "s2_unit_casey": 0.0,
+      "s3_unit": 0.0,
+      "s3_unit_casey": 0.0,
+      "s4_unit": 0.0,
+      "s4_unit_casey": 0.0,
+      "s5_unit": 0.0,
+      "s5_unit_casey": 0.0,
+      "s6_unit": 0.0,
+      "s6_unit_casey": 0.0,
+      "s7_unit": 0.0,
+      "s7_unit_casey": 0.0
+    },
+    "council_tax_reduction": {
+      "s0_home": 0.0,
+      "s1_home": 393.72003173828125,
+      "s2_home": 0.0,
+      "s3_home": 0.0,
+      "s4_home": 43.72002029418945,
+      "s5_home": 0.0,
+      "s6_home": 0.0,
+      "s7_home": 0.0
+    }
+  }
+}

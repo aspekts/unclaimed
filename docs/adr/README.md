@@ -9,3 +9,7 @@ Status: documentation only; implementation and datasets are not present.
 [ADR 0007](0007-hackathon-contract-decisions.md) records Marcus's initial hackathon contract direction and approved local PolicyEngine pin. It narrows the public trace/freshness/quick-wins scope and points to the shared minimum-facts design baseline.
 
 [ADR 0008](0008-python-backend.md) makes Python 3.13 the single backend language and toolchain; the frontend depends only on the OpenAPI contract.
+
+[ADR 0009](0009-b2-orchestration-decisions.md) records the B2 orchestration decisions: one batched PE run, first-year conversion, scenario bounds, slot rules, gate and bill precedence, the Q1 route and generated consumer fixtures.
+
+[ADR 0010](0010-shared-engine-split.md) records the agreed shared-engine split between Marcus and Kay and the hybrid rule pack (hashed JSON data plus reviewed Python predicates).

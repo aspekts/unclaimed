@@ -1,51 +1,47 @@
 {
   "data": {
     "headline": {
-      "lower_pence": 380000,
-      "upper_pence": 620000,
+      "lower_pence": 1022870,
+      "upper_pence": 1087510,
       "value_basis": "first_year_portfolio"
     },
     "actions": [
       {
         "entitlement_id": "universal-credit",
         "rank": 1,
-        "eligibility": "conditional",
+        "eligibility": "eligible",
         "value": {
-          "lower_pence": 240000,
-          "upper_pence": 420000,
+          "lower_pence": 886223,
+          "upper_pence": 925610,
           "value_basis": "first_year_cash"
         },
         "likelihood": "likely",
-        "expected_first_year_value_pence": null,
-        "base_scenario_first_year_value_pence": null,
         "rule_ids": [
-          "uc-basic-eligibility",
-          "uc-student-exception",
-          "uc-earnings-taper"
+          "synthetic-uc-student-gate"
         ],
-        "source_ids": ["govuk-uc-eligibility"],
+        "source_ids": [
+          "synthetic-rules",
+          "policyengine"
+        ],
         "prerequisite_ids": [],
-        "exclusive_group": null,
+        "apply_url": null,
+        "expected_first_year_value_pence": null,
+        "base_scenario_first_year_value_pence": 925610,
         "effort_minutes_range": {
-          "lower": 30,
+          "lower": 45,
           "upper": 90,
-          "basis": "editorial"
+          "basis": "Synthetic editorial estimate (unvalidated)."
         },
-        "apply_url": "https://www.gov.uk/apply-universal-credit",
+        "exclusive_group": null,
         "assumptions": [
-          "Jamie is not in full-time education.",
-          "Earnings taper applied at 55% above work allowance.",
-          "Child element included for one child aged under 16.",
-          "Synthetic illustration — not a verified calculation."
+          "Model estimate at 2026 rates, not an award decision."
         ],
         "ongoing_obligations": [
-          "Claimant commitment agreed with work coach.",
-          "Report any change in earnings or circumstances."
+          "Report changes in income, rent or household."
         ],
-        "waiting_time_note": "Five-week wait for first payment; advance payment available.",
+        "waiting_time_note": "First payment usually about five weeks after the claim.",
         "risks": [
-          "Capital above £16,000 disqualifies; between £6,000 and £16,000 reduces award.",
-          "Tariff income assumed from capital — confirm actual capital before claiming."
+          "Overpayments must be repaid if circumstances are not reported."
         ]
       },
       {
@@ -53,151 +49,116 @@
         "rank": 2,
         "eligibility": "conditional",
         "value": {
-          "lower_pence": 96200,
-          "upper_pence": 96200,
+          "lower_pence": 104340,
+          "upper_pence": 126900,
           "value_basis": "first_year_cash"
         },
         "likelihood": "likely",
-        "expected_first_year_value_pence": null,
-        "base_scenario_first_year_value_pence": null,
         "rule_ids": [
-          "scp-qualifying-benefit",
-          "scp-child-age",
-          "scp-residency"
+          "synthetic-scp-qualifying-award"
         ],
-        "source_ids": ["mygov-scp"],
-        "prerequisite_ids": ["universal-credit"],
-        "exclusive_group": null,
+        "source_ids": [
+          "synthetic-rules",
+          "policyengine"
+        ],
+        "prerequisite_ids": [
+          "universal-credit"
+        ],
+        "apply_url": null,
+        "expected_first_year_value_pence": null,
+        "base_scenario_first_year_value_pence": 121260,
         "effort_minutes_range": {
           "lower": 15,
           "upper": 30,
-          "basis": "editorial"
+          "basis": "Synthetic editorial estimate (unvalidated)."
         },
-        "apply_url": "https://www.mygov.scot/scottish-child-payment",
+        "exclusive_group": null,
         "assumptions": [
-          "Child aged 3 is under 6 — qualifying age threshold applies.",
-          "UC awarded to household — qualifying benefit condition met.",
-          "Rate £26.70/week × 52 weeks as at assessment date (synthetic).",
-          "Synthetic illustration — not a verified calculation."
+          "Counted only if Universal Credit is awarded first.",
+          "Model estimate at 2026 rates, not an award decision."
         ],
         "ongoing_obligations": [
-          "Notify Social Security Scotland of changes in qualifying benefit status.",
-          "Child must remain ordinarily resident in Scotland."
+          "Tell Social Security Scotland if the qualifying award stops."
         ],
-        "waiting_time_note": "Not recorded for this synthetic fixture.",
-        "risks": [
-          "Award pauses if qualifying benefit lapses before child's sixth birthday."
-        ]
+        "waiting_time_note": "Starts once a qualifying benefit is awarded.",
+        "risks": []
       },
       {
-        "entitlement_id": "council-tax-reduction",
+        "entitlement_id": "council-tax-relief",
         "rank": 3,
-        "eligibility": "conditional",
+        "eligibility": "eligible",
         "value": {
-          "lower_pence": 42000,
-          "upper_pence": 105000,
+          "lower_pence": 32307,
+          "upper_pence": 35000,
           "value_basis": "first_year_bill_saving"
         },
-        "likelihood": "possible",
-        "expected_first_year_value_pence": null,
-        "base_scenario_first_year_value_pence": null,
+        "likelihood": "certain",
         "rule_ids": [
-          "ctr-income-test",
-          "ctr-capital-test",
-          "ctr-student-disregard"
+          "synthetic-council-tax-route"
         ],
-        "source_ids": ["mygov-ctr", "bill-glasgow-2026-27"],
+        "source_ids": [
+          "synthetic-rules"
+        ],
         "prerequisite_ids": [],
-        "exclusive_group": "council-tax-relief",
+        "apply_url": null,
+        "expected_first_year_value_pence": null,
+        "base_scenario_first_year_value_pence": 33653,
         "effort_minutes_range": {
-          "lower": 20,
-          "upper": 45,
-          "basis": "editorial"
+          "lower": 10,
+          "upper": 20,
+          "basis": "Synthetic editorial estimate (unvalidated)."
         },
-        "apply_url": "https://www.glasgow.gov.uk/counciltaxreduction",
-        "assumptions": [
-          "No single-person discount or exemption identified for this household.",
-          "CTR calculated on residual council-tax liability after other relief.",
-          "Band B illustrative bill £1,400/year used as baseline.",
-          "Synthetic illustration — not a verified calculation."
-        ],
+        "exclusive_group": "council-tax-liability-route",
+        "assumptions": [],
         "ongoing_obligations": [
-          "Report changes in income, capital or household composition to GCC."
+          "Tell the council if someone moves in or stops studying."
         ],
-        "waiting_time_note": "Not recorded for this synthetic fixture.",
-        "risks": [
-          "Reduction amount depends on income, capital and applicable amounts — confirm with GCC.",
-          "CTR is not transferable between council areas."
-        ]
+        "waiting_time_note": "Applied to the bill once the council confirms the occupants.",
+        "risks": []
       }
     ],
     "sources": [
       {
-        "id": "govuk-uc-eligibility",
-        "url": "https://www.gov.uk/universal-credit/eligibility",
+        "id": "synthetic-rules",
+        "url": "https://www.gov.scot/",
         "last_checked_at": null,
         "verification": "unverified_check_before_build",
         "badge": "synthetic",
-        "effective_from": null,
-        "licence": "OGL v3",
         "role": "decision_data"
       },
       {
-        "id": "mygov-scp",
-        "url": "https://www.mygov.scot/scottish-child-payment",
+        "id": "policyengine",
+        "url": "https://pypi.org/project/policyengine-uk/2.135.3/",
         "last_checked_at": null,
         "verification": "unverified_check_before_build",
-        "badge": "synthetic",
-        "effective_from": null,
-        "licence": "OGL v3",
-        "role": "decision_data"
-      },
-      {
-        "id": "mygov-ctr",
-        "url": "https://www.mygov.scot/council-tax/discounts-exemptions-and-reductions",
-        "last_checked_at": null,
-        "verification": "unverified_check_before_build",
-        "badge": "synthetic",
-        "effective_from": null,
-        "licence": "OGL v3",
-        "role": "decision_data"
-      },
-      {
-        "id": "bill-glasgow-2026-27",
-        "url": "https://www.gov.scot/publications/council-tax-datasets/",
-        "last_checked_at": null,
-        "verification": "unverified_check_before_build",
-        "badge": "synthetic",
-        "effective_from": "2026-04-01",
-        "licence": "OGL v3",
+        "badge": "model_estimate",
+        "licence": "AGPL-3.0",
         "role": "calculation_provider"
       }
     ],
     "reconciliations": [],
     "earnings_scenarios": [],
-    "omitted_entitlement_ids": [
-      "broadband-social-tariff",
-      "young-persons-free-bus"
-    ],
-    "rule_pack_version": "0.1.0-synthetic",
-    "model_version": null,
+    "omitted_entitlement_ids": [],
+    "rule_pack_version": "synthetic-b2-standin",
+    "model_version": "2.135.3",
     "financial_information": [],
     "ranking": {
       "objective": "expected_first_year_incremental_value",
       "calibrated": false,
       "assumptions": [
-        "Synthetic Jamie full-plan fixture; amounts are illustrative only.",
-        "No reviewed snapshots or probability calibration exist.",
-        "Prerequisite-first ordering applied: UC before SCP."
+        "No calibrated award probabilities exist, so expected values are null and the base scenario orders the plan provisionally.",
+        "First-year amounts use the model's 2026 annual rates as a proxy for the next 12 months, less the waiting time before the first payment or bill change.",
+        "The lower bound resolves unknown facts against you and uses the longest waits; the upper bound resolves them in your favour and uses the shortest.",
+        "Assumes no discount is applied to your council tax bill yet."
       ],
-      "sensitivity_note": "Expected values are unverified design estimates. Confirm eligibility and amounts with the awarding body.",
+      "sensitivity_note": "Effort estimates only break exact value ties; doubling or halving them does not change the value ordering.",
       "quick_wins_max_minutes": null
     },
     "council_tax_liability": {
       "baseline_annual_pence": 140000,
-      "route": "none",
-      "residual_before_ctr_annual_pence": 140000,
-      "ctr_annual_pence": null
+      "route": "single_person_discount",
+      "residual_before_ctr_annual_pence": 105000,
+      "ctr_annual_pence": 0
     },
     "estimate_notice": "Estimate only — not an eligibility determination. Confirm with the awarding body before claiming.",
     "referral_urls": [
@@ -209,46 +170,23 @@
   "degraded": true,
   "provenance": [
     {
-      "id": "govuk-uc-eligibility",
-      "url": "https://www.gov.uk/universal-credit/eligibility",
+      "id": "synthetic-rules",
+      "url": "https://www.gov.scot/",
       "last_checked_at": null,
       "verification": "unverified_check_before_build",
       "badge": "synthetic",
-      "effective_from": null,
-      "licence": "OGL v3",
       "role": "decision_data"
     },
     {
-      "id": "mygov-scp",
-      "url": "https://www.mygov.scot/scottish-child-payment",
+      "id": "policyengine",
+      "url": "https://pypi.org/project/policyengine-uk/2.135.3/",
       "last_checked_at": null,
       "verification": "unverified_check_before_build",
-      "badge": "synthetic",
-      "effective_from": null,
-      "licence": "OGL v3",
-      "role": "decision_data"
-    },
-    {
-      "id": "mygov-ctr",
-      "url": "https://www.mygov.scot/council-tax/discounts-exemptions-and-reductions",
-      "last_checked_at": null,
-      "verification": "unverified_check_before_build",
-      "badge": "synthetic",
-      "effective_from": null,
-      "licence": "OGL v3",
-      "role": "decision_data"
-    },
-    {
-      "id": "bill-glasgow-2026-27",
-      "url": "https://www.gov.scot/publications/council-tax-datasets/",
-      "last_checked_at": null,
-      "verification": "unverified_check_before_build",
-      "badge": "synthetic",
-      "effective_from": "2026-04-01",
-      "licence": "OGL v3",
+      "badge": "model_estimate",
+      "licence": "AGPL-3.0",
       "role": "calculation_provider"
     }
   ],
-  "engine_version": null,
+  "engine_version": "0.1.0",
   "snapshot_id": null
 }

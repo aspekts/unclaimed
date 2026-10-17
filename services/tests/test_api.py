@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from decision import contract, mocks
+from decision import contract, public_rules
 from decision.app import create_app
 from integration.policyengine import make_provider
 from tests.conftest import assert_contract
@@ -28,21 +28,39 @@ def details(response):
 # Successful routes
 
 
-def test_offline_jamie_returns_the_synthetic_design_example(client, jamie_request):
+def test_offline_jamie_returns_the_calculated_plan(client, jamie_request):
     body = assert_contract(post(client, ASSESS, jamie_request), ASSESS)
-    expected = contract.response_example(ASSESS, "post", 200, "jamie_design_only")
-    assert body["data"] == expected["data"]
+    assert [a["entitlement_id"] for a in body["data"]["actions"]] == [
+        "universal-credit",
+        "scottish-child-payment",
+        "council-tax-relief",
+    ]
+    # Synthetic stand-in rules keep the response degraded with no operational error.
     assert body["degraded"] is True and body["errors"] == []
     assert body["engine_version"] == "0.1.0"
+    assert body["data"]["model_version"] == "2.135.3"
 
 
 def test_live_mode_never_invents_money_for_arbitrary_facts(client, jamie_request):
     jamie_request["mode"] = "live"
     jamie_request["facts"]["people"][0]["employment_income_annual_pence"] = 2_345_600
-    data = assert_contract(post(client, ASSESS, jamie_request), ASSESS)["data"]
-    assert data["headline"] == {"lower_pence": None, "upper_pence": None, "value_basis": "unknown"}
-    assert data["actions"] == [] and data["reconciliations"] == []
-    assert len(data["omitted_entitlement_ids"]) == 6
+    body = assert_contract(post(client, ASSESS, jamie_request), ASSESS)
+    data = body["data"]
+    # No recording exists for this household: the model fails as an adapter error, the
+    # PE claims are omitted and only independent own-rule results survive.
+    assert [e["code"] for e in body["errors"]] == ["ADAPTER_ERROR"]
+    assert body["degraded"] is True
+    assert data["omitted_entitlement_ids"] == [
+        "council-tax-reduction",
+        "scottish-child-payment",
+        "universal-credit",
+    ]
+    assert data["model_version"] is None
+    assert {a["entitlement_id"] for a in data["actions"]} <= {
+        "council-tax-relief",
+        "broadband-social-tariff",
+        "young-persons-free-bus",
+    }
     assert data["council_tax_liability"]["baseline_annual_pence"] == 140000
     assert data["council_tax_liability"]["ctr_annual_pence"] is None
 
@@ -64,26 +82,38 @@ def test_offline_mode_rejects_a_non_bundled_profile(client, jamie_request):
 
 def test_next_question_then_complete(client, jamie_request):
     del jamie_request["consent_hosted_calculation"]
-    body = assert_contract(post(client, QUESTIONS, jamie_request), QUESTIONS)
-    assert body["data"]["complete"] is False
-    question_id = body["data"]["question"]["id"]
-
-    jamie_request["skipped_question_ids"] = [question_id]
-    body = assert_contract(post(client, QUESTIONS, jamie_request), QUESTIONS)
-    assert body["data"] == {"complete": True, "question": None}
+    asked = []
+    while True:
+        body = assert_contract(post(client, QUESTIONS, jamie_request), QUESTIONS)
+        if body["data"]["complete"]:
+            assert body["data"]["question"] is None
+            break
+        asked.append(body["data"]["question"]["id"])
+        jamie_request["skipped_question_ids"] = list(asked)
+    # Jamie's gates are settled; only the broadband amounts remain open.
+    assert asked == ["broadband-current-monthly-pence", "broadband-exit-cost-pence"]
 
 
 def test_catalogue_rule_and_health(client):
     assert assert_contract(client.get("/v1/entitlements"), "/v1/entitlements")["degraded"]
-    rule_id = contract.response_example("/v1/rules/{id}", "get", 200)["data"]["id"]
+    rule_id = "synthetic-council-tax-route"
     assert (
         assert_contract(client.get(f"/v1/rules/{rule_id}"), "/v1/rules/{id}")["data"]["id"]
         == rule_id
     )
     health = assert_contract(client.get("/v1/sources/health"), "/v1/sources/health")
-    assert health["data"]["sources"] == [
-        {"source_id": "policyengine", "status": "unknown", "checked_at": None, "version": "2.135.3"}
-    ]
+    assert health["data"]["sources"][0] == {
+        "source_id": "policyengine",
+        "status": "unknown",
+        "checked_at": None,
+        "version": "2.135.3",
+    }
+    # Synthetic stand-ins for Kay's adapters never report themselves as available.
+    assert {s["source_id"]: s["status"] for s in health["data"]["sources"][1:]} == {
+        "synthetic-band-bills": "unknown",
+        "synthetic-broadband-offers": "unknown",
+        "synthetic-geography": "unknown",
+    }
     assert health["degraded"] is True
 
 
@@ -164,7 +194,7 @@ def test_unexpected_failure_is_a_redacted_500(client, monkeypatch):
     def explode():
         raise RuntimeError("secret provider text jamie 1400000")
 
-    monkeypatch.setattr(mocks, "entitlements", explode)
+    monkeypatch.setattr(public_rules, "entitlements", explode)
     response = client.get("/v1/entitlements")
     assert_contract(response, "/v1/entitlements")
     assert response.status_code == 500
@@ -301,3 +331,197 @@ def test_unsupported_earnings_scenarios_are_rejected_not_ignored(client, jamie_r
     assert_422(
         client, jamie_request, {("/earnings_scenarios_annual_pence", "is not supported yet")}
     )
+
+
+# Q5 facts (docs/prd/facts-contract.md)
+
+
+def test_q5_objects_are_accepted(client, jamie_request):
+    jamie_request["mode"] = "live"
+    jamie_request["facts"] |= {
+        "benefit_awards": [
+            {
+                "entitlement_id": "child-benefit",
+                "status": "awarded",
+                "current_annual_pence": 140660,
+            },
+            {"entitlement_id": "scottish-child-payment", "status": "pending", "person_id": "child"},
+        ],
+        "council_tax": {"liable": True, "existing_route": "none", "current_ctr_annual_pence": None},
+        "broadband": {"current_monthly_pence": 3000, "exit_cost_pence": 0, "offer_id": None},
+        "bus_travel": [{"person_id": "child", "card_status": "none"}],
+    }
+    assert post(client, ASSESS, jamie_request).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("facts", "expected"),
+    [
+        (
+            {"benefit_awards": [{"entitlement_id": "scottish-child-payment", "status": "awarded"}]},
+            ("/facts/benefit_awards/0/person_id", "is required"),
+        ),
+        (
+            {
+                "benefit_awards": [
+                    {
+                        "entitlement_id": "scottish-child-payment",
+                        "status": "awarded",
+                        "person_id": "jamie",
+                    }
+                ]
+            },
+            ("/facts/benefit_awards/0/person_id", "must reference a child"),
+        ),
+        (
+            {
+                "benefit_awards": [
+                    {
+                        "entitlement_id": "universal-credit",
+                        "status": "pending",
+                        "current_annual_pence": 5,
+                    }
+                ]
+            },
+            ("/facts/benefit_awards/0/current_annual_pence", "requires status awarded"),
+        ),
+        (
+            {"benefit_awards": [{"entitlement_id": "universal-credit", "status": "awarded"}] * 2},
+            ("/facts/benefit_awards/1", "is a duplicate"),
+        ),
+        (
+            {
+                "benefit_awards": [
+                    {
+                        "entitlement_id": "universal-credit",
+                        "status": "awarded",
+                        "effective_from": "2026-10-01",
+                        "effective_to": "2026-09-01",
+                    }
+                ]
+            },
+            ("/facts/benefit_awards/0/effective_to", "is before the start date"),
+        ),
+        (
+            {
+                "already_claimed_ids": ["universal-credit"],
+                "benefit_awards": [{"entitlement_id": "universal-credit", "status": "not_awarded"}],
+            },
+            ("/facts/benefit_awards/0/status", "contradicts already_claimed_ids"),
+        ),
+        (
+            {"council_tax": {"existing_route": "exempt", "current_bill_annual_pence": 100}},
+            ("/facts/council_tax/current_bill_annual_pence", "contradicts an exemption"),
+        ),
+        (
+            {"council_tax": {"current_ctr_annual_pence": 140001}},
+            ("/facts/council_tax/current_ctr_annual_pence", "exceeds council_tax_annual_pence"),
+        ),
+        (
+            {"bus_travel": [{"person_id": "ghost"}]},
+            ("/facts/bus_travel/0/person_id", "does not reference a person"),
+        ),
+        (
+            {
+                "broadband": {"current_monthly_pence": 3000},
+                "answers": [{"question_id": "broadband-current-monthly-pence", "value": 2000}],
+            },
+            ("/facts/answers/0/value", "contradicts facts.broadband"),
+        ),
+        (
+            {
+                "bus_travel": [{"person_id": "child", "eligible_spend_annual_pence": 1000}],
+                "answers": [{"question_id": "bus-eligible-spend-annual-pence", "value": 1000}],
+            },
+            ("/facts/answers/0/value", "contradicts facts.bus_travel"),
+        ),
+    ],
+)
+def test_q5_contradictions_are_422(client, jamie_request, facts, expected):
+    jamie_request["mode"] = "live"
+    jamie_request["facts"] |= facts
+    assert_422(client, jamie_request, {expected})
+
+
+def test_q5_unknown_key_is_rejected(client, jamie_request):
+    jamie_request["mode"] = "live"
+    jamie_request["facts"]["broadband"] = {"advertised_price_pence": 1}
+    assert_422(
+        client, jamie_request, {("/facts/broadband", "contains a property that is not allowed")}
+    )
+
+
+# Q1 council resolution
+
+RESOLVE = "/v1/councils/resolve"
+
+
+def test_postcode_resolves_without_echo(client):
+    response = post(client, RESOLVE, {"postcode": "G12 8QQ"})
+    body = assert_contract(response, RESOLVE)
+    assert body["data"] == {
+        "council": "GLASGOW_CITY",
+        "supported": True,
+        "manual_selection_required": False,
+    }
+    assert body["degraded"] is True  # synthetic stand-in
+    assert "G12" not in response.text and "8QQ" not in response.text
+
+
+def test_unmatched_or_other_council_needs_manual_selection(client):
+    for postcode in ("AB1 2CD", "EH1 1YZ"):
+        data = assert_contract(post(client, RESOLVE, {"postcode": postcode}), RESOLVE)["data"]
+        assert data["manual_selection_required"] is True and data["supported"] is False
+
+
+def test_invalid_postcode_is_a_redacted_422(client):
+    response = assert_422(
+        client, {"postcode": "not a postcode"}, {("/postcode", "is too long")}, RESOLVE
+    )
+    assert "not a postcode" not in response.text
+
+
+def test_resolver_failure_falls_back_to_manual_selection(jamie_request):
+    from fastapi.testclient import TestClient
+
+    from integration.sources.types import SourceError, SourceFailure
+
+    class Down:
+        def resolve(self, postcode):
+            raise SourceError(SourceFailure.UNAVAILABLE)
+
+        def health(self):
+            return {
+                "source_id": "down",
+                "status": "unavailable",
+                "checked_at": None,
+                "version": None,
+            }
+
+    with TestClient(create_app(make_provider("fixture"), resolver=Down())) as c:
+        body = assert_contract(post(c, RESOLVE, {"postcode": "G12 8QQ"}), RESOLVE)
+    assert body["data"]["manual_selection_required"] is True
+    assert [e["code"] for e in body["errors"]] == ["SOURCE_UNAVAILABLE"]
+
+
+# Q4 question types
+
+
+def test_integer_questions_carry_unit_and_bounds(client, jamie_request):
+    del jamie_request["consent_hosted_calculation"]
+    question = assert_contract(post(client, QUESTIONS, jamie_request), QUESTIONS)["data"][
+        "question"
+    ]
+    assert question["answer_type"] == "integer"
+    assert (question["unit"], question["minimum"], question["maximum"]) == ("pence", 0, 100_000_000)
+
+
+def test_student_gate_is_asked_before_amounts(client):
+    from decision import profiles
+
+    request = profiles.request("alex-all-student-flat", mode="live")
+    del request["consent_hosted_calculation"]
+    request["facts"]["answers"] = []
+    question = assert_contract(post(client, QUESTIONS, request), QUESTIONS)["data"]["question"]
+    assert question["id"] == "student-dependent-child"
+    assert question["answer_type"] == "boolean"
