@@ -1,0 +1,26 @@
+name: services
+
+on:
+  pull_request:
+    paths: ["services/**", "api/**", "data/policyengine/**", "data/fixtures/**", ".github/workflows/services.yml"]
+  push:
+    branches: [main]
+    paths: ["services/**", "api/**", "data/policyengine/**", "data/fixtures/**", ".github/workflows/services.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # Recorded synthetic fixtures only: no PolicyEngine install and no live providers.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
