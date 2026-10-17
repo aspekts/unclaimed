@@ -4,7 +4,23 @@ One deployable, two logical layers ([ADR 0001](../docs/adr/0001-three-layer-arch
 
 All backend code is Python ([ADR 0008](../docs/adr/0008-python-backend.md)). `integration/manifest.py` defines the public `Source` and internal `SourceManifestEntry` types (Kay's design); tests keep `Source` identical to the OpenAPI schema. `integration/adapters/gov_uk_freshness.py` is Kay's GOV.UK freshness adapter. It is tested offline but not wired in, because ADR 0007 Q2 omits the badge from this slice. The PolicyEngine manifest emits a `source` entry in the `SourceManifestEntry` shape.
 
-Status: B1 skeleton. All five routes, the envelope and request validation are implemented against [`api/openapi.yaml`](../api/openapi.yaml). Assessment and question responses are deterministic, honest mocks: degraded, no invented money, no actions. Calculation orchestration is B2.
+Status: B2 orchestration ([ADR 0009](../docs/adr/0009-b2-orchestration-decisions.md)). All six routes are implemented against [`api/openapi.yaml`](../api/openapi.yaml) 0.3.0. Assessments and questions run the real pipeline; the catalogue and rule routes serve the loaded rule pack. Kay's reviewed rules and adapters are replaced by labelled synthetic stand-ins, so every assessment is `degraded=true` for now.
+
+## Assessment pipeline
+
+`decision/assessment.py` orchestrates; each step is a separate module:
+
+1. `household.py` gives a read-only view of validated facts, where missing means unknown.
+2. A `RulePack` (`rules/types.py`: the shared interface) decides the student UC/CTR gates and the council-tax route **before** any calculation. A confirmed exclusion sends `is_uc_eligible=false`. A CTR exclusion or zero liability sends CTR take-up false and requests no CTR output, because PE 2.135.3 has no CTR eligibility input.
+   The pack is hybrid ([ADR 0010](../docs/adr/0010-shared-engine-split.md)). Hashed JSON in `data/rules/<version>/pack.json` holds metadata, questions, sources, dated rule definitions and every rule number. Python predicates keyed by rule ID (`rules/standin.py` for the synthetic stand-in) hold the logic. `rules/loader.py` binds the two and refuses broken packs, and rules outside their dates yield unknown.
+3. Exemption or SPD is applied first; PE sees only the residual as `council_tax`. The gross baseline prefers a band-bill snapshot when the band is known (`integration/sources/types.py`).
+4. `integration/policyengine/household.py` batches every take-up/route combination, in each "world" (unknown facts resolved against or for the household), into one PE request per input signature, so at most two. PE defaults a formula variable on every entity that leaves it unset once any entity sets it, so scenarios that set different inputs never share a situation. Pence ↔ GBP conversion happens only there.
+5. `portfolio.py` values every feasible subset of at most three actions jointly, including the empty set. It applies slots, prerequisites and exclusive groups, then selects and orders the plan. The value objective, scenario bounds and tie-breaks are in its docstring and ADR 0009.
+6. Reconciliations record each gate that overrode or withheld a model value. A provider failure omits the PE claims and keeps independent results (`ADAPTER_ERROR`, degraded), or returns 503 when nothing independent remains.
+
+`questions.py` asks only the registry questions that would resolve an open gate or amount, gates first. `POST /v1/councils/resolve` resolves a postcode (Q1) without echoing or storing it. `decision/profiles.py` holds the labelled synthetic households: the offline-demo allowlist and the golden cases.
+
+Shared frontend fixtures are generated from the pipeline: `uv run python scripts/build_consumer_fixtures.py`. CI fails if they are stale.
 
 ## Run
 
@@ -24,7 +40,7 @@ Keep `--no-access-log`: access logs record URLs, and the API must not log anythi
 | Value | Behaviour |
 | --- | --- |
 | `fixture` (default) | Replays recorded synthetic calculations from [`data/policyengine`](../data/policyengine). Unrecorded households fail as `UNAVAILABLE`; nothing is substituted |
-| `local` | Pinned `policyengine-uk` in-process; needs `uv sync --extra policyengine` (~360 MB). Preloaded at startup |
+| `local` | Pinned `policyengine-uk` in-process; needs `uv sync --extra policyengine` (~360 MB). Preloaded at startup. Reuses one tax-benefit system per process; `UNCLAIMED_PE_REUSE_SYSTEM=0` builds a fresh simulation per request |
 | `off` | Every calculation fails as `UNAVAILABLE`; for degraded-path testing |
 
 Hosted PolicyEngine is deliberately not implemented: [ADR 0007](../docs/adr/0007-hackathon-contract-decisions.md) keeps it disabled until the hosted model matches the local pin.
@@ -35,7 +51,7 @@ The OpenAPI document is the only schema. Requests and tests validate against it 
 
 `decision/invariants.py` checks the assessment rules the schema cannot express. Synthetic evidence implies `degraded`, and source references must resolve. Expected values stay null while ranking is uncalibrated. Ranks run 1..n with prerequisites first, ranges are ordered, and relief never exceeds liability. Mocks and every shared consumer fixture in [`data/fixtures`](../data/fixtures) are tested against the schema and these rules.
 
-`offline_demo` accepts only bundled synthetic profiles (the OpenAPI Jamie example). `earnings_scenarios_annual_pence` returns 422 until B5. Rate limiting (429) is not implemented yet.
+`offline_demo` accepts only the bundled synthetic profiles in `decision/profiles.py`. `earnings_scenarios_annual_pence` returns 422 until B5. Rate limiting (429) is not implemented yet.
 
 ## PolicyEngine adapter
 

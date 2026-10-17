@@ -2,4 +2,4 @@
 
 Decision layer: validate facts, resolve jurisdiction, evaluate rules, reconcile estimates and rank actions. Depends on provider interfaces, never on UI.
 
-Status: B1 skeleton: public routes, envelope, request validation and honest mock responses. See [services](../README.md).
+Status: B2 orchestration: gates, liability sequencing, batched PE scenarios, exhaustive portfolio selection and reconciliation, with labelled synthetic stand-in rules. See [services](../README.md#assessment-pipeline).

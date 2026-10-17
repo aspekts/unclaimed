@@ -1,0 +1,147 @@
+{
+  "schema": "unclaimed.pe-fixture/1",
+  "label": "synthetic",
+  "description": "Assessment batch 1 of 2 for the synthetic 'alex-exceptions-unanswered' profile: one household per take-up/liability scenario sharing one input signature, gates applied before calculation. Model estimates with illustrative inputs, not award oracles.",
+  "recorded_at": "2026-10-17T18:12:44+00:00",
+  "provider": "local",
+  "model_version": "2.135.3",
+  "metadata_sha256": "0438acc8a3ee3dcd48f4cf2f892bce69538a039b0867fe15b1bd8f605955b5b0",
+  "request": {
+    "situation": {
+      "people": {
+        "s0_alex": {
+          "age": {
+            "2026": 20
+          },
+          "employment_income": {
+            "2026": 6000.0
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "s1_alex": {
+          "age": {
+            "2026": 20
+          },
+          "employment_income": {
+            "2026": 6000.0
+          },
+          "would_claim_scp": {
+            "2026": false
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        }
+      },
+      "benunits": {
+        "s0_unit": {
+          "members": [
+            "s0_alex"
+          ],
+          "would_claim_uc": {
+            "2026": false
+          },
+          "would_claim_child_benefit": {
+            "2026": true
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": false
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          },
+          "is_uc_eligible": {
+            "2026": false
+          }
+        },
+        "s1_unit": {
+          "members": [
+            "s1_alex"
+          ],
+          "would_claim_uc": {
+            "2026": false
+          },
+          "would_claim_child_benefit": {
+            "2026": true
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": false
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          },
+          "is_uc_eligible": {
+            "2026": false
+          }
+        }
+      },
+      "households": {
+        "s0_home": {
+          "members": [
+            "s0_alex"
+          ],
+          "region": {
+            "2026": "SCOTLAND"
+          },
+          "local_authority": {
+            "2026": "GLASGOW_CITY"
+          },
+          "rent": {
+            "2026": 5400.0
+          },
+          "council_tax": {
+            "2026": 1400.0
+          }
+        },
+        "s1_home": {
+          "members": [
+            "s1_alex"
+          ],
+          "region": {
+            "2026": "SCOTLAND"
+          },
+          "local_authority": {
+            "2026": "GLASGOW_CITY"
+          },
+          "rent": {
+            "2026": 5400.0
+          },
+          "council_tax": {
+            "2026": 0.0
+          }
+        }
+      }
+    },
+    "period": "2026",
+    "outputs": [
+      "universal_credit",
+      "scottish_child_payment",
+      "child_benefit"
+    ]
+  },
+  "outputs": {
+    "universal_credit": {
+      "s0_unit": 0.0,
+      "s1_unit": 0.0
+    },
+    "scottish_child_payment": {
+      "s0_alex": 0.0,
+      "s1_alex": 0.0
+    },
+    "child_benefit": {
+      "s0_unit": 0.0,
+      "s1_unit": 0.0
+    }
+  }
+}

@@ -80,15 +80,15 @@ Marcus has supplied the initial decisions below. Implementation details and poli
 
 | ID | Existing-doc tension / missing field | Owner and decision needed | Safe current-contract baseline |
 | --- | --- | --- | --- |
-| Q1 | Postcode transport absent from the current wire contract | Decided: resolve through our API. Marcus defines the OpenAPI transport; Kay supplies resolution; frontend uses no direct provider calls | Manual `facts.council` until that transport is declared; discard transient postcode after resolution |
+| Q1 | Postcode transport absent from the current wire contract | Decided: resolve through our API. Declared in OpenAPI 0.3.0 as `POST /v1/councils/resolve` ([ADR 0009](../adr/0009-b2-orchestration-decisions.md)); Kay supplies the resolver (synthetic stand-in until then); frontend uses no direct provider calls | Manual `facts.council` remains the recovery path (`manual_selection_required`); the postcode is never echoed or stored |
 | Q2 | Publisher freshness has no timestamp field | Decided: omit badge and freshness implementation from this hackathon slice | Keep decision-source evidence dates; no freshness schema addition |
 | Q3 | No evaluated-predicate/versioned lookup interface | Decided: no new public trace interface required for the hackathon | Use current facts, evidence, assumptions, rule definitions and reconciliation reasons; retain internal correctness gates |
-| Q4 | Questions lack date/string-ID types | Decided: extend schema first, then validate; Marcus explicitly owns this work | Current boolean/number/choice types remain the wire contract until his change lands |
-| Q5 | Minimum award, bill, offer and card facts absent | Team design baseline: [shared minimum-facts contract](facts-contract.md). Adopt optional typed objects in OpenAPI before implementation; Kay reviews rule/source semantics | Unknown stays unknown; no duplicate claims/savings or application-as-award inference |
+| Q4 | Questions lack date/string-ID types | Done in OpenAPI 0.3.0: `answer_type` adds `integer` (with `unit`, `minimum`, `maximum`), `date` and `id` | `number` remains valid for older consumers |
+| Q5 | Minimum award, bill, offer and card facts absent | Adopted in OpenAPI 0.3.0 as optional `benefit_awards`, `council_tax`, `broadband` and `bus_travel`, with cross-field validation; Kay reviews rule/source semantics | Unknown stays unknown; no duplicate claims/savings or application-as-award inference |
 | Q6 | No quick-wins request input | Decided: defer | Keep response field null; no control, local rerank or hidden query parameter |
 | Q7 | Evidence-only degradation can have no operational error | Decided: evidence-based degradation; add typed errors for operational failures only | Preserve synthetic examples; usable independent data survives failures; complete-action fixtures still required |
 
-Non-contract open questions: Marcus/Kay and Abdu/Sophina confirm suggested shared-engine/frontend splits; Abdu/Sophina choose tooling and screen-reader/browser; Marcus records demo hardware. Pedro triages remaining questions, assigns owners, obtains and records organiser answers, and decides scope/persona escalations with owner input. Source effective dates, Glasgow CTR comparison, provider terms and PE compatible pin/retention remain the backend release gates. See the team PRDs for owners.
+Non-contract open questions: the Marcus/Kay shared-engine split is agreed in [ADR 0010](../adr/0010-shared-engine-split.md); Abdu/Sophina confirm the frontend split; Abdu/Sophina choose tooling and screen-reader/browser; Marcus records demo hardware. Pedro triages remaining questions, assigns owners, obtains and records organiser answers, and decides scope/persona escalations with owner input. Source effective dates, Glasgow CTR comparison, provider terms and PE compatible pin/retention remain the backend release gates. See the team PRDs for owners.
 
 ## Synthetic Jamie example payloads
 
