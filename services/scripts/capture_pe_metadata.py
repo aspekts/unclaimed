@@ -157,8 +157,8 @@ def main() -> None:
         }
     )
     manifest.setdefault("fixtures", [])
-    # Kay's SourceManifestEntry shape (services/integration/manifest.ts) for the combined
-    # source manifest; public_source() strips the internal fields for API responses.
+    # SourceManifestEntry (integration/manifest.py) for the combined source manifest;
+    # manifest.public_source() strips the internal fields for API responses.
     manifest["source"] = {
         "id": "policyengine",
         "url": f"https://pypi.org/project/policyengine-uk/{model_version}/",

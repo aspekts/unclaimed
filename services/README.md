@@ -2,7 +2,7 @@
 
 One deployable, two logical layers ([ADR 0001](../docs/adr/0001-three-layer-architecture.md)): `decision/` owns the public API, validation, gates, reconciliation and ranking; `integration/` owns provider adapters. Integration never imports decision (tested).
 
-The services are mixed-language for now. The deployable API is Python. Kay's source-manifest types and GOV.UK freshness adapter are TypeScript (`integration/manifest.ts`, `integration/adapters/`) and run under Node's built-in test runner in CI. The Python server does not call the freshness adapter, because ADR 0007 Q2 omits the badge from this slice. The PolicyEngine manifest emits a `source` entry in the `SourceManifestEntry` shape, and a test parses `manifest.ts` to keep the two in step.
+All backend code is Python ([ADR 0008](../docs/adr/0008-python-backend.md)). `integration/manifest.py` defines the public `Source` and internal `SourceManifestEntry` types (Kay's design); tests keep `Source` identical to the OpenAPI schema. `integration/adapters/gov_uk_freshness.py` is Kay's GOV.UK freshness adapter. It is tested offline but not wired in, because ADR 0007 Q2 omits the badge from this slice. The PolicyEngine manifest emits a `source` entry in the `SourceManifestEntry` shape.
 
 Status: B1 skeleton. All five routes, the envelope and request validation are implemented against [`api/openapi.yaml`](../api/openapi.yaml). Assessment and question responses are deterministic, honest mocks: degraded, no invented money, no actions. Calculation orchestration is B2.
 
@@ -15,7 +15,6 @@ uv sync                                                   # API + tests, no Poli
 uv run uvicorn decision.app:app --port 8000 --no-access-log
 uv run pytest                                             # what CI runs
 uv run ruff check . && uv run ruff format --check .
-node --test "integration/__tests__/*.test.ts"             # Kay's TypeScript tests
 ```
 
 Keep `--no-access-log`: access logs record URLs, and the API must not log anything a client puts there.
