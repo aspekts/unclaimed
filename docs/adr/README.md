@@ -13,3 +13,5 @@ Status: documentation only; implementation and datasets are not present.
 [ADR 0009](0009-b2-orchestration-decisions.md) records the B2 orchestration decisions: one batched PE run, first-year conversion, scenario bounds, slot rules, gate and bill precedence, the Q1 route and generated consumer fixtures.
 
 [ADR 0010](0010-shared-engine-split.md) records the agreed shared-engine split between Marcus and Kay and the hybrid rule pack (hashed JSON data plus reviewed Python predicates).
+
+[ADR 0011](0011-q3-trace-contract.md) records which existing response fields carry the Q3 explanation for the frontend; no public trace API is added.

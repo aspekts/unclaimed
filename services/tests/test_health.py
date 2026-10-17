@@ -1,13 +1,10 @@
-"""Tests for source health aggregation (T5b).
-
-Covers: all-available not degraded; one unavailable sets degraded; unknown
-sets degraded (ADR 0010); GOV.UK outage does NOT set degraded because
-display-only sources are never passed to aggregate().
-"""
+"""Unit tests for integration.health.aggregate. Route behaviour lives in test_api.py."""
 
 from __future__ import annotations
 
-from integration.health import aggregate, is_degraded
+import pytest
+
+from integration.health import aggregate
 from integration.manifest import SourceHealthEntry
 
 
@@ -20,93 +17,45 @@ def _entry(source_id: str, status: str = "available") -> SourceHealthEntry:
     }
 
 
-PE_AVAILABLE = _entry("policyengine")
-POSTCODES_AVAILABLE = _entry("postcodes-io")
-BAND_BILLS_AVAILABLE = _entry("band-bills-2026-27")
-OFCOM_AVAILABLE = _entry("ofcom-tariffs-2026")
-RULES_AVAILABLE = _entry("curated-rules")
+HEALTHY = [
+    (_entry("provider"), "calculation_provider"),
+    (_entry("data-a"), "decision_data"),
+    (_entry("data-b"), "decision_data"),
+]
 
 
-# ---------------------------------------------------------------------------
-# Shape: aggregate collects exactly the provided entries
-# ---------------------------------------------------------------------------
+def test_entries_pass_through_in_order_without_role():
+    sources, _ = aggregate(HEALTHY)
+    assert sources == [entry for entry, _ in HEALTHY]
+    assert all(set(s) == {"source_id", "status", "checked_at", "version"} for s in sources)
 
 
-def test_aggregate_collects_all_entries():
-    payload = aggregate(PE_AVAILABLE, POSTCODES_AVAILABLE)
-    assert len(payload["sources"]) == 2
-    ids = {e["source_id"] for e in payload["sources"]}
-    assert ids == {"policyengine", "postcodes-io"}
+def test_all_available_is_not_degraded():
+    assert aggregate(HEALTHY)[1] is False
 
 
-def test_aggregate_single_entry():
-    payload = aggregate(PE_AVAILABLE)
-    assert payload["sources"] == [PE_AVAILABLE]
+def test_empty_is_not_degraded():
+    assert aggregate([]) == ([], False)
 
 
-def test_aggregate_five_entries():
-    payload = aggregate(
-        PE_AVAILABLE, POSTCODES_AVAILABLE, BAND_BILLS_AVAILABLE, OFCOM_AVAILABLE, RULES_AVAILABLE
-    )
-    assert len(payload["sources"]) == 5
+@pytest.mark.parametrize("status", ["unavailable", "stale", "unknown"])
+@pytest.mark.parametrize("role", ["calculation_provider", "decision_data"])
+def test_any_non_available_degrading_source_sets_degraded(role, status):
+    assert aggregate([*HEALTHY, (_entry("x", status), role)])[1] is True
 
 
-# ---------------------------------------------------------------------------
-# Not degraded: all available
-# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("status", ["unavailable", "stale", "unknown"])
+def test_freshness_only_source_never_sets_degraded(status):
+    sources, degraded = aggregate([*HEALTHY, (_entry("govuk-page", status), "freshness_only")])
+    assert degraded is False
+    assert sources[-1]["source_id"] == "govuk-page"
 
 
-def test_all_available_not_degraded():
-    payload = aggregate(
-        PE_AVAILABLE, POSTCODES_AVAILABLE, BAND_BILLS_AVAILABLE, OFCOM_AVAILABLE, RULES_AVAILABLE
-    )
-    assert is_degraded(payload) is False
+def test_degradation_depends_on_role_not_source_id():
+    entry = _entry("same-id", "unavailable")
+    assert aggregate([(entry, "decision_data")])[1] is True
+    assert aggregate([(entry, "freshness_only")])[1] is False
 
 
-# ---------------------------------------------------------------------------
-# Degraded: unavailable or stale source
-# ---------------------------------------------------------------------------
-
-
-def test_unavailable_source_sets_degraded():
-    payload = aggregate(_entry("policyengine", "unavailable"), POSTCODES_AVAILABLE)
-    assert is_degraded(payload) is True
-
-
-def test_stale_source_sets_degraded():
-    payload = aggregate(PE_AVAILABLE, _entry("postcodes-io", "stale"))
-    assert is_degraded(payload) is True
-
-
-# ---------------------------------------------------------------------------
-# Degraded: unknown counts as degraded (ADR 0010)
-# ---------------------------------------------------------------------------
-
-
-def test_unknown_status_sets_degraded():
-    """unknown = source not yet wired; cannot confirm evidence — counts as degraded."""
-    payload = aggregate(_entry("curated-rules", "unknown"))
-    assert is_degraded(payload) is True
-
-
-def test_single_available_not_degraded():
-    payload = aggregate(PE_AVAILABLE)
-    assert is_degraded(payload) is False
-
-
-# ---------------------------------------------------------------------------
-# GOV.UK freshness outage alone does NOT set degraded
-#
-# Display-only sources are never passed to aggregate(); callers are the
-# enforcement boundary. This test documents the contract by showing that
-# govuk entries simply do not appear in assessment health checks.
-# ---------------------------------------------------------------------------
-
-
-def test_govuk_outage_not_passed_to_aggregate_so_not_degraded():
-    """Callers must not pass display-only sources; here we pass only the five
-    assessment-relevant sources, all available, so degraded is False."""
-    payload = aggregate(
-        PE_AVAILABLE, POSTCODES_AVAILABLE, BAND_BILLS_AVAILABLE, OFCOM_AVAILABLE, RULES_AVAILABLE
-    )
-    assert is_degraded(payload) is False
+def test_accepts_any_iterable():
+    assert aggregate(iter(HEALTHY))[1] is False
