@@ -11,7 +11,7 @@
   "metadata": {
     "path": "metadata-policyengine-uk-2.135.3.json",
     "sha256": "0438acc8a3ee3dcd48f4cf2f892bce69538a039b0867fe15b1bd8f605955b5b0",
-    "captured_at": "2026-10-17T16:41:32+00:00",
+    "captured_at": "2026-10-17T16:56:02+00:00",
     "allowlisted_variables": 20,
     "full_model_variables": 1181,
     "full_model_fingerprint": "29d1fe79d68023719bfd467614f87eca416ffac4d1049feae080f0fac718fc37"
@@ -44,5 +44,22 @@
     "only_in_hosted": 6,
     "api_specification_version": "3.38.1",
     "specification_sha256": "ceaa01a96831fecb2a43772ade01092edbc104a45864ce0965c8ba52d03d5ca5"
+  },
+  "source": {
+    "id": "policyengine",
+    "url": "https://pypi.org/project/policyengine-uk/2.135.3/",
+    "last_checked_at": null,
+    "verification": "unverified_check_before_build",
+    "badge": "model_estimate",
+    "licence": "AGPL-3.0",
+    "role": "calculation_provider",
+    "publisher": "PolicyEngine",
+    "jurisdiction": "UK",
+    "retrieved_at": "2026-10-17T16:56:02+00:00",
+    "hash": "sha256:0438acc8a3ee3dcd48f4cf2f892bce69538a039b0867fe15b1bd8f605955b5b0",
+    "version": "2.135.3",
+    "owner": "Marcus",
+    "reviewer": "Kay",
+    "verification_status": "pending_review"
   }
 }
