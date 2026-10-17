@@ -11,6 +11,8 @@ Order follows docs/decision-engine.md#evaluation-pipeline:
 3. Every combination of PE-relevant actions, in each "world" (unknown facts resolved
    against or for the household), is one scenario household in a batched request. Scenarios
    are batched only with others that set the same inputs, so at most two requests are sent.
+   The batches share one time budget (integration.policyengine.deadline): a model that
+   overruns it fails like any other adapter error.
 4. `decision.portfolio` values every feasible subset of at most three actions jointly from
    those scenarios and selects the plan. Amounts are converted to first-year values with
    the rule pack's waiting times (ADR 0009); expected values stay null.
@@ -21,10 +23,11 @@ Nothing here logs or stores household facts.
 from __future__ import annotations
 
 import copy
+import time
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from datetime import date
-from functools import cache
+from functools import cache, partial
 from itertools import combinations
 from typing import Any
 
@@ -35,6 +38,7 @@ from decision.portfolio import Candidate, Scenario, Selection, Valuation, select
 from decision.rules.types import EntitlementRule, Evaluation, LiabilityRoute, OwnRuleValue, RulePack
 from integration.manifest import Source, public_source
 from integration.policyengine import AdapterError, CalculationProvider, CalculationRequest
+from integration.policyengine.deadline import Budget, call_within
 from integration.policyengine.household import (
     PersonInput,
     ScenarioInput,
@@ -89,6 +93,7 @@ class Dependencies:
     rules: RulePack
     band_bills: BandBillSnapshot
     offers: OfferCatalogue
+    budget: Budget = field(default_factory=Budget.from_env)
 
 
 @cache
@@ -379,14 +384,15 @@ def plan_requests(request: dict[str, Any], deps: Dependencies) -> list[Calculati
     return [calculation for _, calculation in _batches(ctx)]
 
 
-def _calculate(ctx: _Context, provider: CalculationProvider) -> None:
+def _calculate(ctx: _Context, deps: Dependencies, started: float) -> None:
     _plan_scenarios(ctx)
     if not ctx.candidates or not _needs_model(ctx):
         return
     outcomes: dict[ScenarioInput, ScenarioOutcome] = {}
+    deadline = deps.budget.calculation_deadline(started)
     try:
         for group, calculation in _batches(ctx):
-            result = provider.calculate(calculation)
+            result = call_within(partial(deps.provider.calculate, calculation), deadline)
             outcomes |= zip(group, batch_outcomes(calculation, result, len(group)), strict=True)
     except AdapterError:
         # Redacted: the kind and issues stay internal. Independent results survive.
@@ -682,8 +688,9 @@ def _sensitivity(ctx: _Context, selection: Selection, value) -> str:
 
 
 def assess(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]:
+    started = time.monotonic()
     ctx = _context(request, deps)
-    _calculate(ctx, deps.provider)
+    _calculate(ctx, deps, started)
     value = _value(ctx)
     selection = None
     actions: list[dict[str, Any]] = []

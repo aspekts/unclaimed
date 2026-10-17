@@ -14,12 +14,19 @@ import hashlib
 import json
 import os
 import threading
+import time
 from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any, Protocol
 
 from integration.manifest import SourceHealthEntry
+from integration.policyengine.deadline import (
+    LOCAL_BUDGET_SECONDS,
+    Budget,
+    current_deadline,
+    wait_seconds,
+)
 from integration.policyengine.metadata import DATA_DIR, MetadataSnapshot
 from integration.policyengine.types import (
     AdapterError,
@@ -115,25 +122,39 @@ class FixtureProvider:
 
 
 class LocalProvider:
-    """In-process policyengine-uk. Import and first calculation take ~20s: call warm() at start.
+    """In-process policyengine-uk. Import and system build take ~3s cold: call warm() at start.
 
     reuse_system builds one CountryTaxBenefitSystem in warm() and a policyengine-core
     simulation over it per request (~0.05s, not ~1.7s). policyengine_uk.Simulation also
     applies scenario steps; at this pin they are inert for situations built from the
     allowlisted inputs. tests/test_pe_parity.py checks exact parity, so rerun it before
     any re-pin.
+
+    Calls are serialised on the shared system. A call abandoned at its deadline
+    (integration.policyengine.deadline) still holds the lock until it finishes, so later
+    calls wait at most `lock_timeout` seconds, or less if their caller's deadline is sooner,
+    and then fail as a TIMEOUT instead of queuing. A call whose deadline passed while it
+    waited releases the lock without simulating.
     """
 
     name = "local"
 
-    def __init__(self, snapshot: MetadataSnapshot, reuse_system: bool = True):
+    def __init__(
+        self,
+        snapshot: MetadataSnapshot,
+        reuse_system: bool = True,
+        lock_timeout: float = LOCAL_BUDGET_SECONDS,
+    ):
         self.snapshot = snapshot
         self.reuse_system = reuse_system
+        self.lock_timeout = lock_timeout
         self._simulation_cls = None
         self._system = None
         self._input_period = None
         # Core simulations write to the shared system (system.simulation, parameter caches).
         self._lock = threading.Lock()
+        # An abandoned cold warm() may still be building when the next request arrives.
+        self._warm_lock = threading.Lock()
 
     def installed_version(self) -> str | None:
         try:
@@ -150,18 +171,25 @@ class LocalProvider:
                 FailureKind.VERSION_MISMATCH,
                 [f"installed {installed} differs from metadata {self.snapshot.model_version}"],
             )
-        if self._simulation_cls is None:
-            from policyengine_uk import Simulation
+        _acquire(self._warm_lock, self.lock_timeout, "model still warming")
+        try:
+            if self._simulation_cls is None:
+                self._build()
+        finally:
+            self._warm_lock.release()
 
-            if not self.reuse_system:
-                self._simulation_cls = Simulation
-                return
-            from policyengine_core.simulations import Simulation as CoreSimulation
-            from policyengine_uk import CountryTaxBenefitSystem
+    def _build(self) -> None:
+        from policyengine_uk import Simulation
 
-            self._system = CountryTaxBenefitSystem()
-            self._input_period = Simulation.default_input_period
-            self._simulation_cls = CoreSimulation
+        if not self.reuse_system:
+            self._simulation_cls = Simulation
+            return
+        from policyengine_core.simulations import Simulation as CoreSimulation
+        from policyengine_uk import CountryTaxBenefitSystem
+
+        self._system = CountryTaxBenefitSystem()
+        self._input_period = Simulation.default_input_period
+        self._simulation_cls = CoreSimulation
 
     def _simulation(self, situation: dict[str, Any]):
         if self._system is None:
@@ -176,16 +204,19 @@ class LocalProvider:
     def calculate(self, request: CalculationRequest) -> CalculationResult:
         self.snapshot.validate_request(request)
         self.warm()
+        _acquire(self._lock, self.lock_timeout, "shared model busy")
         try:
-            with self._lock:
-                simulation = self._simulation(copy.deepcopy(request.situation))
-                raw = {
-                    name: _by_entity(simulation, name, request.period) for name in request.outputs
-                }
+            deadline = current_deadline()
+            if deadline is not None and time.monotonic() >= deadline:
+                raise AdapterError(FailureKind.TIMEOUT, ["caller gave up while waiting"])
+            simulation = self._simulation(copy.deepcopy(request.situation))
+            raw = {name: _by_entity(simulation, name, request.period) for name in request.outputs}
         except AdapterError:
             raise
         except Exception as exc:  # model errors must not escape as raw provider text
             raise AdapterError(FailureKind.MALFORMED_OUTPUT, [type(exc).__name__]) from None
+        finally:
+            self._lock.release()
         return CalculationResult(
             outputs=self.snapshot.check_outputs(request, raw),
             period=request.period,
@@ -201,6 +232,12 @@ class LocalProvider:
         return Health(
             "available" if installed == self.snapshot.model_version else "stale", installed
         )
+
+
+def _acquire(lock: threading.Lock, limit: float, issue: str) -> None:
+    wait = wait_seconds(limit)
+    if wait <= 0 or not lock.acquire(timeout=wait):
+        raise AdapterError(FailureKind.TIMEOUT, [issue])
 
 
 def _by_entity(simulation, name: str, period: str) -> dict[str, Any]:
@@ -232,7 +269,8 @@ class DisabledProvider:
 def make_provider(kind: str | None = None, data_dir: Path = DATA_DIR) -> CalculationProvider:
     """UNCLAIMED_PE_PROVIDER = fixture (default) | local | off.
 
-    UNCLAIMED_PE_REUSE_SYSTEM=0 makes local build a fresh policyengine_uk.Simulation per request.
+    UNCLAIMED_PE_REUSE_SYSTEM=0 makes local build a fresh policyengine_uk.Simulation per request
+    (~1.7s each, so it often exceeds the 2s budget in decision.assessment).
     """
     kind = kind or os.environ.get("UNCLAIMED_PE_PROVIDER", "fixture")
     snapshot = load_snapshot(data_dir)
@@ -241,7 +279,9 @@ def make_provider(kind: str | None = None, data_dir: Path = DATA_DIR) -> Calcula
             return FixtureProvider(snapshot, data_dir, load_manifest(data_dir)["fixtures"])
         case "local":
             return LocalProvider(
-                snapshot, reuse_system=os.environ.get("UNCLAIMED_PE_REUSE_SYSTEM", "1") != "0"
+                snapshot,
+                reuse_system=os.environ.get("UNCLAIMED_PE_REUSE_SYSTEM", "1") != "0",
+                lock_timeout=Budget.from_env().calculation_seconds,
             )
         case "off":
             return DisabledProvider(snapshot)
