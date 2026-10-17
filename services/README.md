@@ -57,6 +57,8 @@ To run uvicorn directly, keep `--no-access-log` (`uv run uvicorn decision.app:ap
 | `local` | Pinned `policyengine-uk` in-process; needs `uv sync --extra policyengine` (~360 MB). Preloaded at startup. Reuses one tax-benefit system per process; `UNCLAIMED_PE_REUSE_SYSTEM=0` builds a fresh simulation per request |
 | `off` | Every calculation fails as `UNAVAILABLE`; for degraded-path testing |
 
+Each assessment's model calls share one deadline: `UNCLAIMED_PE_BUDGET_SECONDS` (default 2) from the first call, capped by `UNCLAIMED_ASSESSMENT_DEADLINE_SECONDS` (default 5) from the start of the assessment. A call past it fails as `ADAPTER_ERROR` with `degraded=true`; independent results survive, and 503 is returned only when none remain. An abandoned call cannot be killed, so it finishes under the model lock and its result is discarded; a later call waits at most its own remaining budget for that lock. Values below 0.01s, or a budget above the deadline, stop startup. With `UNCLAIMED_PE_REUSE_SYSTEM=0` a fresh simulation (~2.3s p95) usually exceeds the default budget.
+
 Hosted PolicyEngine is deliberately not implemented: [ADR 0007](../docs/adr/0007-hackathon-contract-decisions.md) keeps it disabled until the hosted model matches the local pin.
 
 ## Contract and validation
