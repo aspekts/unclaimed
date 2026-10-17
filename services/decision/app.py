@@ -6,22 +6,77 @@ docs are disabled so the hand-written contract stays the only description.
 
 from __future__ import annotations
 
+import json
+import logging
 import re
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
+from starlette.responses import Response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from decision import assessment, evidence, profiles, public_rules, questions, wiring
 from decision.contract import Detail
-from decision.envelope import ApiError, Code, envelope, error, error_response, respond
+from decision.envelope import NO_STORE, ApiError, Code, envelope, error, error_response, respond
 from decision.rate_limit import RateLimiter, RateLimitMiddleware
 from decision.validation import read_json, reject_query, validate_body
 from integration.policyengine import AdapterError, CalculationProvider, make_provider
 from integration.sources.types import CouncilResolver, SourceError
 
 RULE_ID = re.compile(r"[a-z0-9-]{1,80}")
+logger = logging.getLogger(__name__)
+
+
+# Built once, so the last-resort 500 needs nothing that could itself fail.
+_FALLBACK_500 = json.dumps(
+    {
+        "data": None,
+        "errors": [error(Code.INTERNAL_ERROR)],
+        "degraded": False,
+        "provenance": [],
+        "engine_version": None,
+        "snapshot_id": None,
+    }
+).encode()
+
+
+class ContainErrors:
+    """Answer an unhandled exception with the 500 envelope and log only its type.
+
+    Starlette re-raises after its 500 handler so the server can log the traceback, and an
+    exception message (from the model, say) may carry household values (ADR 0003). Nothing
+    escapes: if the envelope cannot be built, a prebuilt one is sent instead.
+    """
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        started = False
+
+        async def tracked(message: Message) -> None:
+            nonlocal started
+            started = started or message["type"] == "http.response.start"
+            await send(message)
+
+        try:
+            await self.app(scope, receive, tracked)
+        except Exception as exc:
+            with suppress(Exception):
+                logger.error("unhandled %s", type(exc).__name__)
+            if started:
+                return  # too late for a body; the server closes the connection
+            try:
+                response = error_response(ApiError(500, Code.INTERNAL_ERROR))
+            except Exception:
+                response = Response(_FALLBACK_500, 500, NO_STORE, "application/json")
+            with suppress(Exception):  # e.g. the client has gone
+                await response(scope, receive, send)
 
 
 def create_app(
@@ -36,6 +91,11 @@ def create_app(
     resolver = resolver or wiring.resolver()
     # Limits come from the environment unless a caller (tests) supplies its own.
     limiter = limiter or RateLimiter()
+    # httpx logs each outbound URL at INFO, and the postcodes.io URL holds the postcode;
+    # httpcore logs connection detail at DEBUG. Warnings go through logging, not stderr.
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)
+    logging.captureWarnings(True)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -53,6 +113,7 @@ def create_app(
     app.state.deps = deps
     # Every path, unknown ones included, is limited before any handler reads the body.
     app.add_middleware(RateLimitMiddleware, limiter=limiter)
+    app.add_middleware(ContainErrors)
 
     @app.exception_handler(ApiError)
     async def api_error(_request: Request, exc: ApiError):
@@ -67,6 +128,8 @@ def create_app(
 
     @app.exception_handler(Exception)
     async def unexpected(_request: Request, _exc: Exception):
+        # Fallback only: ContainErrors answers every unhandled exception first. Kept so a
+        # future middleware above it still gets the envelope, not Starlette's plain text.
         # Never expose stack traces or provider text.
         return error_response(ApiError(500, Code.INTERNAL_ERROR))
 
