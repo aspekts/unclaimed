@@ -1,0 +1,342 @@
+"""Mandatory PE/correctness cases (docs/prd/backend.md) through the real orchestration.
+
+Recorded synthetic fixtures only. Amounts are model estimates, not award oracles; the
+assertions are about gates, sequencing, interactions and honesty, plus exact replay.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+
+import pytest
+
+from decision import profiles
+from decision.assessment import Dependencies, assess, plan_requests
+from decision.envelope import ApiError
+from decision.invariants import assessment_errors
+from decision.rules import standin
+from integration.policyengine import AdapterError, FailureKind, make_provider
+from integration.policyengine.metadata import DATA_DIR
+from integration.policyengine.variables import ENTITY_GROUPS
+from integration.sources.standins import SyntheticBandBills, SyntheticOffers
+
+
+class Recording:
+    """Wraps a provider and keeps the requests it was asked to calculate."""
+
+    def __init__(self, inner):
+        self.inner, self.snapshot, self.name, self.requests = inner, inner.snapshot, "rec", []
+
+    def calculate(self, request):
+        self.requests.append(request)
+        return self.inner.calculate(request)
+
+    def health(self):
+        return self.inner.health()
+
+
+class NullOutputs(Recording):
+    """status ok with a null requested output: must still be an adapter error."""
+
+    def calculate(self, request):
+        self.requests.append(request)
+        groups = {n: ENTITY_GROUPS[self.snapshot.variables[n]["entity"]] for n in request.outputs}
+        raw = {n: dict.fromkeys(request.situation[g], None) for n, g in groups.items()}
+        return self.snapshot.check_outputs(request, raw)
+
+
+def deps(provider=None):
+    provider = provider or Recording(make_provider("fixture"))
+    return Dependencies(provider, standin.load(), SyntheticBandBills(), SyntheticOffers())
+
+
+def run(name, edit=None, provider=None):
+    request = profiles.request(name, mode="live")
+    if edit:
+        edit(request["facts"])
+    d = deps(provider)
+    body = assess(request, d)
+    assert assessment_errors(body) == []
+    return body, d.provider
+
+
+def plan(body):
+    return [a["entitlement_id"] for a in body["data"]["actions"]]
+
+
+def households(request):
+    return request.situation["households"].values()
+
+
+def benunits(request):
+    return request.situation["benunits"]
+
+
+# Jamie
+
+
+def test_jamie_regression_replays_exact_model_outputs():
+    fixture = json.loads((DATA_DIR / "fixtures" / "jamie-2026.json").read_text())
+    assert fixture["outputs"]["universal_credit"]["family"] == 10240.796875
+    assert fixture["outputs"]["child_benefit"]["family"] == 1406.5999755859375
+    assert fixture["outputs"]["scottish_child_payment"]["child"] == 1466.4000244140625
+    assert fixture["outputs"]["council_tax_reduction"]["home"] == 0.0
+    assert fixture["model_version"] == "2.135.3"
+
+
+def test_jamie_answers_which_three_first():
+    body, provider = run("jamie")
+    data = body["data"]
+    assert plan(body) == ["universal-credit", "scottish-child-payment", "council-tax-relief"]
+    uc, scp, relief = data["actions"]
+    assert scp["prerequisite_ids"] == ["universal-credit"] and scp["eligibility"] == "conditional"
+    assert relief["exclusive_group"] == "council-tax-liability-route"
+    # One batched model call per assessment; 2026 annual UC rate less a five-week wait.
+    assert len(provider.requests) == 1
+    assert uc["base_scenario_first_year_value_pence"] == 1_024_080 * 47 // 52
+    liability = data["council_tax_liability"]
+    assert liability == {
+        "baseline_annual_pence": 140_000,
+        "route": "single_person_discount",
+        "residual_before_ctr_annual_pence": 105_000,
+        "ctr_annual_pence": 0,  # income-driven, on the residual bill
+    }
+    headline = data["headline"]
+    assert headline["value_basis"] == "first_year_portfolio"
+    assert headline["lower_pence"] <= headline["upper_pence"]
+    assert all(a["expected_first_year_value_pence"] is None for a in data["actions"])
+    assert data["ranking"]["calibrated"] is False
+
+
+def test_take_up_flags_follow_gates_and_glasgow_is_explicit():
+    _, provider = run("jamie")
+    (request,) = provider.requests
+    for home in households(request):
+        assert home["region"] == {"2026": "SCOTLAND"}
+        assert home["local_authority"] == {"2026": "GLASGOW_CITY"}
+    assert not any("is_uc_eligible" in unit for unit in benunits(request).values())
+    assert {unit["would_claim_uc"]["2026"] for unit in benunits(request).values()} == {True, False}
+
+
+# Students
+
+
+def test_all_student_flat_needs_no_model_and_gets_no_spurious_award():
+    body, provider = run("alex-all-student-flat")
+    data = body["data"]
+    assert provider.requests == []  # UC and CTR gated out before calculation
+    assert plan(body) == ["council-tax-relief", "young-persons-free-bus"]
+    assert data["council_tax_liability"] == {
+        "baseline_annual_pence": 140_000,
+        "route": "exempt",
+        "residual_before_ctr_annual_pence": 0,
+        "ctr_annual_pence": 0,
+    }
+    relief = data["actions"][0]
+    assert relief["value"]["upper_pence"] == 140_000  # whole bill, no additive SPD on top
+    reconciled = {r["entitlement_id"]: r for r in data["reconciliations"]}
+    assert reconciled["universal-credit"]["adjusted_annual_pence"] == 0
+    assert reconciled["council-tax-reduction"]["adjusted_annual_pence"] == 0
+    assert all(r["status"] == "overridden" for r in reconciled.values())
+
+
+def test_alex_raw_diagnostics_show_why_input_gates_are_needed():
+    raw = json.loads((DATA_DIR / "fixtures" / "alex-raw-2026.json").read_text())["outputs"]
+    gate = json.loads((DATA_DIR / "fixtures" / "alex-uc-gate-only-2026.json").read_text())[
+        "outputs"
+    ]
+    assert raw["universal_credit"]["alex_unit"] == pytest.approx(6162.96, abs=0.01)
+    assert gate["universal_credit"]["alex_unit"] == 0
+    assert gate["council_tax_reduction"]["flat"] == pytest.approx(986.76, abs=0.01)
+
+
+def test_excluded_student_with_a_bill_never_requests_ctr():
+    # Alex alone in a non-exempt home (a non-student flatmate): UC and CTR both excluded.
+    def edit(facts):
+        facts["people"][1]["full_time_student"] = False
+        facts["people"][1]["age"] = 30
+
+    request = profiles.request("alex-all-student-flat", mode="live")
+    edit(request["facts"])
+    assert plan_requests(request, deps()) == []  # nothing left for PE to calculate
+    body, _ = run("alex-all-student-flat", edit)
+    assert "council-tax-reduction" not in plan(body)
+    assert "universal-credit" not in plan(body)
+
+
+def test_student_lone_parent_passes_exception_gates():
+    body, provider = run("morgan-student-lone-parent")
+    (request,) = provider.requests
+    assert not any("is_uc_eligible" in unit for unit in benunits(request).values())
+    assert "council_tax_reduction" not in request.outputs  # exempt: zero liability
+    assert set(plan(body)) == {"universal-credit", "scottish-child-payment", "council-tax-relief"}
+    liability = body["data"]["council_tax_liability"]
+    assert liability["route"] == "exempt" and liability["ctr_annual_pence"] == 0
+
+
+def test_student_lone_parent_without_funding_answer_keeps_amounts_unresolved():
+    def edit(facts):
+        facts["answers"] = [{"question_id": "student-dependent-child", "value": True}]
+
+    request = profiles.request("morgan-student-lone-parent", mode="live")
+    edit(request["facts"])
+    keys = [c.key() for c in plan_requests(request, deps())]
+    recorded = [
+        c.key() for c in plan_requests(profiles.request("morgan-student-lone-parent"), deps())
+    ]
+    assert keys == recorded  # same household; only the amount is disputed
+    body, _ = run("morgan-student-lone-parent", edit)
+    uc = next(a for a in body["data"]["actions"] if a["entitlement_id"] == "universal-credit")
+    assert uc["eligibility"] == "conditional"
+    assert uc["base_scenario_first_year_value_pence"] is None
+    assert uc["value"]["lower_pence"] == 0  # disputed amount kept out of the lower bound
+
+
+def test_unknown_student_exception_is_asked_not_assumed():
+    body, provider = run("alex-exceptions-unanswered")
+    # Both worlds are modelled, excluded (adverse) and excepted (favourable), in separate
+    # simulations: a gate set on one household would default it to False on its neighbours.
+    gated = [
+        {("is_uc_eligible" in u) for k, u in benunits(r).items() if k.endswith("_unit")}
+        for r in provider.requests
+    ]
+    assert sorted(gated, key=sorted) == [{False}, {True}]
+    uc = next(a for a in body["data"]["actions"] if a["entitlement_id"] == "universal-credit")
+    assert uc["eligibility"] == "unknown" and uc["likelihood"] == "possible"
+    assert uc["value"]["lower_pence"] == 0 and uc["value"]["upper_pence"] > 0
+    assert uc["base_scenario_first_year_value_pence"] is None
+    reconciled = {r["entitlement_id"]: r["status"] for r in body["data"]["reconciliations"]}
+    assert reconciled["universal-credit"] == "unresolved"
+    assert "favour" in body["data"]["ranking"]["sensitivity_note"]
+
+
+def test_mixed_signatures_never_share_a_situation():
+    from integration.policyengine.household import batch_request
+
+    request = profiles.request("alex-exceptions-unanswered", mode="live")
+    with pytest.raises(ValueError):
+        from decision.assessment import _context, _plan_scenarios, _unique_scenarios
+
+        ctx = _context(request, deps())
+        _plan_scenarios(ctx)
+        batch_request(_unique_scenarios(ctx), "2026")
+
+
+# Mixed household and sequencing
+
+
+def test_mixed_household_discount_then_ctr_on_residual():
+    body, provider = run("riley-mixed-household")
+    (request,) = provider.requests
+    bills = {home["council_tax"]["2026"] for home in households(request)}
+    assert bills == {1400.0, 1050.0}  # gross, and residual after the 25% discount
+    # The student flatmate is a separate, unassessed benefit unit.
+    casey = [u for k, u in benunits(request).items() if k.endswith("_unit_casey")]
+    assert casey and all(u["would_claim_uc"]["2026"] is False for u in casey)
+    liability = body["data"]["council_tax_liability"]
+    assert liability["route"] == "single_person_discount"
+    assert liability["residual_before_ctr_annual_pence"] == 105_000
+    relief = (
+        liability["baseline_annual_pence"]
+        - liability["residual_before_ctr_annual_pence"]
+        + liability["ctr_annual_pence"]
+    )
+    assert relief <= liability["baseline_annual_pence"]
+
+
+def test_region_selects_the_scottish_scheme():
+    def ctr(name):
+        path = DATA_DIR / "fixtures" / f"{name}.json"
+        return json.loads(path.read_text())["outputs"]["council_tax_reduction"]["flat"]
+
+    assert ctr("alex-uc-gate-maidstone-2026") == ctr("alex-uc-gate-only-2026")
+
+
+# Existing awards and claims
+
+
+def test_awarded_uc_is_never_recommended_again():
+    def edit(facts):
+        facts["benefit_awards"] = [{"entitlement_id": "universal-credit", "status": "awarded"}]
+
+    request = profiles.request("jamie", mode="live")
+    edit(request["facts"])
+    body = assess(request, deps(Recording(make_provider("off"))))
+    # PE is off: SCP is omitted, but UC is never re-recommended.
+    assert "universal-credit" not in plan(body)
+
+
+def test_pending_uc_is_not_reapplied_and_scp_stays_conditional():
+    def edit(facts):
+        facts["already_claimed_ids"] = ["universal-credit"]
+
+    request = profiles.request("jamie", mode="live")
+    edit(request["facts"])
+    (calculation,) = plan_requests(request, deps())
+    units = [u for k, u in benunits(calculation).items() if k.endswith("_unit")]
+    assert all(u["would_claim_uc"]["2026"] for u in units)  # in the baseline, not a new action
+
+
+# Provider failures
+
+
+def test_null_model_output_is_an_adapter_error_and_independent_results_survive():
+    body, provider = run("jamie", provider=NullOutputs(make_provider("fixture")))
+    assert provider.requests
+    assert [e["code"] for e in body["errors"]] == ["ADAPTER_ERROR"]
+    assert body["degraded"] is True
+    assert body["data"]["omitted_entitlement_ids"] == [
+        "council-tax-reduction",
+        "scottish-child-payment",
+        "universal-credit",
+    ]
+    assert plan(body)[0] == "council-tax-relief"
+    assert body["data"]["model_version"] is None
+
+
+def test_provider_off_with_nothing_independent_is_503():
+    def edit(facts):
+        facts["council_tax"] = {"existing_route": "single_person_discount"}
+        facts["broadband"] = {"service_available": False}
+
+    request = profiles.request("jamie", mode="live")
+    edit(request["facts"])
+    with pytest.raises(ApiError) as failure:
+        assess(request, deps(Recording(make_provider("off"))))
+    assert failure.value.status == 503
+
+
+def test_invalid_mapping_is_rejected_before_dispatch():
+    (calculation,) = plan_requests(profiles.request("jamie"), deps())
+    bad = copy.deepcopy(calculation.situation)
+    next(iter(bad["households"].values()))["region"] = {"2026": "ENGLAND"}
+    provider = make_provider("fixture")
+    with pytest.raises(AdapterError) as failure:
+        provider.calculate(type(calculation)(bad, calculation.period, calculation.outputs))
+    assert failure.value.kind is FailureKind.INVALID_REQUEST
+
+
+def test_hosted_consent_does_not_enable_hosted_calculation():
+    request = profiles.request("jamie", mode="live")
+    request["consent_hosted_calculation"] = True
+    body = assess(request, deps(Recording(make_provider("off"))))
+    assert [e["code"] for e in body["errors"]] == ["ADAPTER_ERROR"]
+
+
+def test_financial_products_never_appear():
+    for name in profiles.PROFILES:
+        body, _ = run(name)
+        assert not {"lifetime-isa", "help-to-save"} & set(plan(body))
+        assert body["data"]["financial_information"] == []
+
+
+def test_council_outside_coverage_assesses_nothing():
+    body, provider = run("jamie", lambda facts: facts.update(council="OTHER"))
+    data = body["data"]
+    assert provider.requests == [] and data["actions"] == []
+    assert data["omitted_entitlement_ids"] == sorted(data["omitted_entitlement_ids"])
+    assert len(data["omitted_entitlement_ids"]) == 6
+    assert data["headline"] == {"lower_pence": None, "upper_pence": None, "value_basis": "unknown"}
+    assert data["council_tax_liability"]["route"] == "unknown"
+    assert body["degraded"] is True

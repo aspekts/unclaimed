@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-import copy
 import json
 from pathlib import Path
 
 import pytest
 
-from decision import contract, mocks
+from decision import contract, profiles
 from decision.invariants import assessment_errors
+from scripts.build_consumer_fixtures import GENERATED, build, render
 
 FIXTURES = Path(__file__).resolve().parents[2] / "data" / "fixtures"
 SCHEMAS = {
@@ -17,6 +17,8 @@ SCHEMAS = {
     "jamie-response-full.json": "AssessmentEnvelope",
     "jamie-response-degraded.json": "AssessmentEnvelope",
     "jamie-response-empty.json": "ErrorEnvelope",
+    "jamie-response-pe-off.json": "AssessmentEnvelope",
+    "alex-response.json": "AssessmentEnvelope",
 }
 
 
@@ -38,7 +40,7 @@ def test_fixture_matches_contract(name, schema):
 
 def test_request_fixture_is_the_bundled_offline_profile():
     assert load("jamie-request.json") == contract.request_example("/v1/assessments", "post")
-    assert load("jamie-request.json")["facts"] in mocks.bundled_profiles()
+    assert load("jamie-request.json")["facts"] in profiles.bundled_facts()
 
 
 def test_failure_fixtures_are_the_contract_examples():
@@ -49,17 +51,25 @@ def test_failure_fixtures_are_the_contract_examples():
     assert load("jamie-response-empty.json") == contract.response_example(*assessments, 503)
 
 
+def test_generated_fixtures_match_the_pipeline():
+    # Regenerate with: uv run python scripts/build_consumer_fixtures.py
+    for name, body in build().items():
+        assert (FIXTURES / name).read_text() == render(body), name
+
+
 def test_full_fixture_is_labelled_synthetic():
     body = load("jamie-response-full.json")
     assert body["degraded"] is True
-    assert {s["badge"] for s in body["data"]["sources"]} == {"synthetic"}
+    assert {s["badge"] for s in body["data"]["sources"]} == {"synthetic", "model_estimate"}
     assert body["data"]["ranking"]["calibrated"] is False
+    assert len(body["data"]["actions"]) == 3
 
 
-def test_mock_assessments_satisfy_invariants(jamie_request):
-    live = copy.deepcopy(jamie_request) | {"mode": "live"}
-    for request in (jamie_request, live):
-        assert assessment_errors(mocks.assess(request)) == []
+def test_pe_off_fixture_keeps_independent_results():
+    body = load("jamie-response-pe-off.json")
+    assert [e["code"] for e in body["errors"]] == ["ADAPTER_ERROR"]
+    assert body["data"]["actions"] and body["data"]["omitted_entitlement_ids"]
+    assert set(GENERATED) <= set(SCHEMAS)
 
 
 @pytest.mark.parametrize(
@@ -68,7 +78,7 @@ def test_mock_assessments_satisfy_invariants(jamie_request):
         (lambda b: b.update(degraded=False), "/degraded"),
         (
             lambda b: b["data"]["actions"][0]["source_ids"].append("ghost"),
-            "/data/actions/0/source_ids/1",
+            "/data/actions/0/source_ids/2",
         ),
         (
             lambda b: b["data"]["actions"][0].update(expected_first_year_value_pence=1),

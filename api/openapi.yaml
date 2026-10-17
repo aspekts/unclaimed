@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Unclaimed API — design only",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "Design only: no server or snapshots exist. JSON syntax is valid YAML 1.2. Review this contract before implementation. All examples are synthetic. Every response uses {data, errors[], degraded, provenance[], engine_version, snapshot_id}. Complete success has errors=[]; partial data has errors and degraded=true; fatal failure has data=null and nonempty errors. Nullable engine_version identifies our decision engine build, not the PE model_version; snapshot_id identifies the immutable combined rule/data/metadata manifest, null if unavailable. No stored assessment IDs. Money is integer GBP pence. Unknown is never zero. Runtime validates joint ranges, source/rule references, dependencies/exclusive groups, selected-portfolio totals, question consistency, typed answer registry and household relationships. PE enums/entities are validated against pinned metadata and any null requested output is an adapter error even with status:ok. Offline mode supports only labelled synthetic bundled profiles, otherwise 422. Core scope: UC, SCP, CTR, council-tax exemption/SPD, broadband tariff and free bus travel. Financial products remain unranked information excluded from headline. Estimates are not determinations. Runtime also enforces effort lower<=upper and expected-value/probability consistency; a conditional application is not an awarded prerequisite."
   },
   "servers": [
@@ -1389,6 +1389,325 @@
           }
         }
       }
+    },
+    "/v1/councils/resolve": {
+      "post": {
+        "operationId": "resolveCouncil",
+        "summary": "Resolve a postcode to a council (Q1)",
+        "description": "No match, an unsupported council or a source failure returns 200 with manual_selection_required=true; a failure adds a redacted SOURCE_UNAVAILABLE error. Invalid postcodes return 422. The postcode is not logged, stored or echoed.",
+        "requestBody": {
+          "required": true,
+          "description": "Maximum 64 KiB.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CouncilResolveRequest"
+              },
+              "example": {
+                "postcode": "G12 8QQ"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response; may contain partial results.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CouncilResolutionEnvelope"
+                },
+                "examples": {
+                  "glasgow": {
+                    "summary": "Synthetic stand-in resolution",
+                    "value": {
+                      "data": {
+                        "council": "GLASGOW_CITY",
+                        "supported": true,
+                        "manual_selection_required": false
+                      },
+                      "errors": [],
+                      "degraded": true,
+                      "provenance": [
+                        {
+                          "id": "synthetic-geography",
+                          "url": "https://postcodes.io/",
+                          "last_checked_at": null,
+                          "verification": "unverified_check_before_build",
+                          "badge": "synthetic",
+                          "role": "decision_data"
+                        }
+                      ],
+                      "engine_version": null,
+                      "snapshot_id": null
+                    }
+                  },
+                  "source_unavailable": {
+                    "summary": "Resolver failed; choose the council manually",
+                    "value": {
+                      "data": {
+                        "council": "UNKNOWN",
+                        "supported": false,
+                        "manual_selection_required": true
+                      },
+                      "errors": [
+                        {
+                          "code": "SOURCE_UNAVAILABLE",
+                          "message": "Request could not be completed.",
+                          "details": []
+                        }
+                      ],
+                      "degraded": true,
+                      "provenance": [],
+                      "engine_version": null,
+                      "snapshot_id": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "errors": [
+                    {
+                      "code": "INVALID_REQUEST",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "errors": [
+                    {
+                      "code": "PAYLOAD_TOO_LARGE",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "errors": [
+                    {
+                      "code": "UNSUPPORTED_MEDIA_TYPE",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "errors": [
+                    {
+                      "code": "INVALID_REQUEST",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until retry."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "errors": [
+                    {
+                      "code": "RATE_LIMITED",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "errors": [
+                    {
+                      "code": "INTERNAL_ERROR",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": false,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Failure; no usable data. See errors[].code and redacted field details.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "data": null,
+                  "errors": [
+                    {
+                      "code": "UNAVAILABLE",
+                      "message": "Request could not be completed.",
+                      "details": []
+                    }
+                  ],
+                  "degraded": true,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1486,6 +1805,26 @@
               "$ref": "#/components/schemas/Answer"
             },
             "maxItems": 100
+          },
+          "benefit_awards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BenefitAward"
+            },
+            "maxItems": 50
+          },
+          "council_tax": {
+            "$ref": "#/components/schemas/CouncilTaxFacts"
+          },
+          "broadband": {
+            "$ref": "#/components/schemas/BroadbandFacts"
+          },
+          "bus_travel": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusTravel"
+            },
+            "maxItems": 10
           }
         },
         "required": [
@@ -2130,8 +2469,12 @@
             "enum": [
               "boolean",
               "number",
-              "choice"
-            ]
+              "integer",
+              "choice",
+              "date",
+              "id"
+            ],
+            "description": "integer answers are whole numbers in `unit`; date answers are ISO calendar dates; id answers are one of `choices` (reviewed catalogue IDs)."
           },
           "choices": {
             "type": "array",
@@ -2141,6 +2484,31 @@
           },
           "can_skip": {
             "type": "boolean"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pence",
+              "count",
+              "hours",
+              null
+            ],
+            "description": "Unit of an integer answer; null otherwise. Money is integer GBP pence."
+          },
+          "minimum": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "maximum": {
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
@@ -2817,6 +3185,317 @@
           "provenance",
           "engine_version",
           "snapshot_id"
+        ]
+      },
+      "BenefitAward": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "An existing award or claim (Q5). Applying is pending and never satisfies an awarded prerequisite. Unique by (entitlement_id, person_id or household). Positive current amounts require status=awarded.",
+        "properties": {
+          "entitlement_id": {
+            "type": "string",
+            "enum": [
+              "universal-credit",
+              "scottish-child-payment",
+              "council-tax-reduction",
+              "child-benefit"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "awarded",
+              "pending",
+              "not_awarded",
+              "unknown"
+            ]
+          },
+          "person_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "description": "Required for scottish-child-payment (the child); omitted for benefit-unit or household awards."
+          },
+          "current_annual_pence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "Annualised amount already awarded at the assessment date; null or omitted is unknown."
+          },
+          "effective_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "effective_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        },
+        "required": [
+          "entitlement_id",
+          "status"
+        ]
+      },
+      "CouncilTaxFacts": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Council-tax liability and relief already applied (Q5). Council-tax component only, excluding water/sewerage. Null or omitted is unknown.",
+        "properties": {
+          "liable": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "liability_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "liability_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "existing_route": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "none",
+              "single_person_discount",
+              "exempt",
+              "unknown",
+              null
+            ]
+          },
+          "current_ctr_annual_pence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "Council tax reduction already applied to the bill; not a second cash benefit."
+          },
+          "current_bill_annual_pence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "Amount currently payable after existing relief."
+          }
+        }
+      },
+      "BroadbandFacts": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Current broadband and selected reviewed offer (Q5). Offer prices come from reviewed source data, never from the client.",
+        "properties": {
+          "provider_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z0-9-]{1,80}$"
+          },
+          "offer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z0-9-]{1,80}$"
+          },
+          "current_monthly_pence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "Current displaced monthly spend."
+          },
+          "exit_cost_pence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "Known one-off cost of leaving the current contract."
+          },
+          "service_available": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "offer_available": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      },
+      "BusTravel": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Per-person free bus travel facts (Q5). An active card creates no new action; pending is not active.",
+        "properties": {
+          "person_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "card_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "active",
+              "pending",
+              "expired",
+              "none",
+              "unknown",
+              null
+            ]
+          },
+          "eligible_spend_annual_pence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "Self-reported eligible bus spend; null or omitted allows only an unquantified action."
+          }
+        },
+        "required": [
+          "person_id"
+        ]
+      },
+      "CouncilResolveRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A UK postcode to resolve to a council. Sent in the body so it never appears in URLs or logs; discarded after resolution and never combined with household facts.",
+        "properties": {
+          "postcode": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 8,
+            "pattern": "^[A-Za-z]{1,2}[0-9][A-Za-z0-9]? ?[0-9][A-Za-z]{2}$"
+          }
+        },
+        "required": [
+          "postcode"
+        ]
+      },
+      "CouncilResolution": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Council for facts.council. Never echoes the postcode. manual_selection_required is true when the postcode did not match, the source failed or the council is outside supported coverage.",
+        "properties": {
+          "council": {
+            "type": "string",
+            "enum": [
+              "GLASGOW_CITY",
+              "OTHER",
+              "UNKNOWN"
+            ]
+          },
+          "supported": {
+            "type": "boolean",
+            "description": "True only for councils with reviewed rules (Glasgow City)."
+          },
+          "manual_selection_required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "council",
+          "supported",
+          "manual_selection_required"
+        ]
+      },
+      "CouncilResolutionEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CouncilResolution"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Error"
+            }
+          },
+          "degraded": {
+            "type": "boolean",
+            "description": "True for omitted/uncertain required evidence, synthetic design examples, or provider failure; not an eligibility state."
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "engine_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Decision-engine build version, null when unavailable. PE model version is in assessment data."
+          },
+          "snapshot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Immutable combined rules/data/PE-metadata manifest ID; null if no snapshot exists."
+          }
+        },
+        "required": [
+          "data",
+          "errors",
+          "degraded",
+          "provenance",
+          "engine_version",
+          "snapshot_id"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "degraded": {
+                  "const": false
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "errors": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
         ]
       }
     }

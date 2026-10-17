@@ -22,7 +22,7 @@ Non-goals: claim submission, legal award determinations, all councils, broad imm
 | GOV.UK freshness; postcodes.io; Scottish band bills; Ofcom offers | Kay | Marcus reviews adapter boundary and failure integration |
 | Curated rules, Glasgow routes, rule-pack loading and snapshot/provenance manifest format | Kay | Marcus is second policy/contract reviewer; effective-date verification remains required |
 | `/v1/sources/health` aggregation, statuses and fixtures | Kay | Marcus supplies route/envelope and PE health contribution |
-| Shared decision engine | Marcus + Kay | Suggested default: Marcus owns evaluation/ranking/interactions; Kay owns rule loading/entries and data validation. Confirm at kickoff |
+| Shared decision engine | Marcus + Kay | Agreed ([ADR 0010](../adr/0010-shared-engine-split.md)): Marcus owns orchestration, evaluation, ranking and interactions; Kay owns the hybrid rule pack (JSON data plus reviewed Python predicates), its loading and data validation; two-person review for PE-input predicates and numeric rules |
 | End-to-end API/UI contract and offline demo | Marcus + Kay with Abdu + Sophina | Named evidence owner per milestone below; no assumed frontend role titles |
 
 Kay starts with GOV.UK freshness because it is bounded and useful for learning the adapter, fixture and test pattern. It only adds an optional badge and must never block assessment, so it is too small to be Kay's whole engineering scope. Kay then takes the decision-changing non-PE sources and rules data. Marcus retains the calculation/API layer and the gates that change PE inputs/results. This divides substantial work while keeping policy interpretation under two-person review.

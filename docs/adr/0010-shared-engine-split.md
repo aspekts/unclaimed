@@ -1,0 +1,83 @@
+# 0010: Shared decision engine split and hybrid rule pack
+
+Status: accepted. Marcus and Kay agreed the split verbally; Marcus chose the hybrid rule pack, 17 October 2026. Resolves the shared-engine question left open in ADRs 0007 and 0009 (decision 11). The frontend workstream split is unaffected and still open.
+
+## Ownership
+
+The boundary is the code interface, not a module list: `decision/rules/types.py` (`RulePack`) and `integration/sources/types.py` (source ports).
+
+| Area | Owner | Code |
+| --- | --- | --- |
+| Orchestration: student-gate → PE input plan, liability sequencing, scenario batching, first-year valuation | Marcus | `decision/assessment.py`, `integration/policyengine/household.py` |
+| Portfolio enumeration, ranking and interactions | Marcus | `decision/portfolio.py` |
+| Question selection | Marcus | `decision/questions.py` |
+| Reconciliation behaviour, headline and degraded/error mapping | Marcus | `decision/assessment.py` |
+| Validation, OpenAPI and the typed answer registry (Q4) | Marcus | `api/openapi.yaml`, `decision/validation.py`, `decision/answers.py` |
+| PE adapter, metadata, parity and recordings | Marcus | `integration/policyengine/` |
+| Reviewed rule pack: entitlement metadata, predicates, question wording and priority, public rule definitions | Kay | `data/rules/`, `decision/rules/` (excluding `types.py`) |
+| Rule-pack loading and data validation | Kay | `decision/rules/loader.py` (first version written by Marcus as a working example) |
+| Geography, band-bill and offer adapters | Kay | `integration/sources/` (excluding `types.py`) |
+| Source-health aggregation, catalogue and rule-route content | Kay | Route content comes from the pack (`decision/public_rules.py`); health aggregation still to do |
+
+Changes to `decision/rules/types.py` or `integration/sources/types.py` need both owners' approval, because they change the contract on both sides.
+
+**Two-person review** is mandatory for:
+- any predicate whose result changes a PE input: student UC/CTR gates, exceptions, the council-tax route and its discount fractions;
+- any numeric rule value: waits, discounts, age bounds, offer prices;
+- prerequisite semantics. The engine treats `prerequisite_ids` as "any one of these, actually awarded or earlier in the plan". Kay confirms this per rule; for example, SCP's qualifying benefits go beyond UC.
+
+**New registry question IDs:** Kay proposes them in a PR to `decision/answers.py`, and Marcus reviews the type, units and bounds as part of Q4. Predicates may name only registry IDs in `Evaluation.missing`.
+
+## Hybrid rule pack
+
+**Data (JSON, hashed):** `data/rules/<pack-version>/` holds everything that is reviewable as data. Each file's hash goes in a rule-pack manifest, which `snapshot_id` combines with the PE manifest:
+- entitlement metadata: the `EntitlementRule` fields;
+- question specs, in priority order;
+- the decision-data `Source` entries, with their internal manifest fields;
+- public rule definitions in the OpenAPI `Rule` shape: version, jurisdiction, effective dates, predicate descriptions, explanation template, verification, affected amounts and value base.
+
+The JSON also feeds `GET /v1/entitlements` and `GET /v1/rules/{id}`, so action `rule_ids` resolve.
+
+**Logic (Python, reviewed):** predicates are plain functions, keyed by rule ID and registered in Kay's `decision/rules/` modules. They take a `Household` and return an `Evaluation`. They hold no numbers that belong in the JSON: thresholds, ages and fractions are read from the rule's data.
+
+**Loader (Kay):** the loader binds JSON rules to predicate functions and returns an object implementing `RulePack`, so the orchestration is unchanged. Loading fails, and the pack is not served, on any of these:
+- a schema error;
+- a rule with no predicate, or a predicate with no rule;
+- a prerequisite cycle or an unresolved reference (`prerequisite_ids`, `source_ids`, question IDs);
+- a hash mismatch.
+
+An expired or undated rule is loaded but disabled for numbers: it yields `unknown` rather than an amount. Legal expiry wins over cache freshness.
+
+**Acceptance:** Kay's pack is added to `PACKS` in `services/tests/test_rule_pack_contract.py` and must pass unchanged. It must also keep the golden cases in `tests/test_golden_cases.py` passing; where a reviewed rule legitimately changes an outcome, that changes the expected values only after two-person review. It then replaces `SyntheticRulePack` in `decision/app.py`, and the consumer fixtures are regenerated.
+
+## Implementation (B2)
+
+The synthetic stand-in already uses this layout, so the loader is exercised before Kay's pack lands:
+- **Data:** `data/rules/synthetic-b2-standin/pack.json`, hashed in `data/rules/manifest.json`.
+- **Predicates:** `decision/rules/standin.py`, registered by rule ID.
+- **Loader:** `decision/rules/loader.py`.
+
+Each rule declares a `role`, the `RulePack` slot it fills. Each role needs exactly one rule: `uc_student_gate`, `ctr_student_gate`, `student_income`, `council_tax_route`, `scp_child`, `bus_travel` and `broadband_offer`.
+
+**Contract additions** in `decision/rules/types.py`, which need both owners' approval:
+- `on(day)` gives a dated view; undated predicate calls raise.
+- `catalogue()` and `public_rule(id)` serve the public routes.
+- `LiabilityRoute.discounts` carries the route fractions from the pack's data instead of code.
+
+**Tests:**
+- `tests/test_rule_loader.py` covers every refusal case and date disabling.
+- `tests/test_rule_pack_contract.py` is the conformance suite.
+
+The migration left every PE request and every consumer fixture unchanged.
+
+## Rationale and alternatives
+
+The hybrid keeps reviewable, dated, hashable facts in data, where the provenance manifest and public rule routes need them. Logic stays in Python, where the student and liability predicates are clearest and directly unit-tested. Alternatives rejected:
+- **Predicates as ad hoc Python, like the B2 stand-in:** no hashable data, no source for `/v1/rules`, and numbers hidden in code.
+- **A fully declarative JSON predicate language:** needs an interpreter we would have to build and review, and is harder to read than the code it replaces for the six-group slice.
+
+## Consequences
+
+- The synthetic stand-in (`decision/rules/standin.py`) stays until the reviewed pack passes acceptance. It can be migrated to the hybrid layout first, so the loader is exercised early.
+- Assessments stay `degraded=true` while any synthetic rule or source is in use.
+- Rule-pack changes alter the pack hash. That hash will feed `snapshot_id` once the combined manifest is frozen in B3; until then `snapshot_id` stays null, because the stand-ins are not an immutable reviewed snapshot. If a change alters a PE input plan, it also alters the batched request keys, so the PE fixtures must be re-recorded.

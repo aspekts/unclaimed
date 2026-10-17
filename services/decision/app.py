@@ -12,16 +12,33 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI, Request
 from starlette.exceptions import HTTPException
 
-from decision import mocks
-from decision.envelope import ApiError, Code, envelope, error_response, respond
+from decision import assessment, profiles, public_rules, questions
+from decision.contract import Detail
+from decision.envelope import ApiError, Code, envelope, error, error_response, respond
+from decision.rules import standin
 from decision.validation import read_json, reject_query, validate_body
 from integration.policyengine import AdapterError, CalculationProvider, make_provider
+from integration.sources.standins import (
+    SyntheticBandBills,
+    SyntheticCouncilResolver,
+    SyntheticOffers,
+)
+from integration.sources.types import CouncilResolver, SourceError
 
 RULE_ID = re.compile(r"[a-z0-9-]{1,80}")
 
 
-def create_app(provider: CalculationProvider | None = None) -> FastAPI:
+def create_app(
+    provider: CalculationProvider | None = None,
+    deps: assessment.Dependencies | None = None,
+    resolver: CouncilResolver | None = None,
+) -> FastAPI:
+    # Kay's reviewed rules and adapters replace the labelled synthetic stand-ins here.
     provider = provider or make_provider()
+    deps = deps or assessment.Dependencies(
+        provider, standin.load(), SyntheticBandBills(), SyntheticOffers()
+    )
+    resolver = resolver or SyntheticCouncilResolver()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -36,6 +53,7 @@ def create_app(provider: CalculationProvider | None = None) -> FastAPI:
         title="Unclaimed API", openapi_url=None, docs_url=None, redoc_url=None, lifespan=lifespan
     )
     app.state.provider = provider
+    app.state.deps = deps
 
     @app.exception_handler(ApiError)
     async def api_error(_request: Request, exc: ApiError):
@@ -56,34 +74,65 @@ def create_app(provider: CalculationProvider | None = None) -> FastAPI:
     @app.post("/v1/assessments")
     async def assess(request: Request):
         body = validate_body("AssessmentRequest", await read_json(request))
-        return respond(mocks.assess(body))
+        _offline_profile(body)
+        return respond(assessment.assess(body, deps))
 
     @app.post("/v1/questions/next")
     async def next_question(request: Request):
         body = validate_body("QuestionRequest", await read_json(request))
-        return respond(mocks.next_question(body))
+        _offline_profile(body)
+        return respond(questions.next_question(body, deps))
+
+    @app.post("/v1/councils/resolve")
+    async def resolve_council(request: Request):
+        # The postcode is used once and dropped: never logged, stored or echoed.
+        body = validate_body("CouncilResolveRequest", await read_json(request), cross_field=False)
+        try:
+            resolution = resolver.resolve(body["postcode"])
+        except SourceError:
+            data = {"council": "UNKNOWN", "supported": False, "manual_selection_required": True}
+            return respond(envelope(data, errors=[error(Code.SOURCE_UNAVAILABLE)], degraded=True))
+        supported = resolution.council == "GLASGOW_CITY"
+        data = {
+            "council": resolution.council,
+            "supported": supported,
+            "manual_selection_required": not supported,
+        }
+        degraded = resolution.source["badge"] != "model_estimate" and (
+            resolution.source["verification"] != "verified"
+            or resolution.source["badge"] in {"synthetic", "stale", "conflict"}
+        )
+        return respond(envelope(data, degraded=degraded, provenance=[resolution.source]))
 
     @app.get("/v1/entitlements")
     async def list_entitlements(request: Request):
         reject_query(request)
-        return respond(mocks.entitlements())
+        return respond(public_rules.entitlements(deps.rules))
 
     @app.get("/v1/rules/{rule_id}")
     async def get_rule(request: Request, rule_id: str):
         reject_query(request)
         if not RULE_ID.fullmatch(rule_id):
             raise ApiError(400, Code.INVALID_REQUEST)
-        return respond(mocks.rule(rule_id))
+        return respond(public_rules.rule(deps.rules, rule_id))
 
     @app.get("/v1/sources/health")
     async def source_health(request: Request):
         reject_query(request)
         sources = [app.state.provider.health().as_source()]
+        sources += [deps.band_bills.health(), deps.offers.health(), resolver.health()]
         # Evidence-based (ADR 0007 Q7): no available, verified calculation source yet.
         degraded = any(s["status"] != "available" for s in sources)
         return respond(envelope({"sources": sources}, degraded=degraded))
 
     return app
+
+
+def _offline_profile(body: dict) -> None:
+    if body["mode"] == "offline_demo" and body["facts"] not in profiles.bundled_facts():
+        raise ApiError(
+            422, Code.INVALID_REQUEST, [Detail("/facts", "is not a bundled offline profile")]
+        )
 
 
 app = create_app()

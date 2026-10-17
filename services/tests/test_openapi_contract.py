@@ -39,8 +39,8 @@ def test_every_embedded_example_validates(schema, example):
 
 
 def test_example_count_is_stable():
-    # 35 at contract 0.2.0; update deliberately when examples are added.
-    assert len(list(_examples())) == 35
+    # 45 at contract 0.3.0 (Q1 resolveCouncil added 10); update deliberately.
+    assert len(list(_examples())) == 45
 
 
 def test_every_response_uses_the_six_field_envelope():

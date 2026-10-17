@@ -52,7 +52,7 @@ The B/F pairs below coordinate PM work; each retains its own engineering exit ga
 
 ## Kickoff and change rules
 
-- [ ] Marcus, Kay, Abdu and Sophina confirm the suggested shared-engine and frontend workstream splits; Pedro records the decisions and owns scope/persona escalations.
+- [ ] Marcus, Kay, Abdu and Sophina confirm the suggested shared-engine and frontend workstream splits; Pedro records the decisions and owns scope/persona escalations. Shared-engine split agreed by Marcus and Kay ([ADR 0010](../adr/0010-shared-engine-split.md)); frontend split pending.
 - [ ] Review [interface gaps](interfaces.md#open-contract-questions) before wiring affected controls. Marcus changes OpenAPI first if the team approves a contract extension; Kay reviews evidence semantics; Abdu and Sophina review consumer impact.
 - [ ] Keep Jamie primary, Alex a labelled second run, six core groups and up to three feasible actions. No £/minute ranking, invented probabilities or financial products in the headline.
 - [ ] Build manual intake, accessible dependency lists and templates first. Graph, elaborate effort map, earnings chart, uploads, change detection and request coalescing remain optional/stretch as the technical PRD specifies.
