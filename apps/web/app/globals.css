@@ -1,0 +1,273 @@
+/* Tokens from DESIGN.md (normative). */
+:root {
+  --blue: #1f5fbf;
+  --blue-hover: #184c99;
+  --blue-deep: #133c7a;
+  --blue-tint: #eaf1fb;
+  --blue-tint-border: #afc6ec;
+  --blue-line: #c7d7f0;
+  --blue-soft: #6f95d6;
+  --info-bg: #eef3fb;
+  --info-border: #c3d3ee;
+  --ink: #111318;
+  --ink-soft: #1f2329;
+  --text-strong: #3d434d;
+  --text-muted: #555c67;
+  --text-subtle: #6b727d;
+  --border-control: #8a919b;
+  --border-mid: #b4b9c1;
+  --border: #d6d9de;
+  --divider: #e4e6ea;
+  --tint: #eef0f3;
+  --ground: #f6f7f9;
+  --surface-alt: #fafafb;
+  --surface: #ffffff;
+  --caution-bg: #fff6e8;
+  --caution-border: #f0cf94;
+  --caution-ink: #5c3b00;
+  --caution-icon: #8f5a00;
+  --error: #b42318;
+  --error-ink: #912018;
+  --error-deep: #6a150f;
+  --error-bg: #fef0ee;
+  --error-border: #f2b8b0;
+
+  --shadow-card: 0 1px 2px rgba(17, 19, 24, 0.04);
+  --gutter: clamp(16px, 4vw, 40px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  accent-color: var(--blue);
+  caret-color: var(--blue);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-inter), -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+h1, h2, h3, p, dl, dd, ul, ol {
+  margin: 0;
+}
+
+::selection {
+  background: var(--blue-tint);
+  color: var(--ink);
+}
+
+a {
+  color: var(--blue);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  color: var(--blue-hover);
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+}
+
+/* Buttons (DESIGN.md: 6px corners, 600 weight, trailing icon 8–12px after label). */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 6px;
+  border: 0;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  background: transparent;
+}
+.btn:focus-visible {
+  outline-offset: 3px;
+}
+.btn-lg {
+  min-height: 52px;
+  padding: 0 28px;
+  font-size: 18px;
+}
+.btn-xl {
+  min-height: 56px;
+  padding: 0 32px;
+  font-size: 19px;
+}
+.btn-primary {
+  background: var(--blue);
+  color: var(--surface);
+}
+.btn-primary:hover {
+  background: var(--blue-hover);
+  color: var(--surface);
+}
+.btn-secondary {
+  border: 2px solid var(--blue);
+  background: var(--surface);
+  color: var(--blue);
+}
+.btn-secondary:hover {
+  background: var(--blue-tint);
+  color: var(--blue-hover);
+}
+.btn-utility {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--border-control);
+  background: var(--surface);
+  color: var(--ink);
+}
+.btn-utility:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.btn-danger {
+  background: var(--error);
+  color: var(--surface);
+}
+.btn-danger:hover {
+  background: var(--error-ink);
+  color: var(--surface);
+}
+.btn-caution {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--caution-icon);
+  background: var(--surface);
+  color: var(--caution-ink);
+}
+.btn-caution:hover {
+  background: var(--caution-bg);
+  color: var(--caution-ink);
+}
+.btn-link {
+  min-height: 44px;
+  padding: 0;
+  gap: 8px;
+  color: var(--blue);
+}
+.btn-link:hover {
+  text-decoration: underline;
+  color: var(--blue-hover);
+}
+
+/* Chips and tags */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 8px;
+  border-radius: 4px;
+  border: 1px solid;
+  font-weight: 600;
+  font-size: 15px;
+}
+.chip-blue {
+  background: var(--blue-tint);
+  border-color: var(--blue-tint-border);
+  color: var(--blue-deep);
+}
+.chip-caution {
+  background: var(--caution-bg);
+  border-color: var(--caution-border);
+  color: var(--caution-ink);
+}
+.chip-neutral {
+  background: var(--tint);
+  border-color: var(--border-mid);
+  color: var(--text-strong);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  border: 1px solid;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Notices: leading icon, bold lead-in, 10px corners. */
+.notice {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px 18px;
+  border-radius: 10px;
+  border: 1px solid;
+  font-size: 16px;
+}
+.notice > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.notice-info {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--blue-deep);
+}
+.notice-caution {
+  background: var(--caution-bg);
+  border-color: var(--caution-border);
+  color: var(--caution-ink);
+}
+.notice-caution > svg {
+  color: var(--caution-icon);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+}
+
+/* Native <dialog> overlays (Reset, Why drawer, Source status). */
+dialog {
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: var(--surface);
+}
+dialog::backdrop {
+  background: rgba(17, 19, 24, 0.48);
+}

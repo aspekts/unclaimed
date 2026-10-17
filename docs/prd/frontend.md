@@ -71,7 +71,7 @@ The API client translates presentation units only: GBP pence ↔ user-visible po
 
 ## Brand, visual and content deliverables
 
-- [ ] A one-page Unclaimed visual specification: wordmark usage, six-group icon vocabulary, colour/semantic status tokens, typography scale, spacing, borders, focus and interaction states. Do not imply Glasgow/BlackRock/awarding-body endorsement or copy their brand assets without permission.
+- [ ] A one-page Unclaimed visual specification ([DESIGN.md](../../DESIGN.md)): wordmark usage, six-group icon vocabulary, colour/semantic status tokens, typography scale, spacing, borders, focus and interaction states. Do not imply Glasgow/BlackRock/awarding-body endorsement or copy their brand assets without permission.
 - [ ] Low-fidelity flow and responsive high-fidelity states for intake, plan, evidence, reconciliation, empty/error/degraded and synthetic demo, plus an annotated component state matrix. Include narrow 320 CSS px and small-laptop/wide layouts; no fixed desktop-only chart or drawer assumptions.
 - [ ] A concise content sheet: privacy/coverage intro, units, unknown/skip, question “why”, action conditions, pending awards, provenance labels, conflicts, reset and errors. Backend rule facts remain owned/reviewed by Kay and Marcus; frontend owns understandable wording.
 - [ ] Use calm, direct British English. “You may be eligible”/“Check the conditions” fits conditional results; do not say “You've been awarded” or guarantee savings. Avoid shame about unclaimed support, alarmist red debt messaging or “free money” framing.

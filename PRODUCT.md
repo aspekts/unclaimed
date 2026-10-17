@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Undecided. Frontend framework, mock tooling and generated client are **Unverified — check before build** ([frontend PRD](docs/prd/frontend.md)). The backend is Python ([ADR 0008](docs/adr/0008-python-backend.md)); the only integration surface is the OpenAPI contract in `api/openapi.yaml`.
+Frontend: Next.js (App Router) with CSS Modules in `apps/web`, a hand-written typed client and no UI or form libraries. The backend is Python ([ADR 0008](docs/adr/0008-python-backend.md)); the only integration surface is the OpenAPI contract in `api/openapi.yaml`.
 
 ## Users
 

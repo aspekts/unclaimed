@@ -1,0 +1,87 @@
+"use client";
+
+// Transient household state. In memory only: no localStorage, URL, logs or analytics.
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { entitlements } from "./api";
+import { emptyDraft, toFacts, type Draft } from "./facts";
+import { SAMPLES, type Sample } from "./samples";
+import type { Answer, Assessment, Envelope, Facts, Mode } from "./types";
+
+/** One follow-up question, answered or skipped, in the order it was asked. */
+export interface AnswerRecord extends Answer {
+  prompt: string;
+  display: string;
+  skipped: boolean;
+}
+
+interface State {
+  draft: Draft;
+  answers: AnswerRecord[];
+  sample: Sample | null;
+  result: Envelope<Assessment> | null;
+}
+
+const initial = (): State => ({ draft: emptyDraft(), answers: [], sample: null, result: null });
+
+interface Store extends State {
+  catalogue: Record<string, string>;
+  facts: Facts;
+  skipped: string[];
+  mode: Mode;
+  /** Any fact edit invalidates follow-up answers and the displayed plan. */
+  updateDraft: (fn: (d: Draft) => Draft) => void;
+  setAnswers: (answers: AnswerRecord[]) => void;
+  setResult: (result: Envelope<Assessment> | null) => void;
+  startSample: (sample: Sample) => void;
+  reset: () => void;
+}
+
+const Ctx = createContext<Store | null>(null);
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState(initial);
+  const [catalogue, setCatalogue] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    // Public catalogue only; names fall back to lib/copy.ts if this fails.
+    entitlements().then((r) => {
+      if (!r.network && r.envelope.data) {
+        setCatalogue(Object.fromEntries(r.envelope.data.entitlements.map((e) => [e.id, e.name])));
+      }
+    });
+  }, []);
+
+  const updateDraft = useCallback(
+    (fn: (d: Draft) => Draft) =>
+      setState((s) => ({ ...s, draft: fn(s.draft), answers: [], sample: null, result: null })),
+    [],
+  );
+  const setAnswers = useCallback((answers: AnswerRecord[]) => setState((s) => ({ ...s, answers, result: null })), []);
+  const setResult = useCallback((result: Envelope<Assessment> | null) => setState((s) => ({ ...s, result })), []);
+  const startSample = useCallback((sample: Sample) => setState({ ...initial(), sample }), []);
+  const reset = useCallback(() => setState(initial()), []);
+
+  const value = useMemo<Store>(() => {
+    const answers = state.answers.filter((a) => !a.skipped).map(({ question_id, value }) => ({ question_id, value }));
+    return {
+      ...state,
+      catalogue,
+      facts: state.sample ? SAMPLES[state.sample] : toFacts(state.draft, answers),
+      skipped: state.answers.filter((a) => a.skipped).map((a) => a.question_id),
+      mode: state.sample ? "offline_demo" : "live",
+      updateDraft,
+      setAnswers,
+      setResult,
+      startSample,
+      reset,
+    };
+  }, [state, catalogue, updateDraft, setAnswers, setResult, startSample, reset]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useStore(): Store {
+  const store = useContext(Ctx);
+  if (!store) throw new Error("useStore outside StoreProvider");
+  return store;
+}
