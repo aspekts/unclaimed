@@ -12,13 +12,12 @@ import httpx
 import pytest
 
 from integration.adapters.postcodes_io import (
-    PostcodesIoResolver,
     SOURCE_ID,
+    PostcodesIoResolver,
     coverage_warning,
     manual_council_resolution,
 )
 from integration.sources.types import CouncilResolution, SourceError, SourceFailure
-
 
 # ---------------------------------------------------------------------------
 # Helpers
