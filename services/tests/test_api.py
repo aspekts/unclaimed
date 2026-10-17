@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 
 import pytest
@@ -331,6 +332,119 @@ def test_unsupported_earnings_scenarios_are_rejected_not_ignored(client, jamie_r
     assert_422(
         client, jamie_request, {("/earnings_scenarios_annual_pence", "is not supported yet")}
     )
+
+
+# Request bounds, read from api/openapi.yaml
+
+
+def schema_property(schema, name):
+    return contract.spec()["components"]["schemas"][schema]["properties"][name]
+
+
+MAX_PEOPLE = schema_property("Facts", "people")["maxItems"]
+
+
+@pytest.mark.parametrize("size", [MAX_PEOPLE, MAX_PEOPLE + 1], ids=["at-limit", "over-limit"])
+def test_household_size_limit(client, jamie_request, size):
+    jamie_request["mode"] = "live"
+    people = jamie_request["facts"]["people"]
+    people += [
+        {"id": f"adult_{i}", "age": 30, "relationship_to_applicant": "other"}
+        for i in range(size - len(people))
+    ]
+    response = post(client, ASSESS, jamie_request)
+    assert_contract(response, ASSESS)
+    if size > MAX_PEOPLE:
+        assert response.status_code == 422
+        assert details(response) == {("/facts/people", "has too many items")}
+    else:
+        assert response.status_code == 200
+
+
+def set_pointer(document, pointer, value):
+    """Set a JSON-pointer location, creating missing objects on the way."""
+    *parents, leaf = pointer.removeprefix("/").split("/")
+    for part in parents:
+        if isinstance(document, list):
+            document = document[int(part)]
+        else:
+            document = document.setdefault(part, {})
+    document[leaf] = value
+
+
+# (schema, property, JSON pointer of the value, facts it needs to be otherwise valid)
+MONEY = [
+    ("Person", "employment_income_annual_pence", "/facts/people/0/", {}),
+    ("Facts", "rent_annual_pence", "/facts/", {}),
+    ("Facts", "council_tax_annual_pence", "/facts/", {}),
+    ("Facts", "capital_pence", "/facts/", {}),
+    (
+        "BenefitAward",
+        "current_annual_pence",
+        "/facts/benefit_awards/0/",
+        {"benefit_awards": [{"entitlement_id": "child-benefit", "status": "awarded"}]},
+    ),
+    # The gross bill is at its maximum too, so only the schema bound is under test.
+    (
+        "CouncilTaxFacts",
+        "current_bill_annual_pence",
+        "/facts/council_tax/",
+        {"council_tax_annual_pence": 100_000_000},
+    ),
+    (
+        "CouncilTaxFacts",
+        "current_ctr_annual_pence",
+        "/facts/council_tax/",
+        {"council_tax_annual_pence": 100_000_000},
+    ),
+    ("BroadbandFacts", "current_monthly_pence", "/facts/broadband/", {}),
+    ("BroadbandFacts", "exit_cost_pence", "/facts/broadband/", {}),
+    (
+        "BusTravel",
+        "eligible_spend_annual_pence",
+        "/facts/bus_travel/0/",
+        {"bus_travel": [{"person_id": "child"}]},
+    ),
+]
+
+
+@pytest.fixture(params=MONEY, ids=[m[1] for m in MONEY])
+def money(request, jamie_request):
+    """A request whose monetary fact sits `offset` pence above its schema maximum."""
+    schema, name, parent, setup = request.param
+
+    def build(offset):
+        body = copy.deepcopy(jamie_request)
+        body["mode"] = "live"
+        body["facts"] |= copy.deepcopy(setup)
+        set_pointer(body, parent + name, schema_property(schema, name)["maximum"] + offset)
+        return body, parent + name
+
+    return build
+
+
+def test_monetary_amount_over_the_limit_is_422(client, money):
+    body, pointer = money(1)
+    assert_422(client, body, {(pointer, "is above the maximum")})
+
+
+def test_monetary_amount_at_the_limit_is_accepted(client, money):
+    body, _ = money(0)
+    response = post(client, ASSESS, body)
+    assert_contract(response, ASSESS)
+    assert response.status_code == 200, details(response)
+
+
+def test_pence_answer_over_the_registry_limit_is_422(client, jamie_request):
+    from decision.answers import REGISTRY
+
+    question = "broadband-current-monthly-pence"
+    limit = REGISTRY[question].maximum
+    jamie_request["mode"] = "live"
+    jamie_request["facts"]["answers"] = [{"question_id": question, "value": limit}]
+    assert post(client, ASSESS, jamie_request).status_code == 200
+    jamie_request["facts"]["answers"] = [{"question_id": question, "value": limit + 1}]
+    assert_422(client, jamie_request, {("/facts/answers/0/value", "has the wrong type or range")})
 
 
 # Q5 facts (docs/prd/facts-contract.md)
