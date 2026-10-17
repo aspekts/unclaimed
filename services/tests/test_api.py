@@ -333,6 +333,130 @@ def test_unsupported_earnings_scenarios_are_rejected_not_ignored(client, jamie_r
     )
 
 
+# Request bounds, read from api/openapi.yaml
+
+
+def schema_property(schema, name):
+    return contract.spec()["components"]["schemas"][schema]["properties"][name]
+
+
+MAX_PEOPLE = schema_property("Facts", "people")["maxItems"]
+
+
+@pytest.mark.parametrize("size", [MAX_PEOPLE, MAX_PEOPLE + 1], ids=["at-limit", "over-limit"])
+def test_household_size_limit(client, jamie_request, size):
+    jamie_request["mode"] = "live"
+    people = jamie_request["facts"]["people"]
+    people += [
+        {"id": f"adult_{i}", "age": 30, "relationship_to_applicant": "other"}
+        for i in range(size - len(people))
+    ]
+    response = post(client, ASSESS, jamie_request)
+    assert_contract(response, ASSESS)
+    if size > MAX_PEOPLE:
+        assert response.status_code == 422
+        assert details(response) == {("/facts/people", "has too many items")}
+    else:
+        assert response.status_code == 200
+
+
+def _set_person_income(facts, value):
+    facts["people"][0]["employment_income_annual_pence"] = value
+
+
+def _set_fact(name):
+    def set_(facts, value):
+        facts[name] = value
+
+    return set_
+
+
+def _set_council_tax(name):
+    def set_(facts, value):
+        # The gross bill is raised too, so only the schema bound is under test.
+        facts["council_tax_annual_pence"] = value
+        facts["council_tax"] = {name: value}
+
+    return set_
+
+
+def _set_award(facts, value):
+    facts["benefit_awards"] = [
+        {"entitlement_id": "child-benefit", "status": "awarded", "current_annual_pence": value}
+    ]
+
+
+def _set_broadband(name):
+    def set_(facts, value):
+        facts["broadband"] = {name: value}
+
+    return set_
+
+
+def _set_bus_spend(facts, value):
+    facts["bus_travel"] = [{"person_id": "child", "eligible_spend_annual_pence": value}]
+
+
+# (schema, property, where it is set, JSON pointer of the value)
+MONEY = [
+    ("Person", "employment_income_annual_pence", _set_person_income, "/facts/people/0/"),
+    ("Facts", "rent_annual_pence", _set_fact("rent_annual_pence"), "/facts/"),
+    ("Facts", "council_tax_annual_pence", _set_fact("council_tax_annual_pence"), "/facts/"),
+    ("Facts", "capital_pence", _set_fact("capital_pence"), "/facts/"),
+    ("BenefitAward", "current_annual_pence", _set_award, "/facts/benefit_awards/0/"),
+    (
+        "CouncilTaxFacts",
+        "current_bill_annual_pence",
+        _set_council_tax("current_bill_annual_pence"),
+        "/facts/council_tax/",
+    ),
+    (
+        "CouncilTaxFacts",
+        "current_ctr_annual_pence",
+        _set_council_tax("current_ctr_annual_pence"),
+        "/facts/council_tax/",
+    ),
+    (
+        "BroadbandFacts",
+        "current_monthly_pence",
+        _set_broadband("current_monthly_pence"),
+        "/facts/broadband/",
+    ),
+    ("BroadbandFacts", "exit_cost_pence", _set_broadband("exit_cost_pence"), "/facts/broadband/"),
+    ("BusTravel", "eligible_spend_annual_pence", _set_bus_spend, "/facts/bus_travel/0/"),
+]
+
+
+@pytest.mark.parametrize(("schema", "name", "set_", "pointer"), MONEY, ids=[m[1] for m in MONEY])
+def test_monetary_amount_over_the_limit_is_422(client, jamie_request, schema, name, set_, pointer):
+    jamie_request["mode"] = "live"
+    set_(jamie_request["facts"], schema_property(schema, name)["maximum"] + 1)
+    assert_422(client, jamie_request, {(pointer + name, "is above the maximum")})
+
+
+@pytest.mark.parametrize(("schema", "name", "set_", "pointer"), MONEY, ids=[m[1] for m in MONEY])
+def test_monetary_amount_at_the_limit_is_accepted(
+    client, jamie_request, schema, name, set_, pointer
+):
+    jamie_request["mode"] = "live"
+    set_(jamie_request["facts"], schema_property(schema, name)["maximum"])
+    response = post(client, ASSESS, jamie_request)
+    assert_contract(response, ASSESS)
+    assert response.status_code == 200, details(response)
+
+
+def test_pence_answer_over_the_registry_limit_is_422(client, jamie_request):
+    from decision.answers import REGISTRY
+
+    question = "broadband-current-monthly-pence"
+    limit = REGISTRY[question].maximum
+    jamie_request["mode"] = "live"
+    jamie_request["facts"]["answers"] = [{"question_id": question, "value": limit}]
+    assert post(client, ASSESS, jamie_request).status_code == 200
+    jamie_request["facts"]["answers"] = [{"question_id": question, "value": limit + 1}]
+    assert_422(client, jamie_request, {("/facts/answers/0/value", "has the wrong type or range")})
+
+
 # Q5 facts (docs/prd/facts-contract.md)
 
 
