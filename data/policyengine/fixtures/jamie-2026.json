@@ -1,0 +1,118 @@
+{
+  "schema": "unclaimed.pe-fixture/1",
+  "label": "synthetic",
+  "description": "Jamie supplied regression: age 24, \u00a314,000 earnings, child 3, Glasgow, rent \u00a37,200, illustrative \u00a31,400 band B, claim flags true. Supplied observations: UC ~\u00a310,241, Child Benefit ~\u00a31,407, SCP ~\u00a31,466, CTR \u00a30.",
+  "recorded_at": "2026-10-17T16:42:28+00:00",
+  "provider": "local",
+  "model_version": "2.135.3",
+  "metadata_sha256": "0438acc8a3ee3dcd48f4cf2f892bce69538a039b0867fe15b1bd8f605955b5b0",
+  "request": {
+    "situation": {
+      "people": {
+        "jamie": {
+          "age": {
+            "2026": 24
+          },
+          "employment_income": {
+            "2026": 14000
+          },
+          "would_claim_scp": {
+            "2026": true
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        },
+        "child": {
+          "age": {
+            "2026": 3
+          },
+          "would_claim_scp": {
+            "2026": true
+          },
+          "scottish_child_payment": {
+            "2026": null
+          }
+        }
+      },
+      "benunits": {
+        "family": {
+          "members": [
+            "jamie",
+            "child"
+          ],
+          "would_claim_uc": {
+            "2026": true
+          },
+          "would_claim_child_benefit": {
+            "2026": true
+          },
+          "would_claim_council_tax_reduction": {
+            "2026": true
+          },
+          "universal_credit": {
+            "2026": null
+          },
+          "child_benefit": {
+            "2026": null
+          },
+          "council_tax_reduction_scheme_supported": {
+            "2026": null
+          }
+        }
+      },
+      "households": {
+        "home": {
+          "members": [
+            "jamie",
+            "child"
+          ],
+          "region": {
+            "2026": "SCOTLAND"
+          },
+          "local_authority": {
+            "2026": "GLASGOW_CITY"
+          },
+          "rent": {
+            "2026": 7200
+          },
+          "council_tax": {
+            "2026": 1400
+          },
+          "council_tax_band": {
+            "2026": "B"
+          },
+          "council_tax_reduction": {
+            "2026": null
+          }
+        }
+      }
+    },
+    "period": "2026",
+    "outputs": [
+      "universal_credit",
+      "child_benefit",
+      "scottish_child_payment",
+      "council_tax_reduction",
+      "council_tax_reduction_scheme_supported"
+    ]
+  },
+  "outputs": {
+    "universal_credit": {
+      "family": 10240.796875
+    },
+    "child_benefit": {
+      "family": 1406.5999755859375
+    },
+    "scottish_child_payment": {
+      "jamie": 0.0,
+      "child": 1466.4000244140625
+    },
+    "council_tax_reduction": {
+      "home": 0.0
+    },
+    "council_tax_reduction_scheme_supported": {
+      "family": true
+    }
+  }
+}

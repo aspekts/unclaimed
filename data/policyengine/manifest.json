@@ -1,0 +1,48 @@
+{
+  "schema": "unclaimed.pe-manifest/1",
+  "label": "Public model metadata and synthetic fixtures only; no household data.",
+  "package": {
+    "policyengine-uk": "2.135.3",
+    "policyengine-core": "3.33.4",
+    "python": "3.13.13",
+    "lock": "services/uv.lock",
+    "licence": "AGPL-3.0"
+  },
+  "metadata": {
+    "path": "metadata-policyengine-uk-2.135.3.json",
+    "sha256": "0438acc8a3ee3dcd48f4cf2f892bce69538a039b0867fe15b1bd8f605955b5b0",
+    "captured_at": "2026-10-17T16:41:32+00:00",
+    "allowlisted_variables": 20,
+    "full_model_variables": 1181,
+    "full_model_fingerprint": "29d1fe79d68023719bfd467614f87eca416ffac4d1049feae080f0fac718fc37"
+  },
+  "hosted_calculation": "disabled (ADR 0007): hosted model differs from local pin",
+  "fixtures": [
+    {
+      "path": "fixtures/jamie-2026.json",
+      "sha256": "4fbedd8d20e8ebfcf94b056c99589a4543d6f992c5845387fbde4a1f5bf458dc",
+      "request_key": "b6c9c5c0772202bfa983015ea4275f890d69331627d23422dd58f668f700f0d9"
+    },
+    {
+      "path": "fixtures/alex-raw-2026.json",
+      "sha256": "e53e5856d630bddc34ee4e6ac299b697c010d2e2fc4c31fba4a9f44f37958886",
+      "request_key": "83bf1a886b7dfd9aeb8b43c8270fb958c553f056cb502f7c4be2ce28e3419588"
+    },
+    {
+      "path": "fixtures/alex-uc-gate-only-2026.json",
+      "sha256": "45ab1fdf270684db3807029988644403ecf1b04ae1fcb4cb50b5ec7911facdb7",
+      "request_key": "fd19c2f17428b43dfc128060b4ceaae4ec1a542356f9ab897e18e8b6909bf40b"
+    }
+  ],
+  "hosted_observation": {
+    "metadata_model_version": "2.130.1",
+    "metadata_sha256": "80ee60a9d879db5ec9ebe57afdf57bc65f1f5044a55fc91b556e147c29c3d859",
+    "allowlisted_fingerprint_equal": true,
+    "allowlisted_differences": {},
+    "full_model_variables": 1163,
+    "only_in_local": 24,
+    "only_in_hosted": 6,
+    "api_specification_version": "3.38.1",
+    "specification_sha256": "ceaa01a96831fecb2a43772ade01092edbc104a45864ce0965c8ba52d03d5ca5"
+  }
+}
