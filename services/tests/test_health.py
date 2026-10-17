@@ -31,6 +31,7 @@ RULES_AVAILABLE = _entry("curated-rules")
 # Shape: aggregate collects exactly the provided entries
 # ---------------------------------------------------------------------------
 
+
 def test_aggregate_collects_all_entries():
     payload = aggregate(PE_AVAILABLE, POSTCODES_AVAILABLE)
     assert len(payload["sources"]) == 2
@@ -54,6 +55,7 @@ def test_aggregate_five_entries():
 # Not degraded: all available
 # ---------------------------------------------------------------------------
 
+
 def test_all_available_not_degraded():
     payload = aggregate(
         PE_AVAILABLE, POSTCODES_AVAILABLE, BAND_BILLS_AVAILABLE, OFCOM_AVAILABLE, RULES_AVAILABLE
@@ -64,6 +66,7 @@ def test_all_available_not_degraded():
 # ---------------------------------------------------------------------------
 # Degraded: unavailable or stale source
 # ---------------------------------------------------------------------------
+
 
 def test_unavailable_source_sets_degraded():
     payload = aggregate(_entry("policyengine", "unavailable"), POSTCODES_AVAILABLE)
@@ -78,6 +81,7 @@ def test_stale_source_sets_degraded():
 # ---------------------------------------------------------------------------
 # Degraded: unknown counts as degraded (ADR 0010)
 # ---------------------------------------------------------------------------
+
 
 def test_unknown_status_sets_degraded():
     """unknown = source not yet wired; cannot confirm evidence — counts as degraded."""
@@ -97,6 +101,7 @@ def test_single_available_not_degraded():
 # enforcement boundary. This test documents the contract by showing that
 # govuk entries simply do not appear in assessment health checks.
 # ---------------------------------------------------------------------------
+
 
 def test_govuk_outage_not_passed_to_aggregate_so_not_degraded():
     """Callers must not pass display-only sources; here we pass only the five
