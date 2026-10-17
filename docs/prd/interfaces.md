@@ -74,7 +74,7 @@ The internal manifest additionally records publisher, retrieval time, hash, juri
 
 ## Open contract questions
 
-All unresolved capability/verification items below are **Unverified — check before build**. Owners must resolve the affected interface before implementation; these questions do not reopen the six-group scope or ranking objective.
+All unresolved capability/verification items below are **Unverified — check before build**. Pedro triages this list and assigns owners/next actions; technical owners must resolve the affected interface before implementation; these questions do not reopen the six-group scope or ranking objective.
 
 | ID | Existing-doc tension / missing field | Owner and decision needed | Safe current-contract baseline |
 | --- | --- | --- | --- |
@@ -86,7 +86,7 @@ All unresolved capability/verification items below are **Unverified — check be
 | Q6 | Response has `ranking.quick_wins_max_minutes`, but assessment request has no quick-wins input/filter flag | Marcus with Abdu/Sophina: defer control or add request contract before enabling | Display backend basis if supplied; no local rerank and no hidden query parameter |
 | Q7 | OpenAPI's Jamie success is `degraded=true`, unknown headline, empty actions and `errors=[]`; documentation also describes partial success as data plus errors | Marcus clarifies evidence-only degraded versus operational-error semantics and supplies complete action fixtures; Kay supplies matching evidence | Preserve existing synthetic example exactly; never invent an error solely to make it look like provider failure |
 
-Non-contract open questions: four assigned teammates confirm suggested shared-engine/frontend splits, choose tooling/demo hardware and screen-reader/browser, obtain organiser answers, and ask Pedro what role he wants. Source effective dates, Glasgow CTR comparison, provider terms and PE compatible pin/retention remain the backend release gates. See the team PRDs for owners.
+Non-contract open questions: Marcus/Kay and Abdu/Sophina confirm suggested shared-engine/frontend splits; Abdu/Sophina choose tooling and screen-reader/browser; Marcus records demo hardware. Pedro triages remaining questions, assigns owners, obtains and records organiser answers, and decides scope/persona escalations with owner input. Source effective dates, Glasgow CTR comparison, provider terms and PE compatible pin/retention remain the backend release gates. See the team PRDs for owners.
 
 ## Synthetic Jamie example payloads
 

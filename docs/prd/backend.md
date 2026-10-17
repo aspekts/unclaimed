@@ -25,6 +25,8 @@ Non-goals: claim submission, legal award determinations, all councils, broad imm
 
 Kay starts with GOV.UK freshness because it is bounded and useful for learning the adapter, fixture and test pattern. It only adds an optional badge and must never block assessment, so it is too small to be Kay's whole engineering scope. Kay then takes the decision-changing non-PE sources and rules data. Marcus retains the calculation/API layer and the gates that change PE inputs/results. This divides substantial work while keeping policy interpretation under two-person review.
 
+Pedro is PM across both teams and the escalation point for scope and persona questions. He owns persona sign-off, PRD/open-question upkeep, compliance, organiser answers, demo/pitch and user testing; see the [PM track](README.md#milestone-level-pm-track). Engineering ownership above is unchanged. Pedro makes final scope-cut decisions with owner input; technical verification gates still apply.
+
 ## Endpoint specification
 
 Exact schemas, bounds and examples live in [OpenAPI](../../api/openapi.yaml). Do not expose upstream PE paths as public Unclaimed endpoints. All routes return `application/json`, the common envelope and `Cache-Control: no-store`, including errors. GETs accept no household facts. No stored assessment ID or authentication is proposed for the private demo; public exposure needs separate review.
@@ -107,16 +109,18 @@ Mandatory PE/correctness cases:
 
 Sequence by exit gate rather than assumed hackathon hours. No milestone is already passed by this documentation PR.
 
-| Gate | Marcus tasks | Kay tasks | Exit criteria / frontend dependency |
-| --- | --- | --- | --- |
-| B0: kickoff/contract | Confirm engine split, HTTP ownership and API gaps with frontend; select compatible PE pin/capture plan | Confirm rule split, manifest design and second-review workflow; scope freshness fixture | Four assigned teammates agree field/state matrix and blocking gap decisions; Pedro role remains unassigned until answered |
-| B1: adapter pattern and parallel mocks | Envelope/validation skeleton and PE metadata/fixture capture; measure local packaging feasibility | First implement/test optional GOV.UK freshness adapter, then public snapshot interface | Freshness on/off leaves assessment unchanged; frontend can consume schema-valid deterministic mock responses; no live-provider dependency in CI |
-| B2: decision-changing data and Jamie slice | PE input gates, orchestration, reconciliation, ranking/interactions and API contracts | Geography/manual-council support, bill/offer adapters, reviewed six-group rule pack, source-health aggregation | Combined Jamie integration passes with dated evidence; unknowns and award prerequisites handled; frontend sees field-complete plan and trace fixtures |
-| B3: correctness and freeze | Golden PE cases, contract/failure tests, consent/no-store checks and startup/performance record | Source/terms/date review, expired/malformed fixtures, Glasgow CTR comparison and immutable manifest freeze | Two-person rule review, six-group checks, offline Jamie + PE-off path pass; unresolved affected claims remain disabled/referrals |
-| B4: release rehearsal | Clean-checkout command, demo laptop timings, API/UI integration with frontend | Frozen public-data licences/attribution, health and omission walkthrough | Jamie → action → evidence → degraded run is reproducible; Alex second run correct; frontend usability/accessibility gates met |
-| B5: optional stretch | Earnings axes after core, reconciled each point | Additional data only with reviewed provenance; no auto-publication | Explicit joint scope approval after B4; unsupported scenario requests still return 422 |
+| Gate | Marcus tasks | Kay tasks | Exit criteria / frontend dependency | Persona-check acceptance criterion |
+| --- | --- | --- | --- | --- |
+| B0: kickoff/contract | Confirm engine split, HTTP ownership and API gaps with frontend; select compatible PE pin/capture plan | Confirm rule split, manifest design and second-review workflow; scope freshness fixture | Marcus, Kay, Abdu and Sophina agree field/state matrix and technical gap decisions; Pedro records scope/persona decisions | Persona check: the field/state matrix supports Jamie’s decision and student exceptions — Pedro signs off (pending). |
+| B1: adapter pattern and parallel mocks | Envelope/validation skeleton and PE metadata/fixture capture; measure local packaging feasibility | First implement/test optional GOV.UK freshness adapter, then public snapshot interface | Freshness on/off leaves assessment unchanged; frontend can consume schema-valid deterministic mock responses; no live-provider dependency in CI | Persona check: honest mocks and optional freshness keep Jamie’s decision usable — Pedro signs off (pending). |
+| B2: decision-changing data and Jamie slice | PE input gates, orchestration, reconciliation, ranking/interactions and API contracts | Geography/manual-council support, bill/offer adapters, reviewed six-group rule pack, source-health aggregation | Combined Jamie integration passes with dated evidence; unknowns and award prerequisites handled; frontend sees field-complete plan and trace fixtures | Persona check: the evidenced feasible sequence answers Jamie’s “Which three should I claim first?” and handles student gates — Pedro signs off (pending). |
+| B3: correctness and freeze | Golden PE cases, contract/failure tests, consent/no-store checks and startup/performance record | Source/terms/date review, expired/malformed fixtures, Glasgow CTR comparison and immutable manifest freeze | Two-person rule review, six-group checks, offline Jamie + PE-off path pass; unresolved affected claims remain disabled/referrals | Persona check: Jamie and students receive no misleading awards when evidence or providers fail — Pedro signs off (pending). |
+| B4: release rehearsal | Clean-checkout command, demo laptop timings, API/UI integration with frontend | Frozen public-data licences/attribution, health and omission walkthrough | Jamie → action → evidence → degraded run is reproducible; Alex second run correct; frontend usability/accessibility gates met | Persona check: the rehearsed Jamie decision and Alex second run remain understandable when a source is disabled — Pedro signs off (pending). |
+| B5: optional stretch | Earnings axes after core, reconciled each point | Additional data only with reviewed provenance; no auto-publication | Pedro approves scope after B4/F4 with engineering owner input; unsupported scenario requests still return 422 | Persona check: any approved stretch serves Jamie/student needs after the core gates — Pedro signs off (pending). |
 
 ## Risks and open questions
+
+Pedro owns this list: triage, assign owners/next actions and record resolutions or explicit contradictions with the technical PRD. Technical owners below supply evidence.
 
 | Risk / unresolved item | Owner / next action | Build consequence |
 | --- | --- | --- |
@@ -125,8 +129,7 @@ Sequence by exit gate rather than assumed hackathon hours. No milestone is alrea
 | Exact workbook/period/components, provider offers, Glasgow links and redistribution terms absent | Kay captures dated evidence; Marcus second review | **Unverified — check before build**; omit affected amounts, not guessed prices |
 | Public API lacks postcode transport, freshness timestamp, predicate outcomes and several intake details | Marcus leads Q1–Q7 in [shared contract](interfaces.md#open-contract-questions); Kay and frontend review | Resolve before affected feature wiring; keep manual council and text trace baseline |
 | Suggested engine split or frontend workstreams may not fit skills/capacity | Four assigned teammates confirm at kickoff | Suggestions are not assertions about historic SWE/designer identities |
-| Pedro has access but no defined role | Team asks Pedro | Open question; no work assigned |
-| Day-1 organiser answers and demo hardware not recorded | Four assigned teammates obtain answers from technical PRD checklist; Marcus records hardware | **Unverified — check before build**; no claimed organiser approval |
+| Day-1 organiser answers and demo hardware not recorded | Pedro obtains and records answers from the technical PRD checklist; Marcus records hardware | **Unverified — check before build**; no claimed organiser approval |
 | Secondary support is easy to over-quantify | Kay verifies current SAAS/UofG/WHD terms; Marcus tests CSP PE mapping; Abdu/Sophina own signposting presentation | Keep secondary items unranked/unquantified as specified; no scope expansion by accident |
 
 API contradictions and missing fields are recorded in the handoff questions; this PR changes no behaviour or OpenAPI schema. The source register also says all secondary-table items are outside core while repeating free bus travel as core; follow the technical PRD's explicit core scope and ask Kay to clarify that heading in a later source-register edit.

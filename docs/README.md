@@ -4,4 +4,4 @@ Start with the [PRD](PRD.md), then [personas](personas.md), [decision engine](de
 
 Status: documentation only; implementation, snapshots and executable tests are absent. Jamie leads; Alex is a labelled second run.
 
-For delivery ownership and acceptance criteria, use the [team PRDs](prd/README.md): [backend](prd/backend.md), [frontend](prd/frontend.md) and [handoff contract](prd/interfaces.md). The technical PRD remains the product baseline.
+For delivery ownership and acceptance criteria, use the [team PRDs](prd/README.md): [backend](prd/backend.md), [frontend](prd/frontend.md) and [handoff contract](prd/interfaces.md). Pedro owns the living PRDs; the index includes his [PM milestone track](prd/README.md#milestone-level-pm-track). The technical PRD remains the product baseline.

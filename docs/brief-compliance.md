@@ -2,6 +2,8 @@
 
 Sources read in full using pdftotext -layout: supplied extended GUTS challenge brief (three pages) and slides (challenge, engineering, prizes). Extended brief controls grading. Status throughout: **designed; implementation pending**, except the documentation/contract scaffold which exists. No test or end-to-end application claim is made.
 
+Pedro (`PedroMarkFernandes`) owns this document and checks the submission checklist before every backend/frontend milestone. He records evidence links, gaps and owner/next action, reconciles contradictions with the PRDs and escalates unresolved brief conflicts; engineering owners supply technical evidence. All build evidence remains pending. See the [PM milestone track](prd/README.md#milestone-level-pm-track).
+
 ## Core requirements
 
 | Brief requirement | Where / how designed | Build evidence required |
@@ -17,7 +19,7 @@ Sources read in full using pdftotext -layout: supplied extended GUTS challenge b
 
 | Group / item | Design evidence | Acceptance and current gap |
 | --- | --- | --- |
-| Product: one named user + decision | personas.md: Jamie, 24, single parent working ~20h/week; “Which three should I claim first?” | Named demo script pending |
+| Product: one named user + decision | personas.md: Jamie, 24, single parent working ~20h/week; “Which three should I claim first?” | Pedro owns the demo script; pending |
 | Product: two independent sources | data-sources.md | Actual integration pending |
 | Product: normalisation/comparison/interpretation | decision-engine.md | Expected first-year value, exhaustive feasible combinations, conflicts and sensitivity tests pending |
 | Product: end-to-end path | architecture.md sequence; PRD §4 | Running intake → action → evidence demo pending |
@@ -39,10 +41,12 @@ Sources read in full using pdftotext -layout: supplied extended GUTS challenge b
 
 Slides request original branded cohesion, modular linted code, slow/bad-data resilience and a one-command/container run: PRD §4, §6, §11 and testing-strategy.md cover these as build gates. The final slide contains prizes, not an additional product requirement.
 
+Pedro owns the pitch narrative and judging story, rehearsed with both teams, including the live “disable a data source” moment and explanation of surviving results/omissions.
+
 Judge's central question: does the app improve the decision over raw sources? Demonstrate a reordered top three after an answer, a conditional unlock rather than an unconditional claim, and the student eligibility/liability gates explained in Alex’s labelled second run before money is counted. Measure comprehension, not number of data feeds or screens.
 
 ## Review scope and day-1 gate
 
 Six core groups: UC, SCP, CTR, exemption/SPD, broadband tariff and Young Persons’ Free Bus Travel. Upload, change detection and coalescing are stretch. All responses use {data, errors[], degraded, provenance[], engine_version, snapshot_id}. Financial products are unranked information, excluded from the headline. Every output is an estimate, never a determination; referrals are in the [PRD](PRD.md#9-liability-and-financial-information-policy).
 
-Ask organisers on day 1 about scraping/attributed static collection, sponsor-adjacent LISA recommendations and whether the single-persona Jamie demo is acceptable. Answers are pending; no permission is implied. Alex is optional “same engine, different answer”.
+Pedro owns the [day-one organiser checklist](PRD.md#day-1-organiser-checklist-answers-pending): ask about scraping/attributed static collection, what counts as an independent data source, AI disclosure, sponsor-adjacent LISA recommendations and whether the single-persona Jamie demo is acceptable. Record dated answers in the PRD and this document. Answers are pending; no permission is implied. Alex is optional “same engine, different answer”.

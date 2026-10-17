@@ -19,6 +19,8 @@ Fixtures must be synthetic, labelled and versioned with rule/model/source manife
 
 Build gate: pinned formatter/linter and contract validator; all core tests and at least one offline integration test pass; one-command offline startup works from a clean checkout; two-person source review complete. Performance target: p95 local assessment <2s for a 10-person household over 100 synthetic requests on the documented demo laptop; verify rather than assume. Resilience deadline is 5s. Record hardware and cold/warm timings.
 
+Pedro owns user testing: run quick student tests, seek a money adviser’s review of Jamie and feed findings into the PRDs; Abdu/Sophina support sessions and implement frontend changes, Marcus/Kay review policy findings. Record unavailable adviser review explicitly; it does not replace technical verification.
+
 Usability gate: in five Jamie-like parent proxy sessions, at least four identify their next actions and explain one condition without help within three minutes. Alex is a secondary same-engine check. Compare against opening the underlying sources; ask which uncertainty remains. Treat this as a target, not a completed study.
 
 ## Mandatory golden and end-to-end cases (not implemented)
@@ -38,8 +40,12 @@ Usability gate: in five Jamie-like parent proxy sessions, at least four identify
 
 Recorded fixtures need model/metadata/source hashes. Supplied observations are not legal award oracles. Independently compare Glasgow residual CTR with the council calculator/adviser. Abdu and Sophina own keyboard, axe and screen-reader checks; choose and record the actual screen reader/browser during build.
 
+Pedro signs off the persona check for every B0–B5/F0–F5 milestone and reviews the submission checklist; [the PM track](prd/README.md#milestone-level-pm-track) defines evidence and scope decisions. All sign-offs remain pending.
+
 ## Documentation validation
 
 On 17 October 2026, the revised contract passed OpenAPI 3.1 validation with openapi-spec-validator 0.9.0. jsonschema 4.26.0 validated all **35 embedded request/response examples**, including formats. All **65 internal schema references** and the six required fields of every response envelope were checked. All **44 local Markdown links** (including supplied anchors) resolved, and git diff --check passed. Validation tools ran in a temporary environment outside the repository; no application dependencies or code were added.
+
+Pedro PM follow-up, 17 October 2026: OpenAPI 3.1, all 35 embedded examples with formats, all 65 internal references and the six required envelope fields across all 32 operation/status responses passed again. All four handoff payloads validate and exactly match the existing OpenAPI examples; all 119 local Markdown links/anchors resolve. All 12 B0–B5/F0–F5 milestones have a distinct pending Pedro persona check. Whitespace checks passed. The existing temporary validation environment was reused; no packages were installed.
 
 These are structural documentation checks, not software unit/integration tests or proof of eligibility correctness. Cross-field policy, ranking and golden-case invariants remain implementation gates. No provider/model calculations were run for this revision.

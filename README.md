@@ -12,7 +12,7 @@ Start with [the technical PRD](docs/PRD.md), [team PRD index](docs/prd/README.md
 | Kay (`naykakashima`) | Non-PE sources, curated rules data, snapshots/provenance and source-health aggregation; starts with optional GOV.UK freshness |
 | Marcus + Kay | Shared decision engine; suggested default: Marcus ranking/interactions, Kay rule loading/entries, confirmed at kickoff |
 | Abdu (`abdurazzag`) + Sophina (`sophinaa`) | Frontend design and engineering, flows, visual system and accessibility; internal split confirmed at kickoff |
-| Pedro (`PedroMarkFernandes`) | Repo access; role open, no work assigned |
+| Pedro (`PedroMarkFernandes`) | PM across both teams: personas/sign-off, living PRDs, compliance, organiser questions, scope, demo/pitch and user testing |
 
 | Location | Responsibility |
 | --- | --- |
