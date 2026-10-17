@@ -1,5 +1,7 @@
 # PolicyEngine adapter
 
+Current kickoff direction: Marcus approved local `policyengine-uk==2.135.3` / `policyengine-core==3.33.4` after a Python 3.13.13 packaging and network-disabled Jamie smoke test. See [ADR 0007](adr/0007-hackathon-contract-decisions.md) for measured results and scope. The captured hosted API remains 3.38.1 and metadata model 2.130.1; do not pair that metadata with the local model or enable hosted fallback until compatibility is established. Matching local metadata/dependency pinning remains B1 work. The paragraph below preserves the earlier supplied observations.
+
 Baseline: supplied live checks, 17 October 2026. Not independently repeated here. Runtime API https://api.policyengine.org; specification reports 3.38.1 and model metadata 2.130.1. PyPI policyengine-uk was 2.135.1: do not assume parity. Both policyengine-uk and policyengine-api are **AGPL-3.0** (verified in the supplied review). Meet source/distribution obligations; local invocation, packaging and parity remain build gates. Pin package and metadata together.
 
 | Endpoint | Purpose | Observed / limitation |
