@@ -10,6 +10,7 @@ import re
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
 from decision import assessment, evidence, profiles, public_rules, questions, wiring
@@ -38,7 +39,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        # Preload the local model (~20s cold) so the first request stays within budget.
+        # Preload the local model (~3s cold, ADR 0009) so the first request stays within budget.
         # A failure leaves the API up; health reports the provider as unavailable/stale.
         if hasattr(provider, "warm"):
             with suppress(AdapterError):
@@ -73,20 +74,21 @@ def create_app(
     async def assess(request: Request):
         body = validate_body("AssessmentRequest", await read_json(request))
         _offline_profile(body)
-        return respond(assessment.assess(body, deps))
+        # Blocking work (the model, up to its budget) runs in the threadpool, not the event loop.
+        return respond(await run_in_threadpool(assessment.assess, body, deps))
 
     @app.post("/v1/questions/next")
     async def next_question(request: Request):
         body = validate_body("QuestionRequest", await read_json(request))
         _offline_profile(body)
-        return respond(questions.next_question(body, deps))
+        return respond(await run_in_threadpool(questions.next_question, body, deps))
 
     @app.post("/v1/councils/resolve")
     async def resolve_council(request: Request):
         # The postcode is used once and dropped: never logged, stored or echoed.
         body = validate_body("CouncilResolveRequest", await read_json(request), cross_field=False)
         try:
-            resolution = resolver.resolve(body["postcode"])
+            resolution = await run_in_threadpool(resolver.resolve, body["postcode"])
         except SourceError:
             data = {"council": "UNKNOWN", "supported": False, "manual_selection_required": True}
             return respond(envelope(data, errors=[error(Code.SOURCE_UNAVAILABLE)], degraded=True))
