@@ -87,3 +87,11 @@ The hybrid keeps reviewable, dated, hashable facts in data, where the provenance
 - The synthetic stand-in (`decision/rules/standin.py`) stays until the reviewed pack passes acceptance. It can be migrated to the hybrid layout first, so the loader is exercised early.
 - Assessments stay `degraded=true` while any synthetic rule or source is in use.
 - Rule-pack changes alter the pack hash. That hash will feed `snapshot_id` once the combined manifest is frozen in B3; until then `snapshot_id` stays null, because the stand-ins are not an immutable reviewed snapshot. If a change alters a PE input plan, it also alters the batched request keys, so the PE fixtures must be re-recorded.
+
+## Update, 18 October 2026
+
+Orchestration interpretation of "disabled for numbers" (Marcus; **needs Kay's confirmation**):
+
+- An unknown from a rule outside its effective dates is not an open question, because no answer resolves it. ADR 0009's high bound resolves unknown household facts for the household; it does not supply a missing legal basis. So an out-of-effect gate suppresses the model's amounts rather than passing them through. The action stays listed with eligibility `unknown` and no lower, base or upper amount, and it adds nothing to the headline in any scenario. An action whose every prerequisite is in that state gets no amount either. If an unvalued action finds no plan slot, it is disclosed in `omitted_entitlement_ids`. An unanswered gate keeps ADR 0009's treatment.
+- The pack reports a disabled rule only as `unknown`. Predicates return the same status for unanswered facts, sometimes with no `missing` question IDs (for example, an unknown student status). The orchestration therefore reads the effective dates from the rule's public definition (`RulePack.public_rule`) instead of the loader's reason text. Tests pin that this agrees with the loader for every rule in both packs.
+- The loader disables the council-tax route as `LiabilityRoute("none", "none", unknown)`. The orchestration treats any unknown route whose bracket is a single point as undetermined: the route is reported as `unknown`, the residual is null rather than the full bill, and council-tax relief and CTR get no amount. The root cause, a disabled route that reads as "no discount", stays in `decision/rules/loader.py` for Kay; it is a two-person change.
