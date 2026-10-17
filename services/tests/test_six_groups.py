@@ -15,6 +15,8 @@ to Save) never appear. Amounts are model estimates on synthetic households, not 
 from __future__ import annotations
 
 import json
+import socket
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -22,6 +24,7 @@ from fastapi.testclient import TestClient
 from decision import profiles
 from decision.app import create_app
 from decision.assessment import Dependencies
+from decision.household import Household
 from decision.rate_limit import RateLimitConfig, RateLimiter
 from decision.rules import glasgow, standin
 from decision.rules.loader import NOT_IN_EFFECT
@@ -93,6 +96,15 @@ def next_question(api, name, edit=None):
     del request["consent_hosted_calculation"]
     data = assert_contract(api.post(QUESTIONS, json=request), QUESTIONS)["data"]
     return None if data["complete"] else data["question"]["id"]
+
+
+def household_for(name, edit=None):
+    return Household(request_for(name, edit)["facts"])
+
+
+def rules_for(pack, name):
+    """The pack as the assessment sees it: a dated view on the request's assessment date."""
+    return pack.on(date.fromisoformat(request_for(name)["assessment_date"]))
 
 
 def actions(body):
@@ -177,15 +189,18 @@ def test_uc_ineligible_student_is_overridden_before_calculation(api, pack):
 
 
 def test_uc_unknown_gate_is_asked_and_never_counted_as_certain(api, pack):
-    body = assess(api, pack, "alex-exceptions-unanswered")
+    name = "alex-exceptions-unanswered"
+    body = assess(api, pack, name)
     uc = actions(body)[UC]
     assert uc["eligibility"] == "unknown"
     assert uc["value"]["lower_pence"] == 0 and uc["value"]["upper_pence"] > 0
     (reconciliation,) = reconciliations(body, UC)
     assert reconciliation["status"] == "unresolved"
     assert reconciliation["rule_ids"] == rule_ids(pack, UC)
-    assert any("Student exceptions are not answered" in a for a in uc["assumptions"])
-    assert next_question(api, "alex-exceptions-unanswered") == "student-dependent-child"
+    gate = rules_for(pack, name).student_gates(household_for(name)).uc
+    assert gate.status == "unknown"
+    assert gate.reason in uc["assumptions"]  # the pack's own wording, surfaced as the trace
+    assert next_question(api, name) in gate.missing
 
 
 # Scottish Child Payment
@@ -208,7 +223,9 @@ def test_scp_ineligible_without_a_qualifying_child(api, pack):
     assert reconciliations(body, SCP) == []
 
 
-def test_scp_unknown_when_the_model_is_unavailable(api_without_model, pack):
+def test_model_groups_are_omitted_when_the_model_is_unavailable(api_without_model, pack):
+    # Neither pack has a rule-level unknown for SCP (child ages are always known), so its
+    # only unknown path is the provider's: UC, SCP and CTR are omitted, never estimated.
     body = assess(api_without_model, pack, "jamie")
     data = body["data"]
     assert [e["code"] for e in body["errors"]] == ["ADAPTER_ERROR"]
@@ -301,7 +318,8 @@ def test_relief_unknown_when_a_flatmates_student_status_is_unknown(api, pack):
     def edit(facts):
         facts["people"][1]["full_time_student"] = None
 
-    body = assess(api, pack, "alex-all-student-flat", edit)
+    name = "alex-all-student-flat"
+    body = assess(api, pack, name, edit)
     relief = actions(body)[RELIEF]
     liability = body["data"]["council_tax_liability"]
     assert relief["eligibility"] == "unknown"
@@ -309,11 +327,10 @@ def test_relief_unknown_when_a_flatmates_student_status_is_unknown(api, pack):
     assert relief["value"]["lower_pence"] == 0
     assert relief["value"]["upper_pence"] == liability["baseline_annual_pence"]
     assert liability["route"] == "unknown"
-    assert "Some adults' student status is unknown." in relief["assumptions"]
-    assert next_question(api, "alex-all-student-flat", edit) in {
-        "all-occupants-full-time-students",
-        "non-disregarded-adult-count",
-    }
+    route = rules_for(pack, name).liability_route(household_for(name, edit)).evaluation
+    assert route.status == "unknown"
+    assert route.reason in relief["assumptions"]  # the pack's own wording, surfaced
+    assert next_question(api, name, edit) in route.missing
 
 
 # Young persons' free bus travel
@@ -426,12 +443,18 @@ def test_unknown_council_assesses_no_group(api, pack):
 # A minimal check that the assessment honours the loader's date disabling end to end.
 # Rule data and expired/malformed rule fixtures are Kay's (issue #13); this only moves the
 # assessment date outside both packs' 2026/27 effective period.
+#
+# The fixture provider has no recording for the households these dates produce (the
+# disabled gates widen them to two worlds), so the model-valued groups are checked with
+# the real local model under the `policyengine` marker below. The fast tests cover only
+# what does not depend on the model.
 
 OUT_OF_EFFECT_DAYS = ["2026-03-31", "2027-04-01"]
+OWN_RULE_GROUPS = {RELIEF, BUS, BROADBAND}
 
 
-def assess_on(api, pack, name, day):
-    request = request_for(name)
+def assess_on(api, pack, name, day, edit=None):
+    request = request_for(name, edit)
     request["assessment_date"] = day
     response = api.post(ASSESS, json=request)
     body = assert_contract(response, ASSESS)
@@ -442,11 +465,13 @@ def assess_on(api, pack, name, day):
 
 @pytest.mark.parametrize("day", OUT_OF_EFFECT_DAYS)
 @pytest.mark.parametrize("name", ["jamie", "alex-all-student-flat"])
-def test_orchestration_rules_out_of_effect_yield_no_amounts(api, pack, name, day):
+def test_orchestration_out_of_effect_own_rules_yield_no_amounts(api, pack, name, day):
     body = assess_on(api, pack, name, day)
     data = body["data"]
     assert body["degraded"] is True
-    for action in data["actions"]:
+    own = [a for a in data["actions"] if a["entitlement_id"] in OWN_RULE_GROUPS]
+    assert own  # bus travel at least is listed, as unknown
+    for action in own:
         assert action["eligibility"] == "unknown"
         assert action["value"] == {
             "lower_pence": None,
@@ -454,13 +479,11 @@ def test_orchestration_rules_out_of_effect_yield_no_amounts(api, pack, name, day
             "value_basis": "unknown",
         }
         assert NOT_IN_EFFECT in action["assumptions"]
+    # The disabled student gates are reported as unresolved, never as an exclusion.
     for entitlement in (UC, CTR):
-        (reconciliation,) = reconciliations(body, entitlement)
-        assert reconciliation["status"] == "unresolved"
-        assert reconciliation["adjusted_annual_pence"] is None
-        assert NOT_IN_EFFECT in reconciliation["reason"]
+        (gate,) = [r for r in reconciliations(body, entitlement) if NOT_IN_EFFECT in r["reason"]]
+        assert gate["status"] == "unresolved" and gate["adjusted_annual_pence"] is None
     assert data["council_tax_liability"]["ctr_annual_pence"] is None
-    assert data["headline"]["upper_pence"] in (0, None)  # nothing counted
 
 
 @pytest.mark.xfail(
@@ -478,3 +501,100 @@ def test_orchestration_out_of_effect_route_is_unknown_not_none(api, pack, day):
     data = body["data"]
     assert data["council_tax_liability"]["route"] == "unknown"
     assert RELIEF in actions(body) or RELIEF in data["omitted_entitlement_ids"]
+
+
+# With the real local model (opt-in: uv run --extra policyengine pytest -m policyengine)
+#
+# These households have no recording, so they run on the pinned local model instead.
+
+
+@pytest.fixture(scope="module")
+def local_provider():
+    pytest.importorskip("policyengine_uk")
+    from integration.policyengine import LocalProvider, load_snapshot
+
+    local = LocalProvider(load_snapshot())
+    local.warm()
+    return local
+
+
+@pytest.fixture
+def model_api(pack, local_provider, monkeypatch):
+    def refuse(*_args, **_kwargs):
+        raise RuntimeError("network disabled in local model tests")
+
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    deps = Dependencies(local_provider, pack, SnapshotBandBills(), SnapshotOffers())
+    app = create_app(
+        local_provider,
+        deps=deps,
+        resolver=SyntheticCouncilResolver(),
+        limiter=RateLimiter(RateLimitConfig.disabled()),
+    )
+    with TestClient(app, raise_server_exceptions=False) as c:
+        yield c
+
+
+def error_codes(body):
+    return [e["code"] for e in body["errors"]]
+
+
+@pytest.mark.policyengine
+@pytest.mark.parametrize("day", OUT_OF_EFFECT_DAYS)
+@pytest.mark.parametrize("name", ["jamie", "alex-all-student-flat"])
+def test_orchestration_out_of_effect_is_modelled_not_an_adapter_failure(model_api, pack, name, day):
+    # Precondition for the xfail below: what is under test is rule dating, not a provider
+    # failure that would omit the model groups for an unrelated reason.
+    body = assess_on(model_api, pack, name, day)
+    assert error_codes(body) == []
+    assert body["data"]["model_version"] is not None
+
+
+@pytest.mark.policyengine
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Suspected bug 3: an expired student gate is treated like an unanswered gate, so the "
+        "favourable world is still modelled and upper amounts are shown (Jamie: UC upper "
+        "925,610p, SCP upper 126,900p, headline upper 1,052,510p) for actions whose gating "
+        "rule is not in effect. ADR 0010: a disabled rule yields unknown, not an amount."
+    ),
+)
+@pytest.mark.parametrize("day", OUT_OF_EFFECT_DAYS)
+@pytest.mark.parametrize("name", ["jamie", "alex-all-student-flat"])
+def test_orchestration_out_of_effect_gates_yield_no_amounts(model_api, pack, name, day):
+    body = assess_on(model_api, pack, name, day)
+    data = body["data"]
+    assert "ADAPTER_ERROR" not in error_codes(body)
+    for action in data["actions"]:
+        assert action["eligibility"] == "unknown"
+        assert action["value"] == {
+            "lower_pence": None,
+            "upper_pence": None,
+            "value_basis": "unknown",
+        }
+        assert action["base_scenario_first_year_value_pence"] is None
+    assert data["headline"]["upper_pence"] in (0, None)  # nothing counted
+
+
+@pytest.mark.policyengine
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Suspected bug 1 (model case): with the CTR student gate unknown and a liable home, "
+        "decision/assessment.py appends an unresolved CTR reconciliation from the gate and "
+        "another from _unvalidated_reconciliations, so CTR has two unresolved rows."
+    ),
+)
+def test_ctr_unknown_gate_with_the_model_has_one_reconciliation(model_api, pack):
+    def edit(facts):
+        # Alex's exceptions are unanswered; the flatmate works, so the home is liable.
+        facts["people"][1] |= {"full_time_student": False, "age": 30}
+        facts["answers"] = []
+
+    body = assess(model_api, pack, "alex-all-student-flat", edit)
+    assert error_codes(body) == []
+    rows = reconciliations(body, CTR)
+    assert all(r["status"] == "unresolved" for r in rows)
+    assert len(rows) == 1
