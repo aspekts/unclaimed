@@ -2,7 +2,7 @@
 
 **Money left on the table.** One app. Every source. One clear decision: **Which three should I claim first?**
 
-Status: **documentation only**. No application, dependencies, executable tests, provider snapshots or deployment are included. The target is a Glasgow-first entitlement action planner, led by **Jamie, 24, a single parent in Glasgow working about 20h/week**. Alex, a full-time UofG student, is a labelled “same engine, different answer” second run. The core target is six entitlement groups; no AI is needed for the core path.
+Status: **backend in build; no frontend yet**. The B1/B2 backend (Python 3.13, FastAPI) is in [`services/`](services/README.md): all six API routes, the PolicyEngine adapter, a draft Glasgow 2026/27 rule pack, hashed band-bill and Ofcom snapshots, the postcodes.io resolver and offline tests run in CI. Every source remains **Unverified — check before build** pending Kay's two-person review, so every assessment is `degraded=true`. There is no frontend application and no deployment. The target is a Glasgow-first entitlement action planner, led by **Jamie, 24, a single parent in Glasgow working about 20h/week**. Alex, a full-time UofG student, is a labelled “same engine, different answer” second run. The core target is six entitlement groups; no AI is needed for the core path.
 
 Start with [the technical PRD](docs/PRD.md), [team PRD index](docs/prd/README.md), [backend PRD](docs/prd/backend.md), [frontend PRD](docs/prd/frontend.md), [shared handoff contract](docs/prd/interfaces.md), [brief compliance](docs/brief-compliance.md) and [draft API contract](api/openapi.yaml).
 
@@ -19,17 +19,17 @@ Start with [the technical PRD](docs/PRD.md), [team PRD index](docs/prd/README.md
 | apps/web/ | Experience layer |
 | services/decision/ | Eligibility, reconciliation and ranking |
 | services/integration/ | Provider adapters and source resilience |
-| data/ | Future public snapshots, rule packs and synthetic fixtures |
+| data/ | Public snapshots, rule packs, PolicyEngine metadata and synthetic fixtures |
 | docs/ | Product, architecture, sources, testing and responsible AI |
 | docs/adr/ | Architectural decisions and review revision |
-| api/ | API-first contract; design only |
+| api/ | API-first contract; implemented by `services/` and validated in its tests |
 
 ## Review setup
 
-Prerequisites: Git and a Markdown/YAML viewer. Clone or open this repository, read docs/PRD.md, then review api/openapi.yaml alongside the architecture. No installation, environment variables or API keys are needed. There is no run command yet. The build must later supply one documented command or container for the entire offline demo, with pinned dependencies and fixtures; this is an unmet implementation gate, not an existing capability.
+Prerequisites: Git and a Markdown/YAML viewer for the documents; Python 3.13 and [uv](https://docs.astral.sh/uv/) for the backend. Read docs/PRD.md, then review api/openapi.yaml alongside the architecture. No API keys are needed. The backend's run, test and lint commands are in [services/README.md](services/README.md#run); CI ([`services.yml`](.github/workflows/services.yml)) runs `uv sync --locked`, `ruff check`, `ruff format --check` and `pytest` on recorded synthetic fixtures with no PolicyEngine install. The build must still supply one documented command or container for the entire offline demo, including the frontend; this remains an unmet implementation gate, not an existing capability.
 
 ## Evidence and status
 
-Specifications dated 17 October 2026. Supplied context records live API checks on that date; they were not re-run for this documentation task. The baseline documentation records review of both supplied challenge PDFs; the extended brief controls grading. The independent review supplies corrected facts; the source register distinguishes those from official pages checked during this revision. No application/model tests were rerun. **Unverified — check before build** means a release blocker for the affected rule. Proposed metrics, deadlines, schemas and heuristics are design decisions rather than measured behaviour.
+Specifications dated 17 October 2026. Supplied context records live API checks on that date; they were not re-run for this documentation task. The baseline documentation records review of both supplied challenge PDFs; the extended brief controls grading. The independent review supplies corrected facts; the source register distinguishes those from official pages checked during this revision. Backend tests replay recorded synthetic model fixtures; passing them is not evidence that any rule or source is verified. **Unverified — check before build** means a release blocker for the affected rule. Proposed metrics, deadlines, schemas and heuristics are design decisions rather than measured behaviour.
 
 Documentation changes use a branch and pull request against `main`, with independent teammate review before merging. Every output is an estimate, never a determination. LISA/Help to Save are unranked information excluded from the headline. See [liability policy](docs/PRD.md#9-liability-and-financial-information-policy), [sources](docs/data-sources.md) and [contributing](CONTRIBUTING.md).

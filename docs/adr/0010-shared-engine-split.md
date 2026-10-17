@@ -17,7 +17,7 @@ The boundary is the code interface, not a module list: `decision/rules/types.py`
 | Reviewed rule pack: entitlement metadata, predicates, question wording and priority, public rule definitions | Kay | `data/rules/`, `decision/rules/` (excluding `types.py`) |
 | Rule-pack loading and data validation | Kay | `decision/rules/loader.py` (first version written by Marcus as a working example) |
 | Geography, band-bill and offer adapters | Kay | `integration/sources/` (excluding `types.py`) |
-| Source-health aggregation, catalogue and rule-route content | Kay | Route content comes from the pack (`decision/public_rules.py`); health aggregation still to do |
+| Source-health aggregation, catalogue and rule-route content | Kay | Route content comes from the pack (`decision/public_rules.py`); health aggregation in `integration/health.py`, not yet used by the route (see the update below) |
 
 Changes to `decision/rules/types.py` or `integration/sources/types.py` need both owners' approval, because they change the contract on both sides.
 
@@ -87,3 +87,10 @@ The hybrid keeps reviewable, dated, hashable facts in data, where the provenance
 - The synthetic stand-in (`decision/rules/standin.py`) stays until the reviewed pack passes acceptance. It can be migrated to the hybrid layout first, so the loader is exercised early.
 - Assessments stay `degraded=true` while any synthetic rule or source is in use.
 - Rule-pack changes alter the pack hash. That hash will feed `snapshot_id` once the combined manifest is frozen in B3; until then `snapshot_id` stays null, because the stand-ins are not an immutable reviewed snapshot. If a change alters a PE input plan, it also alters the batched request keys, so the PE fixtures must be re-recorded.
+
+## Update, 17 October 2026
+
+Status corrections only; the decisions above are unchanged.
+
+- **Pack selection:** packs are selected in `decision/wiring.py` (`PACKS`, `UNCLAIMED_RULE_PACK`), not `decision/app.py`, and there is no `SyntheticRulePack` class. The stand-in is the `synthetic-b2-standin` pack. Under **Acceptance**, read "replaces `SyntheticRulePack` in `decision/app.py`" as "becomes the default in `decision/wiring.py`". The Glasgow draft pack is already that default but is not yet reviewed.
+- **Source-health aggregation:** `integration/health.py` now has `aggregate`, unit-tested in `tests/test_health.py`. It reports every source but sets `degraded` only from `calculation_provider` and `decision_data` roles. The `GET /v1/sources/health` route in `decision/app.py` does not use it yet: it lists the provider, band-bill, offer and resolver health and sets `degraded` when any is not `available`. Wiring the route to `aggregate` is tracked in [issue #10](https://github.com/aspekts/unclaimed/issues/10) (Kay).

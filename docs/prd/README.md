@@ -1,6 +1,6 @@
 # Team PRDs
 
-17 October 2026 · Documentation only; no application, snapshots or executable tests are delivered here.
+17 October 2026 · These PRDs are documentation. The B1/B2 backend, unreviewed source snapshots and backend tests are in [`services/`](../../services/README.md); the frontend is not implemented. All persona sign-offs below remain pending.
 
 The [technical PRD](../PRD.md) fixes the product scope and acceptance gates. These team PRDs translate it into work and handoffs; they do not supersede it. Read the [architecture](../architecture.md), [decision engine](../decision-engine.md), [source register](../data-sources.md), [PolicyEngine adapter](../policyengine-integration.md), [test strategy](../testing-strategy.md), [brief compliance](../brief-compliance.md), [ADRs](../adr/README.md) and [OpenAPI](../../api/openapi.yaml) alongside them. The extended challenge brief controls grading. Repository decisions take precedence over the background review, which takes precedence over the original context brief.
 

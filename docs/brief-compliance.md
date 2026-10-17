@@ -1,6 +1,6 @@
 # Brief compliance
 
-Sources read in full using pdftotext -layout: supplied extended GUTS challenge brief (three pages) and slides (challenge, engineering, prizes). Extended brief controls grading. Status throughout: **designed; implementation pending**, except the documentation/contract scaffold which exists. No test or end-to-end application claim is made.
+Sources read in full using pdftotext -layout: supplied extended GUTS challenge brief (three pages) and slides (challenge, engineering, prizes). Extended brief controls grading. Status throughout: **designed; implementation in progress**. The B1/B2 backend and its offline tests exist in `services/`; the frontend does not. No end-to-end application claim is made, and the backend items noted below are not yet reviewed as milestone evidence.
 
 Pedro (`PedroMarkFernandes`) owns this document and checks the submission checklist before every backend/frontend milestone. He records evidence links, gaps and owner/next action, reconciles contradictions with the PRDs and escalates unresolved brief conflicts; engineering owners supply technical evidence. All build evidence remains pending. See the [PM milestone track](prd/README.md#milestone-level-pm-track).
 
@@ -25,12 +25,12 @@ Pedro (`PedroMarkFernandes`) owns this document and checks the submission checkl
 | Product: end-to-end path | architecture.md sequence; PRD §4 | Running intake → action → evidence demo pending |
 | Engineering: API design | ../api/openapi.yaml | Draft present; implementation contract validation pending |
 | Engineering: layer separation | Folder READMEs and ADR 0001 | Scaffold present; code boundaries pending |
-| Engineering: core unit tests | testing-strategy.md | Tests not yet implemented |
-| Engineering: at least one integration test | testing-strategy.md | Offline full-path test not yet implemented |
+| Engineering: core unit tests | testing-strategy.md | Backend unit tests exist in `services/tests/` and run in CI; six-group coverage partial and frontend tests absent; evidence review pending |
+| Engineering: at least one integration test | testing-strategy.md | Offline Jamie path is tested through the backend API; no UI-to-API path yet; evidence review pending |
 | Engineering: graceful failure | architecture.md; API degraded envelope | Failure integration tests/demo pending |
-| Engineering: no secrets / inputs validated | .gitignore; API bounded schemas; responsible-ai.md | Input runtime validation and secret scan pending |
+| Engineering: no secrets / inputs validated | .gitignore; API bounded schemas; responsible-ai.md | Backend validates requests against OpenAPI at runtime; secret scan pending |
 | Reproducibility: README/prerequisites | ../README.md | Documentation setup present; runtime prerequisites pending |
-| Reproducibility: clean setup | ../README.md; PRD phase 4 | No application run command yet; supply pinned one-command offline build |
+| Reproducibility: clean setup | ../README.md; PRD phase 4 | Backend run command documented in ../services/README.md; still supply a pinned one-command offline build for the whole demo |
 | Reproducibility: architecture diagram/trade-offs | architecture.md and ADRs | Design present; verify it matches final implementation |
 | Experience: accessible/cohesive | PRD §4–6; testing-strategy.md | WCAG and usability checks pending |
 | Experience: source/recommendation explanations | decision-engine.md; rule contract | Trace UI and source manifests pending |

@@ -1,6 +1,6 @@
 # Testing strategy
 
-Status: acceptance plan only. No executable tests, lint jobs or application exist. Documentation checks do not fulfil the brief's software test requirements.
+Status: acceptance plan, partly implemented for the backend. `services/tests/` holds offline backend tests (334 passing on 17 October 2026), run in CI by [`services.yml`](../.github/workflows/services.yml) with `ruff check`, `ruff format --check` and `pytest` on recorded synthetic fixtures. Opt-in local PolicyEngine parity tests (`-m policyengine`) are not run in CI. No frontend, accessibility, usability, performance or secret-scan checks exist yet, and the build gate below is unmet. Documentation checks do not fulfil the brief's software test requirements.
 
 | Level | Cases | Pass condition / owner |
 | --- | --- | --- |
@@ -23,7 +23,9 @@ Pedro owns user testing: run quick student tests, seek a money adviser’s revie
 
 Usability gate: in five Jamie-like parent proxy sessions, at least four identify their next actions and explain one condition without help within three minutes. Alex is a secondary same-engine check. Compare against opening the underlying sources; ask which uncertainty remains. Treat this as a target, not a completed study.
 
-## Mandatory golden and end-to-end cases (not implemented)
+## Mandatory golden and end-to-end cases
+
+Backend status, 17 October 2026: most cases below are encoded as offline tests in `services/tests/test_golden_cases.py` (through the real orchestration), `test_portfolio.py` (subsets, slots, exclusive groups, effort ties) and `test_policyengine_adapter.py` (metadata and null-output checks). Six-group coverage is partial: there is no dedicated eligible/ineligible/unknown suite per group yet. The tests replay recorded synthetic fixtures under the draft, unreviewed Glasgow rule pack; they do not replace the two-person source review, the independent Glasgow CTR comparison or any end-to-end test through the frontend, which does not exist.
 
 | Case | Expected assertion |
 | --- | --- |
