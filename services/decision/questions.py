@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from decision import evidence
 from decision.answers import REGISTRY, AnswerType
 from decision.assessment import Dependencies, missing_questions
 from decision.envelope import envelope
@@ -59,5 +60,4 @@ def next_question(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]
 
 def _respond(data: dict[str, Any], deps: Dependencies) -> dict[str, Any]:
     sources = list(deps.rules.sources())
-    degraded = any(s["badge"] in {"synthetic", "stale", "conflict"} for s in sources)
-    return envelope(data, degraded=degraded, provenance=sources)
+    return envelope(data, degraded=evidence.degraded(sources), provenance=sources)

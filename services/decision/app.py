@@ -12,17 +12,12 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI, Request
 from starlette.exceptions import HTTPException
 
-from decision import assessment, profiles, public_rules, questions
+from decision import assessment, evidence, profiles, public_rules, questions, wiring
 from decision.contract import Detail
 from decision.envelope import ApiError, Code, envelope, error, error_response, respond
-from decision.rules import standin
+from decision.rate_limit import RateLimiter, RateLimitMiddleware
 from decision.validation import read_json, reject_query, validate_body
 from integration.policyengine import AdapterError, CalculationProvider, make_provider
-from integration.sources.standins import (
-    SyntheticBandBills,
-    SyntheticCouncilResolver,
-    SyntheticOffers,
-)
 from integration.sources.types import CouncilResolver, SourceError
 
 RULE_ID = re.compile(r"[a-z0-9-]{1,80}")
@@ -32,13 +27,14 @@ def create_app(
     provider: CalculationProvider | None = None,
     deps: assessment.Dependencies | None = None,
     resolver: CouncilResolver | None = None,
+    limiter: RateLimiter | None = None,
 ) -> FastAPI:
-    # Kay's reviewed rules and adapters replace the labelled synthetic stand-ins here.
+    # Real sources by default (decision.wiring); tests pass synthetic pieces explicitly.
     provider = provider or make_provider()
-    deps = deps or assessment.Dependencies(
-        provider, standin.load(), SyntheticBandBills(), SyntheticOffers()
-    )
-    resolver = resolver or SyntheticCouncilResolver()
+    deps = deps or wiring.dependencies(provider)
+    resolver = resolver or wiring.resolver()
+    # Limits come from the environment unless a caller (tests) supplies its own.
+    limiter = limiter or RateLimiter()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -54,6 +50,8 @@ def create_app(
     )
     app.state.provider = provider
     app.state.deps = deps
+    # Every path, unknown ones included, is limited before any handler reads the body.
+    app.add_middleware(RateLimitMiddleware, limiter=limiter)
 
     @app.exception_handler(ApiError)
     async def api_error(_request: Request, exc: ApiError):
@@ -98,11 +96,8 @@ def create_app(
             "supported": supported,
             "manual_selection_required": not supported,
         }
-        degraded = resolution.source["badge"] != "model_estimate" and (
-            resolution.source["verification"] != "verified"
-            or resolution.source["badge"] in {"synthetic", "stale", "conflict"}
-        )
-        return respond(envelope(data, degraded=degraded, provenance=[resolution.source]))
+        sources = [resolution.source]
+        return respond(envelope(data, degraded=evidence.degraded(sources), provenance=sources))
 
     @app.get("/v1/entitlements")
     async def list_entitlements(request: Request):

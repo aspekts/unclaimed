@@ -26,13 +26,11 @@ def _no_network(*_args, **_kwargs):
 socket.create_connection = _no_network
 socket.socket.connect = _no_network
 
-from decision import profiles  # noqa: E402
-from decision.assessment import Dependencies, plan_requests  # noqa: E402
-from decision.rules import standin  # noqa: E402
+from decision import profiles, wiring  # noqa: E402
+from decision.assessment import plan_requests  # noqa: E402
 from integration.policyengine import CalculationRequest, LocalProvider, load_snapshot  # noqa: E402
 from integration.policyengine.metadata import DATA_DIR  # noqa: E402
 from integration.policyengine.providers import FIXTURE_SCHEMA  # noqa: E402
-from integration.sources.standins import SyntheticBandBills, SyntheticOffers  # noqa: E402
 
 PERIOD = "2026"
 GLASGOW = {"region": {PERIOD: "SCOTLAND"}, "local_authority": {PERIOD: "GLASGOW_CITY"}}
@@ -136,9 +134,8 @@ def profile_requests(snapshot) -> dict[str, tuple[str, CalculationRequest]]:
 
     Profiles that need no model run (every PE claim gated out) have no recording.
     """
-    deps = Dependencies(
-        LocalProvider(snapshot), standin.load(), SyntheticBandBills(), SyntheticOffers()
-    )
+    # The API's default wiring: draft rule pack and the committed official snapshots.
+    deps = wiring.dependencies(LocalProvider(snapshot))
     requests = {}
     for name in profiles.PROFILES:
         batches = plan_requests(profiles.request(name), deps)

@@ -28,7 +28,7 @@ from functools import cache
 from itertools import combinations
 from typing import Any
 
-from decision import contract
+from decision import contract, evidence
 from decision.envelope import ApiError, Code, envelope, error
 from decision.household import AWARDED, PENDING, Household
 from decision.portfolio import Candidate, Scenario, Selection, Valuation, select
@@ -55,6 +55,14 @@ BUS = "young-persons-free-bus"
 CORE = (UC, SCP, CTR, RELIEF, BROADBAND, BUS)
 PE_IDS = frozenset({UC, SCP, CTR})
 SCENARIO_INPUT_IDS = PE_IDS | {RELIEF}  # actions that change the PE household
+# Model outputs that failed the independent validation check (docs/validation/
+# ctr-independent-check.md): requested for the reconciliation record, never used as money.
+UNVALIDATED_OUTPUTS = frozenset({CTR})
+UNVALIDATED_CTR_REASON = (
+    "An independent check against the Council Tax Reduction (Scotland) Regulations 2021 found "
+    "the model omits the child applicable amount and earnings disregards and counts Child "
+    "Benefit as income, so its CTR is withheld. Check with Glasgow City Council."
+)
 PERIOD = "2026"
 WEEKS = 52
 EVIDENCE = {"certain": 3, "likely": 2, "possible": 1}
@@ -396,6 +404,7 @@ def _calculate(ctx: _Context, provider: CalculationProvider) -> None:
     ctx.add_sources([pe_source()])
     ctx.outcomes = outcomes
     _award_reconciliations(ctx)
+    _unvalidated_reconciliations(ctx)
 
 
 _NO_OUTCOME = ScenarioOutcome(0, 0, 0, None)
@@ -403,6 +412,24 @@ _NO_OUTCOME = ScenarioOutcome(0, 0, 0, None)
 
 def _outcome(ctx: _Context, world: str, actions: frozenset[str]) -> ScenarioOutcome:
     return ctx.outcomes.get(ctx.scenarios[(world, actions)], _NO_OUTCOME)
+
+
+def _unvalidated_reconciliations(ctx: _Context) -> None:
+    """Show the withheld model CTR beside the reason, never as an adjusted amount."""
+    if CTR not in UNVALIDATED_OUTPUTS or CTR not in ctx.candidates:
+        return
+    key = (ADVERSE, frozenset({CTR}))
+    model = ctx.outcomes.get(ctx.scenarios[key]) if key in ctx.scenarios else None
+    ctx.reconciliations.append(
+        _reconciliation(
+            CTR,
+            None if model is None else model.council_tax_reduction_pence,
+            None,
+            "unresolved",
+            UNVALIDATED_CTR_REASON,
+            ctx.entitlements[CTR].rule_ids,
+        )
+    )
 
 
 def _award_reconciliations(ctx: _Context) -> None:
@@ -466,6 +493,9 @@ def _contributions(ctx: _Context, actions: frozenset[str], scenario: Scenario):
             now.council_tax_reduction_pence or 0,
             before.council_tax_reduction_pence or 0,
         )
+        if CTR in UNVALIDATED_OUTPUTS:
+            ctr = ctr_before = 0  # the reduction stays unvalued, never a model figure
+            unknown |= actions & {CTR}
         relief = timed(RELIEF, residual_before - residual)
         reduction = timed(CTR, ctr - ctr_before)
         # Combined relief never exceeds what was payable before this plan.
@@ -616,6 +646,8 @@ def _liability(ctx: _Context, selection: Selection | None) -> dict[str, Any]:
             ctx.ctr_gate and ctx.ctr_gate.status == "fail" and CTR not in ctx.awarded
         ):
             ctr = 0
+        elif CTR in UNVALIDATED_OUTPUTS:
+            ctr = None  # withheld: see UNVALIDATED_CTR_REASON
         elif ctx.outcomes:
             # CTR this plan would leave on the residual bill, if claimed.
             actions = (plan & SCENARIO_INPUT_IDS) | ({CTR} & set(ctx.candidates))
@@ -686,9 +718,7 @@ def assess(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]:
         },
         "council_tax_liability": _liability(ctx, selection),
     }
-    degraded = bool(ctx.errors or ctx.omitted) or any(
-        s["badge"] in {"synthetic", "stale", "conflict"} for s in sources
-    )
+    degraded = bool(ctx.errors or ctx.omitted) or evidence.degraded(sources)
     return envelope(data, errors=ctx.errors, degraded=degraded, provenance=sources)
 
 

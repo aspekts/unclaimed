@@ -19,6 +19,7 @@ SCHEMAS = {
     "jamie-response-empty.json": "ErrorEnvelope",
     "jamie-response-pe-off.json": "AssessmentEnvelope",
     "alex-response.json": "AssessmentEnvelope",
+    "jamie-band-b-response.json": "AssessmentEnvelope",
 }
 
 
@@ -57,10 +58,16 @@ def test_generated_fixtures_match_the_pipeline():
         assert (FIXTURES / name).read_text() == render(body), name
 
 
-def test_full_fixture_is_labelled_synthetic():
+def test_full_fixture_is_honestly_degraded():
+    # Official sources, but unverified until two-person review (ADR 0010).
     body = load("jamie-response-full.json")
     assert body["degraded"] is True
-    assert {s["badge"] for s in body["data"]["sources"]} == {"synthetic", "model_estimate"}
+    assert {s["badge"] for s in body["data"]["sources"]} == {
+        "curated_official_rule",
+        "model_estimate",
+    }
+    decision_data = [s for s in body["data"]["sources"] if s["role"] == "decision_data"]
+    assert decision_data and all(s["verification"] != "verified" for s in decision_data)
     assert body["data"]["ranking"]["calibrated"] is False
     assert len(body["data"]["actions"]) == 3
 
@@ -78,7 +85,7 @@ def test_pe_off_fixture_keeps_independent_results():
         (lambda b: b.update(degraded=False), "/degraded"),
         (
             lambda b: b["data"]["actions"][0]["source_ids"].append("ghost"),
-            "/data/actions/0/source_ids/2",
+            "/data/actions/0/source_ids/3",
         ),
         (
             lambda b: b["data"]["actions"][0].update(expected_first_year_value_pence=1),

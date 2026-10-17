@@ -1,0 +1,9 @@
+{
+  "schema": "unclaimed.source-manifest/1",
+  "label": "Public decision-data snapshots only; no household data.",
+  "files": {
+    "band-bills/council-tax-by-band-2026-27.xlsx": "fa3f5ed1b3261293bb4603d0a3f5dff5d76ca65c10583af754c7701f7443b1ad",
+    "band-bills/glasgow-2026-27.json": "e03e4ae7c23a1909ce2db77f4758975e7dfadcbf34b14877457e4dc3c4fc6c28",
+    "offers/ofcom-social-tariffs.json": "dc1c7457d0c431deb86e5506f9884d91db6c1d47f1438b9c0f1c729b87624863"
+  }
+}

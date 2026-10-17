@@ -45,6 +45,22 @@ PROFILES: dict[str, dict[str, Any]] = {
             "student-dependent-child", "student-disability-exception", "other-student-uc-exception"
         ),
     },
+    # Jamie with the official 2026/27 Glasgow band B charge instead of the illustrative bill.
+    "jamie-band-b-2026-27": {
+        "council": "GLASGOW_CITY",
+        "people": [
+            {
+                "id": "jamie",
+                "age": 24,
+                "full_time_student": False,
+                "employment_income_annual_pence": 1_400_000,
+                "relationship_to_applicant": "self",
+            },
+            {"id": "child", "age": 3, "relationship_to_applicant": "child"},
+        ],
+        "rent_annual_pence": 720_000,
+        "answers": [{"question_id": "council-tax-band", "value": "B"}],
+    },
     # Alex before answering the exception questions: both worlds are modelled, nothing excluded.
     "alex-exceptions-unanswered": {
         "council": "GLASGOW_CITY",
