@@ -2,6 +2,10 @@
 
 Version 0.2 · 17 October 2026 · **Documentation-only design; implementation pending.** BlackRock / GUTS: “One app. Every source. One clear decision.”
 
+Team delivery plans: [index and named ownership](prd/README.md), [backend PRD](prd/backend.md), [frontend PRD](prd/frontend.md) and [shared handoff contract](prd/interfaces.md). They elaborate this PRD without changing its scope or the OpenAPI contract.
+
+Pedro (`PedroMarkFernandes`) is PM across both teams and owns this PRD and the team PRDs as living documents, persona sign-off, contradiction resolution and open-question triage/owner assignment. He owns brief compliance, organiser answers, scope cuts with engineering input, demo/pitch and user testing; see the [PM responsibilities and milestone track](prd/README.md#product-management). Per-person engineering ownership is unchanged.
+
 ## 1. One user, one decision
 
 **Jamie, 24, a single parent in Glasgow working about 20 hours/week**, asks **“Which three should I claim first?”** The primary journey compares incremental support, explains interactions and gives an application sequence for this week. Jamie could also be a part-time student single parent to merge the parent and student stories: student parents can qualify for UC, subject to other conditions and student-income treatment. This optional variant must not change the named lead.
@@ -49,7 +53,7 @@ LISA / Help to Save are **unranked financial information**, excluded from the he
 4. Open an action's “why”: facts, failed/unknown predicates, exact source, effective/checked dates, model and rule versions, conflicts and omissions.
 5. Follow official application links or reset transient state. No claim is submitted by Unclaimed.
 
-Demo: Jamie → top-three plan → prerequisite and source trace → provider-off partial result. Alex is the second run, labelled “same engine, different answer”; an all-student flat has £0 council-tax liability and no UC/CTR absent an exception. Accessible lists carry dependency information; a graph is optional. Earnings scenarios, elaborate effort maps and broad adaptive-question optimisation are stretch features.
+Pedro owns the demo script, pitch narrative and judging story, including the live “disable a data source” moment with backend/frontend support. Demo: Jamie → top-three plan → prerequisite and source trace → provider-off partial result. Alex is the second run, labelled “same engine, different answer”; an all-student flat has £0 council-tax liability and no UC/CTR absent an exception. Accessible lists carry dependency information; a graph is optional. Earnings scenarios, elaborate effort maps and broad adaptive-question optimisation are stretch features.
 
 ## 5. Functional requirements
 
@@ -67,7 +71,7 @@ Demo: Jamie → top-three plan → prerequisite and source trace → provider-of
 
 ## 6. Quality and privacy
 
-Target WCAG 2.2 AA: keyboard-only operation, visible focus, accessible labels/errors, screen-reader pass, contrast, 200% zoom, narrow viewport and text alternatives (Designer 2). No household body logs, accounts, analytics dimensions or persistent profile cache. Discard postcode after jurisdiction resolution; offer manual council selection. Responses use Cache-Control: no-store. Hosted PE requires explicit consent and retention review: stateless calculation does not prove no upstream logs.
+Target WCAG 2.2 AA: keyboard-only operation, visible focus, accessible labels/errors, screen-reader pass, contrast, 200% zoom, narrow viewport and text alternatives (Abdu and Sophina; internal split to confirm at kickoff). No household body logs, accounts, analytics dimensions or persistent profile cache. Discard postcode after jurisdiction resolution; offer manual council selection. Responses use Cache-Control: no-store. Hosted PE requires explicit consent and retention review: stateless calculation does not prove no upstream logs. Postcode transport is an unresolved [contract gap](prd/interfaces.md#open-contract-questions); manual council selection is the current-contract baseline.
 
 Proposed performance: p95 local <2s, 5s overall deadline, 64 KiB requests, at most 10 people. Pin model/rule/data versions. Basic timeouts, bounded retry and reviewed snapshots precede advanced resilience. **Document upload, automated change detection and request coalescing are stretch goals**, with no core dependency. One documented command/container and measured cold start are future build gates, not existing features.
 
@@ -115,29 +119,37 @@ Release needs clean-checkout one-command offline startup, source and licence rev
 
 | Phase | Deliverable / exit gate | Owner |
 | --- | --- | --- |
-| 0: contract/review | This revised design, API-first review, day-1 questions | All five |
-| 1: Jamie vertical slice | Six core groups, reviewed sources, interactions and manual intake | SWE 1 API/UI; SWE 2 rules/ranking; SWE 3 adapters/snapshots |
-| 2: coherent experience | Action cards, why trace, accessibility, failure states | Designer 1 copy/journey; Designer 2 accessibility/visuals |
-| 3: correctness/demo | Golden cases, offline integration, source freeze; Alex second run | All; independent teammate review |
-| 4: stretch only | Upload, change detection, coalescing, earnings chart, advanced adaptive questions/AI | Only after core gates; privacy gates still apply |
+| 0: contract/review | This revised design, API-first review, day-1 questions | Marcus, Kay, Abdu and Sophina technical review; Pedro PM/personas, PRDs and organiser answers |
+| 1: Jamie vertical slice | Six core groups, reviewed sources, interactions and manual intake | Marcus API/PE/orchestration; Kay non-PE sources/rules data; Abdu and Sophina frontend design/engineering. Shared engine split suggested: Marcus ranking/interactions, Kay rule loading/entries; confirm at kickoff |
+| 2: coherent experience | Action cards, why trace, accessibility, failure states | Abdu and Sophina jointly; suggested workstreams in frontend PRD, internal split confirmed at kickoff |
+| 3: correctness/demo | Golden cases, offline integration, source freeze; Alex second run | Marcus and Kay backend evidence; Abdu and Sophina consumer/accessibility and usability fixes; Pedro user testing/demo/pitch; independent teammate review |
+| 4: stretch only | Upload, change detection, coalescing, earnings chart, advanced adaptive questions/AI | Pedro decides scope with capacity/owner input from Marcus, Kay, Abdu and Sophina only after core gates; privacy gates still apply |
+
+Every backend/frontend milestone requires Pedro’s recorded persona sign-off and submission-checklist review; see the [PM track](prd/README.md#milestone-level-pm-track). Pedro makes final scope-cut decisions under time pressure with owner input, documenting rationale, persona impact and any compliance conflict; verification gates remain in force.
 
 ### Day-1 organiser checklist (answers pending)
 
+Pedro owns this checklist, asks organisers and records dated answers here and in the compliance matrix, including pending questions and affected gates. No organiser approval is implied.
+
 - Ask whether one-off attributed collection/scraping is allowed and curated static datasets satisfy the source requirement. Glasgow remains hand-curated regardless.
+- Ask what AI assistance must be disclosed in the app, documentation and submission, and in what format; keep the current disclosure while awaiting an answer.
 - Ask about featuring a sponsor-adjacent product such as LISA in a recommendation; our baseline keeps it unranked information.
 - Ask whether a single-persona Jamie demo is acceptable, with Alex optional as a second run.
 
 ## 12. Remaining open questions / risks
 
-Resolved by this revision: Jamie leads; six groups chosen; rail spend is self-reported; financial products are excluded; PE licences are AGPL-3.0; Scottish scheme selection and student general exclusions are known. Do not reopen these as unverified basics.
+Pedro owns this list, triages questions and assigns owners/next actions; technical owners remain responsible for evidence. Conflicts are recorded explicitly before resolution.
 
-1. SWE 2: encode the complete student exception/student-income rules and test lone-parent cases; independently compare residual CTR with Glasgow's calculator/adviser. Supplied Jamie result is a model regression, not legal validation.
-2. SWE 3: pin local PE/package/metadata versions, capture exact success/axes shapes, measure packaging/startup and local/hosted parity; determine hosted rate limits/retention. AGPL is verified; distribution obligations still need to be met.
-3. SWE 2 + SWE 3: populate exact reviewed rule dates, Glasgow application links, band-bill components (water/sewerage separately), current provider offers/availability and snapshot redistribution terms. No snapshot exists yet.
-4. Designer 1 + SWE 2: current SAAS/UofG fund eligibility/deadlines and CSP education mapping before any secondary quantification; 2026/27 supplier WHD conditions remain unresolved.
-5. Designers: test effort ranges, value scenarios, obligations and sensitivity wording with Jamie-like proxies; no measured award probabilities yet.
-6. All: obtain day-1 organiser answers, assign named people to role owners, choose demo hardware and publish measured startup/performance. External AI retention/provider review is needed only if uploads are pursued as stretch.
+Resolved by this revision: Pedro is PM across both teams; Jamie leads; six groups chosen; rail spend is self-reported; financial products are excluded; PE licences are AGPL-3.0; Scottish scheme selection and student general exclusions are known. Do not reopen these as unverified basics.
+
+1. Kay owns student exception/student-income rule entries and Glasgow residual CTR comparison; Marcus owns their PE-facing gates/reconciliation and second review. Test lone-parent cases. Supplied Jamie result is a model regression, not legal validation.
+2. Marcus: pin local PE/package/metadata versions, capture exact success/axes shapes, measure packaging/startup and local/hosted parity; determine hosted rate limits/retention. AGPL is verified; distribution obligations still need to be met.
+3. Kay, with Marcus as second reviewer: populate exact reviewed rule dates, Glasgow application links, band-bill components (water/sewerage separately), current provider offers/availability and snapshot redistribution terms. No snapshot exists yet.
+4. Abdu and Sophina own secondary signposting presentation; Kay reviews current SAAS/UofG eligibility/deadlines and WHD supplier terms; Marcus tests CSP PE education mapping before any secondary quantification. Internal frontend split is a kickoff question.
+5. Pedro: run quick student tests and five Jamie-like parent proxy sessions on effort ranges, value scenarios, obligations and sensitivity wording, with Abdu/Sophina supporting and implementing findings; seek a money adviser’s review of Jamie and feed findings into the PRDs. No measured award probabilities or completed user tests yet.
+6. Pedro: obtain/record day-one organiser answers and own demo/pitch and scope decisions. Marcus/Kay and Abdu/Sophina confirm suggested work splits; Marcus records demo hardware and measured startup/performance. External AI retention/provider review is needed only if uploads are pursued as stretch.
+7. Marcus with Kay and frontend: resolve the [documented contract gaps](prd/interfaces.md#open-contract-questions), including postcode transport, freshness date and evaluated rule traces, before affected features are built. **Unverified — check before build**; do not invent fields or silently change behaviour.
 
 ## 13. Brief traceability
 
-[Compliance matrix](brief-compliance.md) maps the brief to design and missing build evidence. The repository is documentation, not a completed entitlement service.
+Pedro owns [the compliance matrix](brief-compliance.md) and checks its submission checklist before each milestone. It maps the brief to design and missing build evidence. The repository is documentation, not a completed entitlement service.

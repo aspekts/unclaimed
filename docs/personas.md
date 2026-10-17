@@ -1,6 +1,6 @@
 # Personas and one decision
 
-Synthetic design personas, not eligibility determinations. **Jamie is the one named primary user.**
+Synthetic design personas, not eligibility determinations. **Jamie is the one named primary user.** Pedro (`PedroMarkFernandes`) owns Jamie and the student personas, runs user testing and signs off each backend/frontend milestone's persona check; see the [PM track](prd/README.md#milestone-level-pm-track).
 
 | Role / persona | Starting facts | Need and success |
 | --- | --- | --- |
