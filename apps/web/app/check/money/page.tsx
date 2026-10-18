@@ -1,11 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { errorFor, FieldErrorText, FormStep, MoneyInput, NotSure, PeriodChoice } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
-import { validateMoney, type Draft, type FieldError } from "@/lib/facts";
+import { parsePounds, validateMoney, type Draft, type FieldError } from "@/lib/facts";
 import { useStore } from "@/lib/store";
 
 export default function MoneyStep() {
@@ -16,10 +16,32 @@ export default function MoneyStep() {
   const rentError = errorFor(errors, "rent");
   const ctaxError = errorFor(errors, "ctax");
   const savingsError = errorFor(errors, "savings");
+  const rent = draft.rentUnknown ? null : parsePounds(draft.rent);
+
+  // Reacts to what's been typed, never to how much: no comment on the size of a bill or savings.
+  const say =
+    draft.rentUnknown || draft.councilTaxUnknown || draft.savingsUnknown ? (
+      <Fragment key="unknown">
+        <strong>No problem.</strong> Unknown stays unknown, never £0.
+      </Fragment>
+    ) : rent === 0 ? (
+      <Fragment key="no-rent">
+        <strong>No rent, noted.</strong> Help with council tax may still apply.
+      </Fragment>
+    ) : rent ? (
+      <Fragment key="rent">
+        <strong>Renting, noted.</strong> Rent can count towards help with housing costs.
+      </Fragment>
+    ) : (
+      <Fragment key="ask">
+        <strong>Rough figures are fine.</strong> You can change them before we check.
+      </Fragment>
+    );
 
   return (
     <FormStep
       mascot="money"
+      say={say}
       eyebrow="Step 3 of 4"
       title="Your home and money"
       lede="Rent and council tax decide how much help with housing costs you could get. If you don't know an amount, tick Not sure."

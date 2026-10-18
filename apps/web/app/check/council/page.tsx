@@ -30,12 +30,7 @@ export default function CouncilStep() {
             <strong>Some support won&apos;t be checked.</strong> We only cover council tax help in Glasgow City. Your
             plan will show it as not checked.
           </Fragment>
-        ) : (
-          <Fragment key="ask">
-            <strong>Glasgow City is fully covered.</strong> Elsewhere in Scotland, some council tax help can&apos;t be
-            checked.
-          </Fragment>
-        )
+        ) : null
       }
       errors={errors}
       back="/check/ready"

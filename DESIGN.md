@@ -399,7 +399,7 @@ Every notice has a leading icon, a bold lead-in sentence and normal-weight follo
 ### Navigation
 - **Header:** a white bar with a 1px divider, the wordmark on the left and utilities on the right ("Get free advice" link, location chip, "Start again").
 - **Intake stepper:** a vertical list of 48px rows with 6px corners.
-  - Done steps get a filled blue 28px circle with a tick.
+  - Done steps get a filled blue 28px circle with a white capybara paw print (`Icon name="paw"`, four toes like his front feet). The row text and "(done)" carry the meaning.
   - The current step gets a white card row, a blue-outlined circle, `aria-current="step"` and 600 weight.
   - Upcoming steps get a grey-outlined circle (1.5px Control Edge, which is dashed when the step is not yet reachable).
   - Rows take a Tint fill on hover.
@@ -431,10 +431,11 @@ The capybara (`components/Capybara.tsx`, drawn from `docs/capybara_v2.svg`) is t
   - **Drawn like him:** white fill, a 2.5px border in his outline colour `#3A2A1A` (allowed here because the bubble is part of the mascot), 18px corners, a soft shadow and a curved tail that joins the outline without a seam. Text is Ink at 15px (14px on phones), with the first sentence at 600. No icon, no tint.
   - **Placement:** to his left, tail at his mouth, 8px clear of the card. Screens that speak reserve the room above the card (104px, or 134px on phones), so a message appearing or changing never moves the card. Only past that (320px or 200% zoom) does the room grow, and it still never overlaps.
   - **Motion:** it pops out of the tail (380ms, exponential ease-out) 500ms after arrival and again when its message changes. It is never dismissed or timed out.
-  - **Where:** step 1 always speaks about council coverage (it replaces the in-card coverage notice), step 2 about unknown earnings, and step 4 about unsure existing support. Step 3, follow-up questions and review have none, because their ledes and hints already answer the question.
+  - **Where:** the warm-up and steps 1–4 speak, and each one reacts to the answer so far, with the most relevant answer winning. The warm-up reacts to confidence. Step 1 reacts to council coverage, which replaces the in-card coverage notice. Step 2 reacts to unknown earnings, a student, children or a partner, and step 3 to Not sure, no rent or rent. Step 4 reacts to how many are ticked. Each message has a `key`, so the bubble pops only when the message changes, never on each keystroke. Reactions note the answer, never the size of an amount. Follow-up questions and review have no bubble, because their ledes and hints already answer the question.
   - **Length:** a bold lead-in plus one sentence. Anything longer belongs in the card.
 - **Accessibility:** always `aria-hidden`. The bubble is real text in a `role="status"` region, so a changed message is announced. Headings and copy carry the meaning, and the page reads the same without him.
 - **Tone:** `cheer` and `proud` celebrate having a plan, never an amount of money.
+- **Easter egg:** clicking or tapping a peeking capybara three times quickly (within 700ms of each other) drops a yuzu on his head, after the onsen capybara. It drops, squashes and settles while he plays his reaction, and under reduced motion it just appears. It stays on every peeking capybara for the rest of the visit, but it is held in memory only, so a reload clears it. It never appears on status screens. Its yellow `#F4C542`, pores `#C9971C` and leaf `#5E8C3A` are the only exception to "no warm accent", and only on the yuzu.
 
 ### Sample-data banner (signature)
 This is a full-width Tint band above the header on every sample screen. It holds a "SAMPLE DATA" slate tag, a plain sentence naming the made-up household, and a right-aligned "Use my own answers" link in Ink Soft.

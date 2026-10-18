@@ -1,6 +1,6 @@
 "use client";
 
-import { isValidElement, useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { isValidElement, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Question } from "@/lib/types";
 import s from "./Capybara.module.css";
 
@@ -286,6 +286,19 @@ const MAGNIFIER = (
   </g>
 );
 
+/** Easter egg: the onsen capybara's yuzu, balanced on his head. Its colours are the egg's alone. */
+const YUZU = (
+  <g>
+    <ellipse cx={350} cy={346} rx={56} ry={47} fill="#F4C542" {...ink} />
+    <path d="M314 336 A34 28 0 0 1 336 312" fill="none" stroke={PAPER} strokeWidth={8} strokeLinecap="round" opacity={0.75} />
+    {[[372, 352], [388, 334], [360, 372]].map(([cx, cy]) => (
+      <circle key={cx} cx={cx} cy={cy} r={3.5} fill="#C9971C" />
+    ))}
+    <path d="M352 300 L350 308" {...ink} strokeWidth={7} />
+    <path d="M354 300 C370 276 402 272 418 282 C404 302 378 310 354 300 Z" fill="#5E8C3A" {...ink} strokeWidth={7} />
+  </g>
+);
+
 // ---- Poses -------------------------------------------------------------------------------
 
 type Spec = {
@@ -388,7 +401,7 @@ export function Peek({
             </svg>
           </p>
         )}
-        <Capybara pose={pose} autoplay={autoplay} className={s.peek} />
+        <Capybara pose={pose} autoplay={autoplay} className={s.peek} pettable />
       </div>
       {children}
     </div>
@@ -397,6 +410,11 @@ export function Peek({
 
 const PLAY_MS = 1800;
 const EVERY_MS = 4000;
+
+// Three quick clicks (or taps) on a pettable capybara drop the yuzu. Once found it stays on him
+// for the rest of the visit; a reload starts fresh, since nothing is stored.
+const PET_MS = 700;
+let yuzuFound = false;
 
 /** The body below the neck, where merged arms lose their outline. */
 const TORSO =
@@ -407,11 +425,14 @@ export function Capybara({
   size = 160,
   idle,
   autoplay,
+  pettable,
   className,
 }: {
   pose: Pose;
   size?: number;
   idle?: boolean;
+  /** Can find the yuzu easter egg. Only peeking placements are, never a status screen. */
+  pettable?: boolean;
   /** Play the reaction on arrival and again every 4s (or every given ms) while the screen stays up. */
   autoplay?: boolean | number;
   className?: string;
@@ -420,6 +441,20 @@ export function Capybara({
   const p = POSES[pose];
   const [hover, setHover] = useState(false);
   const [auto, setAuto] = useState(false);
+  const [yuzu, setYuzu] = useState<"none" | "drop" | "rest">(() => (pettable && yuzuFound ? "rest" : "none"));
+  const pets = useRef({ n: 0, at: 0 });
+
+  const pet = () => {
+    const now = performance.now();
+    const p = pets.current;
+    p.n = now - p.at < PET_MS ? p.n + 1 : 1;
+    p.at = now;
+    if (p.n < 3 || yuzu !== "none") return;
+    yuzuFound = true;
+    setYuzu("drop");
+    setAuto(true);
+    window.setTimeout(() => setAuto(false), PLAY_MS);
+  };
 
   useEffect(() => {
     if (!autoplay || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -470,6 +505,7 @@ export function Capybara({
       focusable="false"
       onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)}
       onPointerLeave={() => setHover(false)}
+      onClick={pettable ? pet : undefined}
     >
       <defs>
         <radialGradient id={shade}>
@@ -534,6 +570,7 @@ export function Capybara({
           {armAt(FAR, p.far)}
           {p.near && armAt(NEAR, p.near)}
           {p.tieFront && tie}
+          {yuzu !== "none" && <g className={`${s.yuzu} ${yuzu === "drop" ? s.drop : ""}`}>{YUZU}</g>}
         </g>
       </g>
     </svg>

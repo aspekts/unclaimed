@@ -37,6 +37,16 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   check: <path d="M20 6 9 17l-5-5" />,
+  // Filled, not stroked: a capybara's front paw print (four toes) for done stepper steps.
+  paw: (
+    <g fill="currentColor" stroke="none">
+      <path d="M12 11.5c-3 0-5.5 3.2-5.5 5.6 0 1.7 1.3 2.6 2.9 2.6 1 0 1.6-.5 2.6-.5s1.6.5 2.6.5c1.6 0 2.9-.9 2.9-2.6 0-2.4-2.5-5.6-5.5-5.6Z" />
+      <ellipse cx="5.4" cy="10.4" rx="1.9" ry="2.3" transform="rotate(-25 5.4 10.4)" />
+      <ellipse cx="9.3" cy="6.6" rx="2" ry="2.5" transform="rotate(-8 9.3 6.6)" />
+      <ellipse cx="14.7" cy="6.6" rx="2" ry="2.5" transform="rotate(8 14.7 6.6)" />
+      <ellipse cx="18.6" cy="10.4" rx="1.9" ry="2.3" transform="rotate(25 18.6 10.4)" />
+    </g>
+  ),
   shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4" />,
   refresh: <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5" />,
   close: <path d="M18 6 6 18M6 6l12 12" />,

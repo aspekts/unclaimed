@@ -44,7 +44,7 @@ export function Stepper() {
                     className={`${s.stepRow} ${s.stepDone}`}
                   >
                     <span aria-hidden="true" className={s.markerDone}>
-                      <Icon name="check" size={16} stroke={3} />
+                      <Icon name="paw" size={16} />
                     </span>
                     <span>
                       {step.label} <span className="sr-only">(done)</span>

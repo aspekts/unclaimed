@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { errorFor, FieldErrorText, FormStep, MoneyInput, NotSure, PeriodChoice } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
@@ -69,15 +69,39 @@ export default function HouseholdStep() {
       ...d,
       people: d.people.map((p) => (p.key === key ? { ...p, ...patch } : p)),
     }));
+  const children = draft.people.filter((p) => p.relationship === "child").length;
+
+  // He reacts to the answer that matters most so far; the key re-pops the bubble only when the message changes.
+  const say = draft.people.some((p) => p.relationship !== "child" && p.earningsUnknown) ? (
+    <Fragment key="unknown">
+      <strong>That&apos;s fine.</strong> We&apos;ll treat it as unknown, not £0.
+    </Fragment>
+  ) : draft.people[0].student === "yes" ? (
+    <Fragment key="student">
+      <strong>Studying, noted.</strong> Student rules work differently, so we&apos;ll check them carefully.
+    </Fragment>
+  ) : children > 1 ? (
+    <Fragment key="children">
+      <strong>A full house!</strong> Some support is paid for each child, so count everyone.
+    </Fragment>
+  ) : children ? (
+    <Fragment key="child">
+      <strong>A family home.</strong> Some support is only for households with children.
+    </Fragment>
+  ) : draft.people.some((p) => p.relationship === "partner") ? (
+    <Fragment key="partner">
+      <strong>Two of you, noted.</strong> Some support looks at both your incomes together.
+    </Fragment>
+  ) : (
+    <Fragment key="ask">
+      <strong>Not sure what someone earns?</strong> Tick Not sure. We&apos;ll treat it as unknown, not £0.
+    </Fragment>
+  );
 
   return (
     <FormStep
       mascot="household"
-      say={
-        <>
-          <strong>Not sure what someone earns?</strong> Tick Not sure. We&apos;ll treat it as unknown, not £0.
-        </>
-      }
+      say={say}
       eyebrow="Step 2 of 4"
       title="Who lives with you?"
       lede="Support depends on who's in your household. Include everyone who lives in your home, up to 10 people."
