@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from dataclasses import replace
 from unittest.mock import Mock
@@ -35,6 +36,20 @@ def _deps(pack):
 
 def route_rule(document):
     return next(r for r in document["rules"] if r["role"] == ROUTE_ROLE)
+
+
+def edited_pack(module, tmp_path, edit, predicates=None):
+    """A fixture copy of `module`'s committed pack with `edit` applied, loaded publicly."""
+    document = json.loads((RULES_DIR / module.VERSION / "pack.json").read_text())
+    edit(document)
+    raw = (json.dumps(document, indent=2) + "\n").encode()
+    (tmp_path / module.VERSION).mkdir()
+    (tmp_path / module.VERSION / "pack.json").write_bytes(raw)
+    entry = {"version": module.VERSION, "path": f"{module.VERSION}/pack.json"}
+    entry["sha256"] = hashlib.sha256(raw).hexdigest()
+    manifest = {"schema": "unclaimed.rule-manifest/1", "packs": [entry]}
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
+    return load_pack(module.VERSION, predicates or module.PREDICATES, tmp_path)
 
 
 @pytest.fixture(params=[glasgow, standin], ids=["glasgow", "standin"])
@@ -91,20 +106,21 @@ def test_student_funding_and_bill_refine_amounts(deps):
     assert question_impacts(request, deps)["council-tax-band"] == "changes_amount"
 
 
-def test_jamie_later_route_question_precedes_amount_and_flips_plan(deps):
+def test_jamie_later_route_question_precedes_amount_and_flips_plan(pack, tmp_path):
     # A second adult with unknown student status makes SPD versus no relief an open route.
     request = profiles.request("jamie", mode="live")
     request["facts"]["people"].append(
         {"id": "flatmate", "age": 25, "relationship_to_applicant": "other"}
     )
-    pack = copy.copy(deps.rules)
     amount = "broadband-current-monthly-pence"
     gate = "non-disregarded-adult-count"
-    pack._questions = tuple(sorted(pack.questions(), key=lambda q: (q.id != amount, q.id != gate)))
-    deps = replace(deps, rules=pack)
-    assert [q.id for q in pack.questions()].index(amount) < [q.id for q in pack.questions()].index(
-        gate
-    )
+
+    def amount_first(document):
+        document["questions"].sort(key=lambda q: (q["id"] != amount, q["id"] != gate))
+
+    deps = _deps(edited_pack(pack, tmp_path, amount_first))
+    order = [q.id for q in deps.rules.questions()]
+    assert order.index(amount) < order.index(gate)
     question = next_question(request, deps)["data"]["question"]
     assert question["id"] == gate
     assert question["decision_impact"] == "changes_plan"
