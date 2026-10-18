@@ -20,13 +20,13 @@ The API rate-limits each client address. Behind this proxy, every browser shares
 
 ## Checks
 
-`npm run lint`, `npx tsc --noEmit`, `npm run build` and `npm test`. The tests use `node --test` with native type stripping. They cover:
+`npm run lint`, `npx tsc --noEmit`, `npm run build` and `npm test`. The tests run `.ts` files through `node --test` with Node's built-in type stripping, so they need Node 22.18 or later (`engines`). CI uses the version in `.nvmrc` (24). On a fresh checkout, run `npx next typegen` (or a build) before `tsc`, because `next-env.d.ts` and the route types are generated. `.github/workflows/web.yml` runs all of these on changes to `apps/web`, `api/openapi.yaml` or `data/fixtures`. They cover:
 
 - the fact mapping and money bounds
 - the envelope guard, `Retry-After` handling and request-error mapping
 - follow-up answer invalidation
 - plan copy and the "what you told us" playback
-- a contract test that checks every `data/fixtures` response against the response guards and `api/openapi.yaml`
+- a contract test that checks every `data/fixtures` response against the response guards and `api/openapi.yaml`, and breaks each contract member in turn to check that the guards reject it
 
 ## Screens and API wiring
 
@@ -52,4 +52,3 @@ Facts, answers and results live only in React state (`lib/store.tsx`). Nothing g
 
 - **Hosted-calculator consent (prototype S14):** the backend keeps hosted PolicyEngine disabled (ADR 0007).
 - **Postcode lookup:** `POST /v1/councils/resolve` exists, but the prototype asks for the council only.
-- **Web CI workflow.**
