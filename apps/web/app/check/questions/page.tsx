@@ -175,6 +175,7 @@ function QuestionForm({ question: q, index, saved }: { question: Question; index
       eyebrow={`${stepProgress(5)} · Question ${index + 1}`}
       title={q.prompt}
       lede={q.why}
+      note={q.impact_note}
       errors={errors}
       back={() => (index ? setQuestionIndex(index - 1) : router.push("/check/support"))}
       onSubmit={submit}

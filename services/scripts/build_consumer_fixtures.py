@@ -48,7 +48,7 @@ def render(body: dict) -> str:
 
 def main() -> None:
     for name, body in build().items():
-        (FIXTURES / name).write_text(render(body))
+        (FIXTURES / name).write_text(render(body), encoding="utf-8", newline="\n")
         print("wrote", name)
 
 
