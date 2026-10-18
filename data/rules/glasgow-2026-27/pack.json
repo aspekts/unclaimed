@@ -422,6 +422,7 @@
       "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
+      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states no effective date: legislation.gov.uk/uksi/2013/376/regulation/14 lists amendment versions from 2013-04-29 with no commencement note or end date; gov.uk/universal-credit/eligibility states none (checked 2026-10-18). Nulling the placeholders is issue #52.",
       "verification": "verified",
       "source_ids": [
         "gov-uk-uc-students",
@@ -470,6 +471,7 @@
       "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
+      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states in force 2022-04-01, no end date, amended 2022-03-31 and 2023-04-01: legislation.gov.uk/ssi/2021/249/regulation/20 (checked 2026-10-18). Nulling the placeholders is issue #52.",
       "verification": "unverified_check_before_build",
       "source_ids": [
         "ctr-scotland-regulations-2021",
@@ -522,6 +524,7 @@
       "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
+      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states no effective date: depends on SAAS funding rules, saas.gov.uk/files/447/saas-student-funding-key-facts.pdf, which is not date-checked (checked 2026-10-18). Nulling the placeholders is issue #52.",
       "verification": "verified",
       "source_ids": [
         "gov-uk-uc-students",
@@ -573,6 +576,7 @@
       "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
+      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states no effective date; page last updated 2026-04-01 only: mygov.scot/council-tax/discounts-exemptions-and-reductions (checked 2026-10-18). Nulling the placeholders is issue #52.",
       "verification": "unverified_check_before_build",
       "source_ids": [
         "mygov-council-tax-discounts"
@@ -631,6 +635,7 @@
       "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
+      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states no effective date; page last updated 2022-11-14 only: mygov.scot/scottish-child-payment (checked 2026-10-18). Nulling the placeholders is issue #52.",
       "verification": "unverified_check_before_build",
       "source_ids": [
         "mygov-scottish-child-payment"
@@ -675,6 +680,7 @@
       "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
+      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states no effective or last-updated date: transport.gov.scot/concessionary-travel/under-22s-free-bus-travel (checked 2026-10-18). Nulling the placeholders is issue #52.",
       "verification": "unverified_check_before_build",
       "source_ids": [
         "transport-scotland-ypfbt"
@@ -718,6 +724,7 @@
       "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
+      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states no offer effective dates; page last updated 2026-10-02 only: ofcom.org.uk/phones-and-broadband/saving-money/social-tariffs (checked 2026-10-18). Nulling the placeholders is issue #52.",
       "verification": "verified",
       "source_ids": [
         "ofcom-social-tariffs-guidance"
