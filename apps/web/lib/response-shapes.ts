@@ -1,0 +1,154 @@
+// Runtime checks for the fields consumed by the UI. Additional contract fields are retained.
+type Check = (value: unknown) => boolean;
+const text: Check = (value) => typeof value === "string";
+const bool: Check = (value) => typeof value === "boolean";
+const integer: Check = (value) => Number.isSafeInteger(value);
+const nullable =
+  (check: Check): Check =>
+  (value) =>
+    value === null || check(value);
+const optional =
+  (check: Check): Check =>
+  (value) =>
+    value === undefined || check(value);
+const list =
+  (check: Check): Check =>
+  (value) =>
+    Array.isArray(value) && value.every(check);
+const oneOf =
+  (...values: unknown[]): Check =>
+  (value) =>
+    values.includes(value);
+const fields =
+  (members: Record<string, Check>): Check =>
+  (value) =>
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.entries(members).every(([key, check]) => check((value as Record<string, unknown>)[key]));
+
+export const isSource = fields({
+  id: text,
+  url: text,
+  last_checked_at: nullable(text),
+  verification: oneOf("verified", "unverified_check_before_build"),
+  badge: oneOf("model_estimate", "curated_official_rule", "stale", "synthetic", "conflict"),
+  effective_from: optional(nullable(text)),
+  effective_to: optional(nullable(text)),
+  licence: optional(nullable(text)),
+  role: optional(oneOf("calculation_provider", "decision_data", "freshness_only")),
+});
+const range = fields({
+  lower_pence: nullable(integer),
+  upper_pence: nullable(integer),
+  value_basis: oneOf(
+    "first_year_cash",
+    "first_year_bill_saving",
+    "restricted_savings",
+    "unknown",
+    "first_year_portfolio",
+  ),
+});
+const strings = list(text);
+const action = fields({
+  entitlement_id: text,
+  rank: integer,
+  eligibility: oneOf("eligible", "conditional", "unknown"),
+  value: range,
+  likelihood: oneOf("certain", "likely", "possible"),
+  rule_ids: strings,
+  source_ids: strings,
+  prerequisite_ids: strings,
+  apply_url: nullable(text),
+  effort_minutes_range: fields({ lower: integer, upper: integer, basis: text }),
+  exclusive_group: nullable(text),
+  assumptions: strings,
+  ongoing_obligations: strings,
+  waiting_time_note: text,
+  risks: strings,
+});
+const assessment = fields({
+  headline: range,
+  actions: list(action),
+  sources: list(isSource),
+  reconciliations: list(
+    fields({
+      entitlement_id: text,
+      model_annual_pence: nullable(integer),
+      adjusted_annual_pence: nullable(integer),
+      status: oneOf("overridden", "unresolved"),
+      reason: text,
+      rule_ids: strings,
+    }),
+  ),
+  omitted_entitlement_ids: strings,
+  rule_pack_version: text,
+  model_version: nullable(text),
+  financial_information: list(
+    fields({ id: text, information: text, required_contribution_note: text, risks: strings, source_ids: strings }),
+  ),
+  ranking: fields({
+    calibrated: bool,
+    assumptions: strings,
+    sensitivity_note: text,
+    quick_wins_max_minutes: nullable(integer),
+  }),
+  council_tax_liability: fields({
+    baseline_annual_pence: nullable(integer),
+    route: oneOf("exempt", "single_person_discount", "none", "unknown"),
+    residual_before_ctr_annual_pence: nullable(integer),
+    ctr_annual_pence: nullable(integer),
+  }),
+  estimate_notice: text,
+  referral_urls: strings,
+});
+const question = fields({
+  id: text,
+  prompt: text,
+  why: text,
+  answer_type: oneOf("boolean", "number", "integer", "choice", "date", "id"),
+  choices: strings,
+  can_skip: bool,
+  unit: optional(oneOf("pence", "count", "hours", null)),
+  minimum: optional(nullable(integer)),
+  maximum: optional(nullable(integer)),
+});
+const nextQuestion: Check = (value) => {
+  if (!fields({ complete: bool, question: nullable(question) })(value)) return false;
+  const next = value as { complete: boolean; question: unknown };
+  return next.complete === (next.question === null);
+};
+const catalogue = fields({
+  entitlements: list(fields({ id: text, name: text, scope: oneOf("core", "secondary_information") })),
+  sources: list(isSource),
+});
+const rule = fields({
+  id: text,
+  version: text,
+  jurisdiction: text,
+  effective_from: nullable(text),
+  effective_to: nullable(text),
+  predicates: strings,
+  explanation_template: text,
+  sources: list(isSource),
+  verification: oneOf("verified", "unverified_check_before_build"),
+});
+const health = fields({
+  sources: list(
+    fields({
+      source_id: text,
+      status: oneOf("available", "stale", "unavailable", "unknown"),
+      checked_at: nullable(text),
+      version: nullable(text),
+    }),
+  ),
+});
+
+export function isResponseData(path: string, value: unknown): boolean {
+  if (path === "/assessments") return assessment(value);
+  if (path === "/questions/next") return nextQuestion(value);
+  if (path === "/entitlements") return catalogue(value);
+  if (path.startsWith("/rules/")) return rule(value);
+  if (path === "/sources/health") return health(value);
+  return false;
+}

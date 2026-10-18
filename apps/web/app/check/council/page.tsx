@@ -6,18 +6,23 @@ import { errorFor, FieldErrorText, FormStep, NotSure } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
 import { matchCouncil, SCOTTISH_COUNCILS, validateCouncil, type FieldError } from "@/lib/facts";
+import { stepProgress } from "@/components/Stepper";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { useKeepDocumentTitle } from "@/lib/useKeepDocumentTitle";
 import { useStore } from "@/lib/store";
 
 export default function CouncilStep() {
   const { draft, updateDraft } = useStore();
   const [errors, setErrors] = useState<FieldError[]>([]);
   const router = useRouter();
+  useDocumentTitle("Which council area do you live in?", errors.length > 0);
+  useKeepDocumentTitle("Which council area do you live in?", errors.length > 0);
   const error = errorFor(errors, "council");
   const match = matchCouncil(draft.council);
 
   return (
     <FormStep
-      eyebrow="Step 1 of 4"
+      eyebrow={stepProgress(1)}
       title="Which council area do you live in?"
       lede="We use this to pick the Scottish and local rules that apply to you. We never ask for your address."
       errors={errors}
@@ -48,7 +53,7 @@ export default function CouncilStep() {
             disabled={draft.councilUnknown}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "council-hint council-error" : "council-hint"}
-            onChange={(e) => updateDraft((d) => ({ ...d, council: e.target.value }))}
+            onChange={(e) => { setErrors([]); updateDraft((d) => ({ ...d, council: e.target.value })); }}
           />
           <datalist id="council-list">
             {SCOTTISH_COUNCILS.map((c) => (
@@ -58,7 +63,7 @@ export default function CouncilStep() {
           <NotSure
             id="council-unknown"
             checked={draft.councilUnknown}
-            onChange={(councilUnknown) => updateDraft((d) => ({ ...d, councilUnknown }))}
+            onChange={(councilUnknown) => { setErrors([]); updateDraft((d) => ({ ...d, councilUnknown })); }}
           />
         </div>
         <FieldErrorText id="council-error" message={error} />
