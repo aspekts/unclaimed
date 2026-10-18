@@ -2,28 +2,25 @@
 
 // Transient household state. In memory only: no localStorage, URL, logs or analytics.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { applyDraftEdit, type IntakeState } from "./draft-update";
 import { entitlements } from "./api";
 import { emptyDraft, toFacts, type Draft } from "./facts";
 import { SAMPLES, type Sample } from "./samples";
-import type { Answer, Assessment, Envelope, Facts, Mode } from "./types";
+import type { Answer, Assessment, Envelope, Facts, Mode, Question } from "./types";
 
 /** One follow-up question, answered or skipped, in the order it was asked. */
 export interface AnswerRecord extends Answer {
   prompt: string;
   display: string;
   skipped: boolean;
+  question?: Question;
+  raw?: string;
 }
 
-interface State {
-  draft: Draft;
-  answers: AnswerRecord[];
-  sample: Sample | null;
-  result: Envelope<Assessment> | null;
-}
 
-const initial = (): State => ({ draft: emptyDraft(), answers: [], sample: null, result: null });
+const initial = (): IntakeState => ({ draft: emptyDraft(), answers: [], sample: null, result: null, answersCleared: false, questionIndex: null });
 
-interface Store extends State {
+interface Store extends IntakeState {
   catalogue: Record<string, string>;
   facts: Facts;
   skipped: string[];
@@ -31,6 +28,7 @@ interface Store extends State {
   /** Any fact edit invalidates follow-up answers and the displayed plan. */
   updateDraft: (fn: (d: Draft) => Draft) => void;
   setAnswers: (answers: AnswerRecord[]) => void;
+  setQuestionIndex: (index: number | null) => void;
   setResult: (result: Envelope<Assessment> | null) => void;
   startSample: (sample: Sample) => void;
   reset: () => void;
@@ -53,10 +51,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const updateDraft = useCallback(
     (fn: (d: Draft) => Draft) =>
-      setState((s) => ({ ...s, draft: fn(s.draft), answers: [], sample: null, result: null })),
+      setState((s) => applyDraftEdit(s, fn(s.draft))),
     [],
   );
-  const setAnswers = useCallback((answers: AnswerRecord[]) => setState((s) => ({ ...s, answers, result: null })), []);
+  const setAnswers = useCallback((answers: AnswerRecord[]) => setState((s) => ({ ...s, answers, result: null, answersCleared: false })), []);
+  const setQuestionIndex = useCallback((questionIndex: number | null) => setState((s) => ({ ...s, questionIndex })), []);
   const setResult = useCallback((result: Envelope<Assessment> | null) => setState((s) => ({ ...s, result })), []);
   const startSample = useCallback((sample: Sample) => setState({ ...initial(), sample }), []);
   const reset = useCallback(() => setState(initial()), []);
@@ -71,11 +70,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       mode: state.sample ? "offline_demo" : "live",
       updateDraft,
       setAnswers,
+      setQuestionIndex,
       setResult,
       startSample,
       reset,
     };
-  }, [state, catalogue, updateDraft, setAnswers, setResult, startSample, reset]);
+  }, [state, catalogue, updateDraft, setAnswers, setQuestionIndex, setResult, startSample, reset]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

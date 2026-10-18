@@ -88,14 +88,19 @@
   font-weight: 600;
 }
 .marker {
-  background: var(--text-muted);
-  color: var(--surface);
+  border: 1.5px solid var(--border-control);
+  background: var(--surface);
+  color: var(--text-muted);
 }
 .markerDashed {
   border: 1.5px dashed var(--border-control);
   background: var(--surface);
 }
-.markerCurrent,
+.markerCurrent {
+  border: 2px solid var(--blue);
+  background: var(--surface);
+  color: var(--blue);
+}
 .markerDone {
   background: var(--blue);
   color: var(--surface);
@@ -144,8 +149,11 @@
 .cardHead {
   padding: 16px 24px;
   border-bottom: 1px solid var(--border);
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
+  color: var(--text-muted);
+  text-transform: none;
+  letter-spacing: normal;
 }
 .cardBody {
   padding: clamp(20px, 4vw, 28px) clamp(16px, 4vw, 24px);
@@ -163,10 +171,12 @@
 .eyebrow {
   font-size: 15px;
   font-weight: 600;
-  color: var(--blue);
+  color: var(--text-muted);
+  text-transform: none;
+  letter-spacing: normal;
 }
 .title {
-  font-size: clamp(26px, 5vw, 30px);
+  font-size: clamp(28px, 6vw, 36px);
   line-height: 1.15;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -503,13 +513,15 @@
   border: 0;
   border-radius: 6px;
   background: none;
-  color: var(--error);
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
   font-weight: 600;
   font-size: 16px;
   cursor: pointer;
 }
 .remove:hover {
-  background: var(--error-bg);
+  background: var(--tint);
 }
 .add {
   display: flex;
