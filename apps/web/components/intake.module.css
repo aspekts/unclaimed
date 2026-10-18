@@ -190,6 +190,11 @@
   color: var(--text-strong);
   max-width: 56ch;
 }
+.note {
+  font-size: 16px;
+  color: var(--text-muted);
+  max-width: 56ch;
+}
 .formFooter,
 .reviewFooter {
   display: flex;
