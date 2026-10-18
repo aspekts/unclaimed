@@ -7,6 +7,7 @@ import { Header } from "@/components/Header";
 import { Icon } from "@/components/Icon";
 import { assess } from "@/lib/api";
 import { ADVICE_URL } from "@/lib/copy";
+import { partialResultImpact } from "@/lib/request-errors";
 import { intakeFailure, type IntakeFailure } from "@/lib/intake-failure";
 import { IntakeFailureDetails, MissingAnswers, RetryWait } from "@/components/IntakeFailureDetails";
 import { hasUncommittedFacts } from "@/lib/draft-update";
@@ -72,7 +73,13 @@ export default function Checking() {
           setResult(result.envelope);
           setLinkedErrors([]);
           setDone({ tag, name: "ready" });
-        } else setDone({ tag, name: "failed", failure: failureFor(result, f.answers ?? []) });
+        } else {
+          const failure = failureFor(result, f.answers ?? []);
+          if (!result.network && failure.kind === "unavailable" && result.envelope.errors.length) {
+            failure.message = "We couldn't produce a plan from the sources available. Your answers are still here. " + result.envelope.errors.map((error) => error.message).join(" ");
+          }
+          setDone({ tag, name: "failed", failure });
+        }
       })
       .catch(() => {});
     return () => controller.abort();
@@ -121,6 +128,13 @@ export default function Checking() {
                 ? "A plan based on synthetic sample answers."
                 : "Up to three things to claim, in the order to do them."}
             </p>
+            {(store.result?.degraded || !!store.result?.errors.length) && <div className="notice notice-caution">
+              <div><strong>Your plan has limitations.</strong>
+                <p>Some estimates or evidence could not be confirmed. Any independent results are still shown; missing estimates are unknown.</p>
+                {store.result.errors.length > 0 ? <ul className={s.messages}>{store.result.errors.map((error, i) => <li key={i}>{partialResultImpact(error.code) && <p>{partialResultImpact(error.code)}</p>}{error.message} ({error.code}){error.details.length > 0 && <ul>{error.details.map((detail, j) => <li key={j}>{detail.message}</li>)}</ul>}</li>)}</ul> : <p>The service flagged this result as degraded without supplying a reason.</p>}
+              </div>
+            </div>}
+            <p className={s.text}>Estimate only — not an eligibility determination. Confirm with the awarding body before claiming.</p>
             <Link ref={readyRef} href="/plan" className="btn btn-primary btn-xl">
               {sample ? "View the sample plan" : "View your plan"}
               <Icon name="arrowRight" stroke={2.4} />

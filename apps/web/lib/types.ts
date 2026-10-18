@@ -169,6 +169,11 @@ export interface NextQuestion {
 }
 
 export interface Entitlement {
+  method: "policyengine" | "own_rule" | "curated" | "signpost";
+  required_inputs: string[];
+  rule_ids: string[];
+  source_ids: string[];
+  verification: Source["verification"];
   id: string;
   name: string;
   scope: "core" | "secondary_information";
