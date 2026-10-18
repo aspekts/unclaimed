@@ -43,7 +43,7 @@ Resolving trade-offs is not enough; the response must show them ([ADR 0012](adr/
 | `exclusive_route` | Shares an exclusive group with a selected action, e.g. SPD against full exemption |
 | `prerequisite_slot` | Its unsatisfied prerequisite costs a slot worth more elsewhere, or the closure needs more than three slots |
 | `lower_value` | The best feasible plan containing it is worth less in the base scenario, including value lost to interactions such as UC reducing CTR |
-| `adds_nothing` | Adds £0 in every scenario on top of the plan and unlocks nothing |
+| `adds_nothing` | Adds £0 in every scenario on top of the plan and no other action needs it, or adds nothing in any feasible plan that contains it |
 | `unknown_value` | Its value is unknown and it did not win a slot |
 
 Each item names the selected actions it lost to, the best feasible plan containing it, the non-negative base-scenario difference in pence (null when unknown) and a deterministic template explanation. Every left-out candidate appears in exactly one of `trade_offs[]` or `omitted_entitlement_ids[]`. Financial products never appear. Explanation never changes the selected plan or tie-breaks. Also report how many feasible portfolios were compared.
