@@ -269,7 +269,15 @@ def test_ctr_ineligible_student_is_zero_by_rule(api, pack):
     body = assess(api, pack, "alex-all-student-flat")
     (ctr,) = reconciliations(body, CTR)
     assert ctr["status"] == "overridden" and ctr["adjusted_annual_pence"] == 0
-    assert ctr["model_annual_pence"] is None and ctr["rule_ids"] == rule_ids(pack, CTR)
+    assert ctr["model_annual_pence"] is None
+    # Replay drops the CTR exception once the Glasgow home is exempt; zero then comes
+    # from liability rather than a stale student-exclusion answer.
+    expected = (
+        ["council-tax-liability-route"]
+        if pack.version == "glasgow-2026-27"
+        else rule_ids(pack, CTR)
+    )
+    assert ctr["rule_ids"] == expected
     assert body["data"]["council_tax_liability"]["ctr_annual_pence"] == 0
 
 

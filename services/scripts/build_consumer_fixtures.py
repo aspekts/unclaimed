@@ -22,6 +22,12 @@ from integration.policyengine import make_provider  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parents[2] / "data" / "fixtures"
 ASSESS = "/v1/assessments"
+QUESTIONS = "/v1/questions/next"
+QUESTION_PROFILES = {
+    "jamie": "jamie",
+    "alex": "alex-exceptions-unanswered",
+    "student-claimed": "alex-exceptions-unanswered",
+}
 
 # file -> (provider, profile, mode)
 GENERATED = {
@@ -39,6 +45,24 @@ def build() -> dict[str, dict]:
             response = client.post(ASSESS, json=profiles.request(profile, mode))
         response.raise_for_status()
         bodies[name] = response.json()
+    for label, profile in QUESTION_PROFILES.items():
+        request = profiles.request(profile, "live")
+        request.pop("consent_hosted_calculation")
+        request["facts"]["answers"] = []
+        if label == "student-claimed":
+            request["facts"]["already_claimed_ids"] = ["universal-credit", "council-tax-reduction"]
+        with TestClient(create_app(make_provider("off"))) as client:
+            for step in range(100):
+                response = client.post(QUESTIONS, json=request)
+                response.raise_for_status()
+                body = response.json()
+                bodies[f"questions-{label}-{step}.json"] = body
+                data = body["data"]
+                if data["complete"]:
+                    break
+                request.setdefault("skipped_question_ids", []).append(data["question"]["id"])
+            else:
+                raise AssertionError("question fixture walk did not converge")
     return bodies
 
 

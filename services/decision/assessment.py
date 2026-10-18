@@ -246,9 +246,12 @@ def _existing(ctx: _Context) -> None:
 
 
 def _baseline_bill(ctx: _Context, band_bills: BandBillSnapshot) -> None:
-    """Decision 7: a band-bill snapshot sets the gross baseline when the band is known."""
+    """Use the explicit gross bill first, otherwise the dated band snapshot (ADR 0014)."""
     household = ctx.household
     supplied = household.council_tax_gross_pence
+    if supplied is not None:
+        ctx.gross_pence = supplied
+        return
     band = household.answer("council-tax-band")
     bill = None
     if band is not None and household.council == "GLASGOW_CITY":
@@ -259,11 +262,6 @@ def _baseline_bill(ctx: _Context, band_bills: BandBillSnapshot) -> None:
     if bill is not None:
         ctx.add_sources([bill.source])
         ctx.gross_pence = bill.council_tax_pence
-        if supplied is not None and supplied != bill.council_tax_pence:
-            ctx.assumptions.append(
-                "Your council tax figure differs from the band charge, so the band charge is "
-                "used. Check your figure excludes water and sewerage charges."
-            )
     else:
         ctx.gross_pence = supplied
     if ctx.gross_pence is None:
@@ -835,7 +833,16 @@ def _sensitivity(ctx: _Context, selection: Selection, value) -> str:
 
 def assess(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]:
     started = time.monotonic()
-    ctx = _context(request, deps)
+    # Local import: questions uses the pre-calculation context to replay relevance.
+    from decision.questions import settle
+
+    dialogue = settle(request, deps)
+    ctx = _context(dialogue.request, deps)
+    if dialogue.stale:
+        ctx.assumptions.append(
+            "Some follow-up answers no longer apply to your current household facts and "
+            "answers, so they were ignored."
+        )
     _calculate(ctx, deps, started)
     value = _value(ctx)
     selection = None
