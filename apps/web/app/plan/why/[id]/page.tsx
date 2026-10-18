@@ -8,28 +8,11 @@ import { BadgeTag, EligibilityChip } from "@/components/PlanView";
 import s from "@/components/plan.module.css";
 import { rule } from "@/lib/api";
 import { entitlementName, host } from "@/lib/copy";
-import { formatPence, formatRange } from "@/lib/facts";
+import { formatRange, toldUs } from "@/lib/facts";
 import { useStore } from "@/lib/store";
-import type { Facts, Rule } from "@/lib/types";
+import type { Rule } from "@/lib/types";
 
 const date = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "not available");
-const pounds = (p?: number, unit = " a year") => (p === undefined ? "Not sure" : `${formatPence(p)}${unit}`);
-const RELATION = { self: "You", partner: "Your partner", child: "Your child", other: "Someone else" } as const;
-
-function toldUs(facts: Facts): [string, string][] {
-  const self = facts.people.find((p) => p.relationship_to_applicant === "self")!;
-  const others = facts.people.filter((p) => p !== self);
-  const student = self.full_time_student;
-  return [
-    ["Your age", String(self.age)],
-    ["Lives with you", others.length ? others.map((p) => `${RELATION[p.relationship_to_applicant]}, aged ${p.age}`).join("; ") : "Nobody else"],
-    ["Earnings from work", pounds(self.employment_income_annual_pence)],
-    ["Rent", pounds(facts.rent_annual_pence)],
-    ["Savings", pounds(facts.capital_pence, "")],
-    ["Full-time student", student === true ? "Yes" : student === false ? "No" : "Not sure"],
-  ];
-}
-
 // S10: evidence for one action. Conditions are the rule's template, not a pass/fail
 // verdict for this household (contract Q3: no evaluated predicate trace exists).
 export default function Why() {

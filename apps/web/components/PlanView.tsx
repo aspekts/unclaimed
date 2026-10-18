@@ -25,6 +25,44 @@ import s from "./plan.module.css";
 
 const COUNT = ["", "One thing", "Two things", "Three things"];
 
+/** The plan's heading, shared by the screen and the PDF. */
+export const planTitle = (n: number, partial: boolean) =>
+  n === 0
+    ? "We couldn't find something to claim yet"
+    : partial
+      ? `${COUNT[n]} you can claim now`
+      : n === 1
+        ? "One thing to claim"
+        : `${COUNT[n]} to claim, in this order`;
+
+export const totalLabel = (n: number, partial: boolean) =>
+  partial
+    ? "Estimated value of what we could check, over the next 12 months"
+    : n > 1
+      ? `Estimated value of ${n === 2 ? "both" : "all three"} together, over the next 12 months`
+      : "Estimated value over the next 12 months";
+
+export const totalNote = (n: number, items = "cards") =>
+  n > 1
+    ? `A range, not a promise. It isn't the ${items} added up: some support only starts once something else is awarded, and anything we couldn't value isn't counted.`
+    : "A range, not a promise. We won't guess an amount we couldn't work out.";
+
+export const ROUTE = {
+  exempt: "Exempt",
+  single_person_discount: "Single person discount",
+  none: "No discount",
+  unknown: "Not checked",
+} as const;
+
+/** Display arithmetic on backend components only; never a portfolio total. Null baseline: nothing to show. */
+export function councilTaxSummary({ baseline_annual_pence: baseline, residual_before_ctr_annual_pence: residual, ctr_annual_pence: ctr }: CouncilTaxLiability) {
+  if (baseline === null) return null;
+  const relief = residual === null ? null : baseline - residual;
+  const pay = residual !== null && ctr !== null ? Math.max(0, residual - ctr) : residual;
+  const paid = baseline > 0 && pay !== null ? Math.round((pay / baseline) * 100) : null;
+  return { baseline, relief, ctr, pay, paid };
+}
+
 export function EligibilityChip({ eligibility }: { eligibility: Action["eligibility"] }) {
   if (eligibility === "eligible") {
     return (
@@ -223,21 +261,12 @@ function ActionCard({
   );
 }
 
-const ROUTE = {
-  exempt: "Exempt",
-  single_person_discount: "Single person discount",
-  none: "No discount",
-  unknown: "Not checked",
-} as const;
-
 function CouncilTaxPanel({ liability, reliefStep }: { liability: CouncilTaxLiability; reliefStep?: number }) {
-  const { baseline_annual_pence: baseline, residual_before_ctr_annual_pence: residual, ctr_annual_pence: ctr, route } = liability;
-  if (baseline === null) return null;
+  const summary = councilTaxSummary(liability);
+  if (!summary) return null;
+  const { baseline, relief, ctr, pay, paid } = summary;
+  const { route } = liability;
   const money = (p: number) => formatPence(p, true);
-  const relief = residual === null ? null : baseline - residual;
-  // Display arithmetic on backend components only; never a portfolio total.
-  const pay = residual !== null && ctr !== null ? Math.max(0, residual - ctr) : residual;
-  const paid = baseline > 0 && pay !== null ? Math.round((pay / baseline) * 100) : null;
 
   return (
     <section aria-labelledby="ctax-title" className={`card ${s.ctax}`}>
@@ -348,25 +377,13 @@ export function PlanView({ result }: { result: Envelope<Assessment> }) {
           <div className={s.heroMain}>
             <div>
               <p className={s.eyebrow}>Your plan for this week</p>
-              <h1 className={s.title}>
-                {n === 0
-                  ? "We couldn't find something to claim yet"
-                  : partial
-                    ? `${COUNT[n]} you can claim now`
-                    : n === 1
-                      ? "One thing to claim"
-                      : `${COUNT[n]} to claim, in this order`}
-              </h1>
+              <h1 className={s.title}>{planTitle(n, partial)}</h1>
             </div>
 
             <Peek pose={n === 0 ? "search" : "proud"}>
               <section aria-labelledby="total-label" className={`card ${s.total}`}>
                 <p id="total-label" className={s.totalLabel}>
-                  {partial
-                    ? "Estimated value of what we could check, over the next 12 months"
-                    : n > 1
-                      ? `Estimated value of ${n === 2 ? "both" : "all three"} together, over the next 12 months`
-                      : "Estimated value over the next 12 months"}
+                  {totalLabel(n, partial)}
                 </p>
                 {headline ? (
                   <p className={s.figure}>
@@ -375,11 +392,7 @@ export function PlanView({ result }: { result: Envelope<Assessment> }) {
                 ) : (
                   <p className={s.figureUnknown}>Not enough verified information to estimate</p>
                 )}
-                <p className={s.totalNote}>
-                  {n > 1
-                    ? "A range, not a promise. It isn't the cards added up: some support only starts once something else is awarded, and anything we couldn't value isn't counted."
-                    : "A range, not a promise. We won't guess an amount we couldn't work out."}
-                </p>
+                <p className={s.totalNote}>{totalNote(n)}</p>
                 <div className={s.totalDetails}>
                   <Disclosure label="How we ordered these">
                     <div className={s.how}>
@@ -414,6 +427,10 @@ export function PlanView({ result }: { result: Envelope<Assessment> }) {
                 <Icon name="pulse" size={18} />
                 Source status
               </Link>
+              <button type="button" className="btn btn-link" onClick={() => window.print()}>
+                <Icon name="download" size={18} />
+                Save as PDF
+              </button>
             </div>
           </div>
           <CouncilTaxPanel liability={data.council_tax_liability} reliefStep={reliefStep} />

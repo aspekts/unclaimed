@@ -437,6 +437,15 @@ The capybara (`components/Capybara.tsx`, drawn from `docs/capybara_v2.svg`) is t
 - **Tone:** `cheer` and `proud` celebrate having a plan, never an amount of money.
 - **Easter egg:** clicking or tapping a peeking capybara three times quickly (within 700ms of each other) drops a yuzu on his head, after the onsen capybara. It drops, squashes and settles while he plays his reaction, and under reduced motion it just appears. It stays on every peeking capybara for the rest of the visit, but it is held in memory only, so a reload clears it. It never appears on status screens. Its yellow `#F4C542`, pores `#C9971C` and leaf `#5E8C3A` are the only exception to "no warm accent", and only on the yuzu.
 
+### Plan PDF
+"Save as PDF", a link-style button beside "Source status" on the plan, opens the browser's print dialog. `components/PlanPrint.tsx` is the A4 document it prints. It is hidden on screen, and printing hides the screen plan and every dialog (`.print-only` / `.no-print` in `globals.css`). It needs no route, file library or API call: it prints the result already in memory, so Ctrl+P makes the same PDF.
+- **Structure:** one header (logo, "Your support plan · Created {date}", and a "SAMPLE DATA" tag on samples), then three parts that flow onto as many pages as the plan needs, ruled apart:
+  - **The plan:** title, notice, headline range with a council tax summary, and the ranked steps. Each step has a "How to apply" line (printed URL, or the first referral) and a hand-tick "Applied on ____" box.
+  - **Each step in detail:** assumptions, ongoing duties and risks ("None noted." when empty), the dependency box, the exclusive-group note, source tags and who decides, then the council tax table.
+  - **How we worked it out:** what you told us, how the steps were ordered and its uncalibrated caveat, missing or omitted support, sources, free advice, and a version line that says the document holds no name, address or postcode.
+- **Pages:** A4, with `@page` margins of 12/14/16mm. Every page footer carries the exact estimate notice and "Page X of Y", using `@page` margin boxes, which Chromium shows; the notice also sits in the body for other browsers. Cards, tables, boxes and part intros never split or end a page.
+- **Type and ink:** same tokens as the app. Body text is 13px or larger, chips and tags print at 12px, and figures use tabular numbers. Colour is printed exactly (`print-color-adjust: exact`), and every status also has a text label, so the PDF reads in greyscale.
+
 ### Sample-data banner (signature)
 This is a full-width Tint band above the header on every sample screen. It holds a "SAMPLE DATA" slate tag, a plain sentence naming the made-up household, and a right-aligned "Use my own answers" link in Ink Soft.
 

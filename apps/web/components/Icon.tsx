@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 
 // 24-unit outline icons, 2px stroke, round caps (DESIGN.md). Always decorative.
 const PATHS: Record<string, ReactNode> = {
@@ -15,6 +15,7 @@ const PATHS: Record<string, ReactNode> = {
   ),
   chevronDown: <path d="m6 9 6 6 6-6" />,
   external: <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />,
+  download: <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />,
   pencil: <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />,
   pulse: <path d="M22 12h-4l-3 9L9 3l-3 9H2" />,
   lock: (
@@ -140,15 +141,16 @@ export function HalfCircle({ size = 14 }: { size?: number }) {
 }
 
 export function Logo() {
+  const clip = useId(); // unique per copy: the plan PDF repeats the logo beside the (hidden) header's
   return (
     <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true" style={{ flex: "none" }}>
       <defs>
-        <clipPath id="logo-tile">
+        <clipPath id={clip}>
           <rect width="64" height="64" rx="17" />
         </clipPath>
       </defs>
       <rect width="64" height="64" rx="17" fill="#1F5FBF" />
-      <g clipPath="url(#logo-tile)">
+      <g clipPath={`url(#${clip})`}>
         <circle cx="21.5" cy="20" r="5.5" fill="#FFFFFF" />
         <path d="M3 64C3 46 8 32 13.5 25.5 16.5 21.5 20.5 19 27 18.6L43 18C50 18 54 22 54 28V36C54 41.5 50 44.5 44.5 44.5H42.5C40 44.5 38.8 46.5 39.2 49.5 39.8 55 43.5 60 49.5 64Z" fill="#FFFFFF" />
         <circle cx="21.5" cy="20.5" r="2" fill="#6F95D6" />

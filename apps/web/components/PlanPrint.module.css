@@ -1,0 +1,555 @@
+/* The plan PDF (PlanPrint.tsx). Print only: A4 with @page margins from globals.css, so the
+   content box is about 688px wide. Content flows across pages; cards, tables and boxes never
+   split, and headings stay with what follows. Body text stays at 13px or more and greys no
+   lighter than Text Muted, so it reads on paper and in greyscale. */
+.doc {
+  color: var(--ink);
+  font-family: var(--font-inter), -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.doc h1,
+.doc h2,
+.doc h3,
+.doc p,
+.doc ul,
+.doc ol,
+.doc dl,
+.doc dd {
+  margin: 0;
+}
+.doc strong {
+  font-weight: 600;
+}
+.doc :global(.notice) {
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  box-shadow: none;
+}
+.doc :global(.chip),
+.doc :global(.tag) {
+  gap: 4px;
+  padding: 1px 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.doc h1,
+.doc h2,
+.doc h3 {
+  break-after: avoid;
+}
+
+/* The plan, each step in detail, how we worked it out: one after another, ruled apart. */
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.part + .part {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.sampleTag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--text-strong);
+  color: var(--surface);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  break-inside: avoid;
+  break-after: avoid;
+}
+.title {
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.titleSm {
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.lede {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-strong);
+  text-wrap: pretty;
+}
+.h2 {
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.h2sm {
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.muted {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.small {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-strong);
+  text-wrap: pretty;
+}
+.body {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Page 1: headline and the ranked steps */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+.heroMain,
+.heroSide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px;
+}
+.heroSide {
+  border-left: 1px solid var(--divider);
+  background: var(--surface-alt);
+  border-radius: 0 10px 10px 0;
+}
+.figure {
+  font-size: 34px;
+  white-space: nowrap;
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.figure span {
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-strong);
+}
+.unknown {
+  font-size: 18px;
+  font-weight: 600;
+}
+.sideTitle {
+  font-size: 14px;
+  font-weight: 600;
+}
+.sideFigure {
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.sideFigure span {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-strong);
+}
+.bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--divider);
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+}
+
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-top: 4px;
+}
+.steps {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: -8px;
+}
+.step {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  column-gap: 16px;
+  row-gap: 6px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+.rank,
+.rankSm {
+  border-radius: 999px;
+  background: var(--blue);
+  color: var(--surface);
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  flex: none;
+}
+.rank {
+  grid-row: 1 / span 3;
+  width: 32px;
+  height: 32px;
+  font-size: 15px;
+}
+.rankSm {
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+}
+.stepName {
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-strong);
+}
+.chips strong {
+  color: var(--ink);
+}
+.depends {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 4px;
+  border: 1px dashed var(--border-control);
+  background: var(--ground);
+  font-weight: 600;
+}
+.value {
+  text-align: right;
+}
+.amount {
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.unit {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.wide {
+  grid-column: 2 / span 2;
+}
+.blurb {
+  color: var(--text-strong);
+}
+.facts {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 13px;
+  color: var(--text-strong);
+}
+.facts li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.adjusted {
+  padding: 8px 12px;
+  border: 1px solid var(--caution-border);
+  border-radius: 6px;
+  background: var(--caution-bg);
+  color: var(--caution-ink);
+  font-size: 13px;
+}
+.apply {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  font-size: 13px;
+  color: var(--text-strong);
+}
+.apply strong {
+  color: var(--ink);
+}
+/* A box to tick and a line to write the date on, by hand. */
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.tick::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid var(--border-control);
+  border-radius: 3px;
+}
+.tick::after {
+  content: "";
+  width: 72px;
+  height: 14px;
+  border-bottom: 1px solid var(--border-control);
+}
+
+/* Page 2: each step in detail */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--divider);
+  break-inside: avoid;
+}
+.detailHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.detailHead h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.detailHead p {
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.detailHead p strong {
+  color: var(--ink);
+}
+.cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  font-size: 13px;
+}
+.label {
+  margin-bottom: 4px !important;
+  font-size: 13px;
+  font-weight: 600;
+}
+.bullets {
+  padding-left: 18px;
+  color: var(--text-strong);
+}
+.bullets li + li {
+  margin-top: 3px;
+}
+.none {
+  color: var(--text-muted);
+}
+.dependency,
+.swap {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.dependency {
+  padding: 10px 14px;
+  border: 1px dashed var(--border-control);
+  border-radius: 6px;
+  background: var(--ground);
+  color: var(--ink-soft);
+}
+.swap {
+  color: var(--text-strong);
+}
+.dependency svg,
+.swap svg {
+  margin-top: 2px;
+}
+.provenance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-strong);
+}
+.ctaxHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  break-inside: avoid;
+}
+.table th,
+.table td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--divider);
+  text-align: left;
+  font-weight: 400;
+}
+.table th:last-child,
+.table td:last-child {
+  text-align: right;
+}
+.table thead th {
+  padding-top: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom-color: var(--border-mid);
+}
+.table td span {
+  color: var(--text-muted);
+}
+.table tfoot th,
+.table tfoot td {
+  padding-top: 10px;
+  border-top: 2px solid var(--ink);
+  border-bottom: 0;
+  font-weight: 600;
+}
+.table tfoot td {
+  font-size: 16px;
+}
+
+/* Page 3: how we worked it out */
+.answers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--divider);
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  overflow: hidden;
+  break-inside: avoid;
+}
+.answers div {
+  padding: 10px 14px;
+  background: var(--surface);
+}
+.answers dt {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.answers dd {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--text-strong);
+  break-inside: avoid;
+}
+.box strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+.boxHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.url {
+  color: var(--blue);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.about {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
