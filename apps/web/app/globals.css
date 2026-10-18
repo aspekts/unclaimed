@@ -63,6 +63,11 @@ h1, h2, h3, p, dl, dd, ul, ol {
   margin: 0;
 }
 
+/* Three-Weight Rule: the UA's bold (700) is retired. */
+strong, b {
+  font-weight: 600;
+}
+
 ::selection {
   background: var(--blue-tint);
   color: var(--ink);
@@ -84,6 +89,27 @@ a:hover {
 
 button {
   font: inherit;
+}
+
+/* Skip link: off screen until focused, then the first thing on the page. */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 10;
+  padding: 10px 16px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--blue);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+/* The skip link's target: focused by script, not a control, so no ring. */
+main:focus {
+  outline: none;
 }
 
 .sr-only {
@@ -158,25 +184,6 @@ button {
 .btn-utility:hover {
   border-color: var(--ink);
   color: var(--ink);
-}
-.btn-danger {
-  background: var(--error);
-  color: var(--surface);
-}
-.btn-danger:hover {
-  background: var(--error-ink);
-  color: var(--surface);
-}
-.btn-caution {
-  min-height: 44px;
-  padding: 0 16px;
-  border: 2px solid var(--caution-icon);
-  background: var(--surface);
-  color: var(--caution-ink);
-}
-.btn-caution:hover {
-  background: var(--caution-bg);
-  color: var(--caution-ink);
 }
 .btn-link {
   min-height: 44px;

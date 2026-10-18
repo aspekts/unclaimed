@@ -60,19 +60,19 @@
   font-size: 15px;
   font-weight: 600;
 }
-/* Phones: header stays on one row; Start again keeps its icon and accessible name. */
+/* Phones: header stays on one row. Start again keeps its visible label and drops the icon. */
 @media (max-width: 479px) {
   .headerRow {
     min-height: 64px;
     flex-wrap: nowrap;
   }
-  .startAgainLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
+  .startAgain {
+    padding: 0 12px;
+    font-size: 15px;
     white-space: nowrap;
+  }
+  .startAgainIcon {
+    display: none;
   }
   .councilChip {
     display: none;
@@ -81,7 +81,8 @@
 
 /* Privacy strip */
 .privacy {
-  background: var(--blue-tint);
+  background: var(--info-bg);
+  border-bottom: 1px solid var(--info-border);
   color: var(--blue-deep);
   font-size: 16px;
 }
@@ -225,12 +226,20 @@
   background: var(--tint);
 }
 .clearBox {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
   padding: 16px 20px;
   border-radius: 10px;
-  background: var(--error-bg);
-  border: 1px solid var(--error-border);
-  color: var(--error-deep);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--ink);
   font-size: 16px;
+}
+.clearBox > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-strong);
 }
 .clearBox ul {
   margin-top: 6px;
@@ -242,15 +251,14 @@
   justify-content: flex-end;
   gap: 12px;
 }
+/* Buttons share the row, and stack with wrapping labels on narrow phones (320px). */
 .modalActions > * {
   flex: 1 1 auto;
-  white-space: nowrap;
+  text-align: center;
 }
-.keep {
-  border: 2px solid var(--border-control);
-  background: var(--surface);
-  color: var(--ink);
-}
-.keep:hover {
-  border-color: var(--ink);
+@media (max-width: 479px) {
+  .modalActions > * {
+    flex-basis: 100%;
+    padding-inline: 16px;
+  }
 }

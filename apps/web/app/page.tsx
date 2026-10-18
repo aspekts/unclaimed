@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { ENTITLEMENTS } from "@/lib/copy";
 import type { Sample } from "@/lib/samples";
 import { useStore } from "@/lib/store";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import s from "./start.module.css";
 
 const PERSONAS: { id: Sample; initial: string; name: string; tag: string; text: string }[] = [
@@ -31,12 +32,13 @@ export default function Start() {
   const [pick, setPick] = useState<Sample>("jamie");
   const { startSample } = useStore();
   const router = useRouter();
+  useDocumentTitle("Which three should I claim first?");
 
   return (
     <>
       <Header variant="start" />
       <PrivacyStrip />
-      <main className={`container ${s.main}`}>
+      <main id="main" className={`container ${s.main}`}>
         <section aria-labelledby="hero-title" className={`card ${s.hero}`}>
           <div className={s.heroCopy}>
             <span className={s.location}>
@@ -71,9 +73,9 @@ export default function Start() {
                 <Icon name="arrowRight" stroke={2.4} />
               </Link>
               <p className={s.small}>
-                No account needed. Every figure is an estimate; the awarding body always decides.
-                <a href="#estimate-note" className={s.footnoteRef} aria-label="Read the estimate notice">
-                  ¹
+                No account needed. Every figure is an estimate; the awarding body always decides.{" "}
+                <a href="#estimate-note">
+                  Read the estimate notice<span aria-hidden="true">¹</span>
                 </a>
               </p>
             </div>
