@@ -1,0 +1,308 @@
+/* Landing components (DESIGN.md › Landing). Tokens only; no new hues. */
+
+/* ---- Example plan (hero) ---------------------------------------------------------------- */
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(20px, 3vw, 28px);
+}
+.exampleHead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.exampleTitle {
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.exampleWho {
+  margin-top: -4px;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+.exampleNotice {
+  padding: 12px 14px;
+  font-size: 15px;
+  gap: 10px;
+}
+.rows {
+  list-style: none;
+  padding: 0;
+}
+.rows li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  align-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--divider);
+}
+.rows li:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.rows li:last-child {
+  padding-bottom: 2px;
+}
+/* Ranks are ink, not blue: on the landing page nothing here is actionable (One Blue Rule). */
+.rank {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--border-control);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.rowName {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 1px;
+}
+.rowName strong {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.rowName span,
+.rowValue span {
+  font-size: 15px;
+  color: var(--text-muted);
+}
+.rowValue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding-top: 1px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.rowValue span {
+  font-weight: 400;
+}
+.exampleFoot {
+  padding-top: 14px;
+  border-top: 1px solid var(--divider);
+  font-size: 15px;
+  color: var(--text-strong);
+  text-wrap: pretty;
+}
+@media (max-width: 479px) {
+  .rows li {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+  .rowValue {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+  }
+}
+
+/* ---- Trade-offs ------------------------------------------------------------------------- */
+.band {
+  background: var(--surface);
+  border-block: 1px solid var(--border);
+}
+.tradeoffs {
+  padding-block: clamp(48px, 8vw, 96px);
+}
+.tradeoffsIntro {
+  max-width: 62ch;
+}
+.sectionTitle {
+  font-size: clamp(24px, 3.6vw, 28px);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.sectionLede {
+  margin-top: 14px;
+  font-size: 18px;
+  color: var(--text-strong);
+  text-wrap: pretty;
+}
+.guideLayout {
+  margin-top: clamp(24px, 4vw, 48px);
+  display: grid;
+  grid-template-columns: 200px minmax(0, 760px);
+  column-gap: 56px;
+}
+/* The guide stands in the left column and keeps pace with the reader. Its box never changes size,
+   so swapping pose moves nothing else. */
+.guideStage {
+  position: sticky;
+  top: calc(50vh - 100px);
+  height: 200px;
+  display: grid;
+  place-items: end center;
+}
+.guideIn {
+  animation: guide-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes guide-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.steps {
+  list-style: none;
+  padding: 0;
+}
+.step {
+  padding-block: 32px;
+  border-top: 1px solid var(--divider);
+}
+.step:first-child {
+  border-top: 0;
+  padding-top: 8px;
+}
+.stepPose {
+  display: none;
+}
+.stepTitle {
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.stepText > p {
+  margin-top: 8px;
+  max-width: 62ch;
+  color: var(--text-strong);
+  text-wrap: pretty;
+}
+/* Closes the steps column, under the last point. */
+.tradeoffsClose {
+  grid-column: 2;
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+  font-size: 18px;
+  text-wrap: pretty;
+}
+/* One column: the sticky guide gives way to a small pose beside each step. */
+@media (max-width: 899px) {
+  .guideLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide {
+    display: none;
+  }
+  /* Pose beside the heading, body full width below: the poses stay big enough to read. */
+  .step {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 14px;
+  }
+  .stepPose {
+    display: block;
+    width: 56px;
+    height: auto;
+  }
+  .stepText {
+    display: contents;
+  }
+  .stepText > p {
+    grid-column: 1 / -1;
+  }
+  .whyNot {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+  }
+  .tradeoffsClose {
+    grid-column: 1;
+  }
+}
+
+/* Worked example: a recessed panel, like the plan's own explanation. */
+.whyNot {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(18px, 3vw, 24px);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+.whyNotTag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.whyNotTitle {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.3;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.whyNot > p:not(.whyNotTag) {
+  color: var(--text-strong);
+  text-wrap: pretty;
+}
+.versus {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+}
+.versus > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.versus dt {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.versus dd {
+  margin: 0;
+}
+.versusValue {
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.versusUnknown {
+  min-height: 29px;
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+.versus dd:last-child {
+  margin-top: auto;
+  padding-top: 4px;
+}
+.whyNotQuote {
+  font-size: 15px;
+}
+.whyNotQuote span {
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guideIn {
+    animation: none;
+  }
+}

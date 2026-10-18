@@ -1,6 +1,6 @@
 // Form draft → API facts. Presentation units only: pounds ↔ pence, month ↔ year.
 // No eligibility, thresholds or totals here (frontend PRD).
-import type { Answer, Facts, Person, Range, Relationship } from "./types";
+import type { Answer, Council, Facts, Person, Range, Relationship } from "./types";
 
 export type Period = "month" | "year" | "week" | "four-weeks";
 export const PERIODS: { value: Period; label: string }[] = [
@@ -22,10 +22,13 @@ export interface PersonDraft {
   earningsUnknown: boolean;
 }
 
+/** How step 1 got the council. The postcode itself is never part of the draft. */
+export type CouncilSource = "postcode" | "manual";
+
 export interface Draft {
-  /** A name from SCOTTISH_COUNCILS once validated; free text while typing. */
-  council: string;
-  councilUnknown: boolean;
+  /** Coverage level only ("" until answered). "Not sure" is UNKNOWN, chosen manually. */
+  council: Council | "";
+  councilSource: CouncilSource | "";
   people: PersonDraft[];
   rent: string;
   rentPeriod: Period;
@@ -36,45 +39,6 @@ export interface Draft {
   savingsUnknown: boolean;
   claimed: string[];
 }
-
-export const SCOTTISH_COUNCILS = [
-  "Aberdeen City",
-  "Aberdeenshire",
-  "Angus",
-  "Argyll and Bute",
-  "City of Edinburgh",
-  "Clackmannanshire",
-  "Dumfries and Galloway",
-  "Dundee City",
-  "East Ayrshire",
-  "East Dunbartonshire",
-  "East Lothian",
-  "East Renfrewshire",
-  "Falkirk",
-  "Fife",
-  "Glasgow City",
-  "Highland",
-  "Inverclyde",
-  "Midlothian",
-  "Moray",
-  "Na h-Eileanan Siar (Western Isles)",
-  "North Ayrshire",
-  "North Lanarkshire",
-  "Orkney Islands",
-  "Perth and Kinross",
-  "Renfrewshire",
-  "Scottish Borders",
-  "Shetland Islands",
-  "South Ayrshire",
-  "South Lanarkshire",
-  "Stirling",
-  "West Dunbartonshire",
-  "West Lothian",
-];
-
-/** Canonical council name for typed input, ignoring case and spacing. */
-export const matchCouncil = (input: string) =>
-  SCOTTISH_COUNCILS.find((c) => c.toLowerCase() === input.trim().replace(/\s+/g, " ").toLowerCase());
 
 export const MAX_PEOPLE = 10;
 const MAX_PENCE = 100_000_000;
@@ -88,7 +52,7 @@ export function newPerson(key: number, relationship: Relationship | "" = ""): Pe
 export function emptyDraft(): Draft {
   return {
     council: "",
-    councilUnknown: false,
+    councilSource: "",
     people: [newPerson(1, "self")],
     rent: "",
     rentPeriod: "month",
@@ -140,9 +104,8 @@ export function toFacts(draft: Draft, answers: Answer[]): Facts {
     }
     return person;
   });
-  // The API only distinguishes Glasgow City (fully covered) from the rest of Scotland.
-  const council = draft.councilUnknown ? undefined : matchCouncil(draft.council);
-  const facts: Facts = { council: !council ? "UNKNOWN" : council === "Glasgow City" ? "GLASGOW_CITY" : "OTHER", people };
+  // The API only distinguishes Glasgow City (fully covered) from everywhere else.
+  const facts: Facts = { council: draft.council || "UNKNOWN", people };
   const rent = annual(draft.rent, draft.rentPeriod, draft.rentUnknown);
   if (rent !== undefined) facts.rent_annual_pence = rent;
   const councilTax = annual(draft.councilTax, "year", draft.councilTaxUnknown);
@@ -171,9 +134,7 @@ function checkMoney(errors: FieldError[], field: string, value: string, unknown:
 }
 
 export function validateCouncil(draft: Draft): FieldError[] {
-  if (draft.councilUnknown || matchCouncil(draft.council)) return [];
-  const message = draft.council.trim() ? "Choose a council area from the list, or tick Not sure" : "Enter your council area, or tick Not sure";
-  return [{ field: "council", message }];
+  return draft.council ? [] : [{ field: "council", message: "Find your council from your postcode, or choose your area instead" }];
 }
 
 export function validateHousehold(draft: Draft): FieldError[] {
