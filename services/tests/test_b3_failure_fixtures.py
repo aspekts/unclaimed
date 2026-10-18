@@ -50,11 +50,15 @@ UC_PAGE = "https://www.gov.uk/universal-credit/eligibility"
 
 def edited_snapshot(tmp_path: Path, relative: str, edit) -> Path:
     """A copy of the snapshots with `relative` edited and its manifest hash refreshed."""
+    document = json.loads((SOURCES_DIR / relative).read_text())
+    edit(document)
+    return rewritten_snapshot(tmp_path, relative, (json.dumps(document, indent=2) + "\n").encode())
+
+
+def rewritten_snapshot(tmp_path: Path, relative: str, raw: bytes) -> Path:
+    """A copy of the snapshots with `relative` replaced by `raw` and its hash refreshed."""
     data_dir = tmp_path / "sources"
     shutil.copytree(SOURCES_DIR, data_dir)
-    document = json.loads((data_dir / relative).read_text())
-    edit(document)
-    raw = (json.dumps(document, indent=2) + "\n").encode()
     (data_dir / relative).write_bytes(raw)
     manifest = json.loads((data_dir / "manifest.json").read_text())
     manifest["files"][relative] = hashlib.sha256(raw).hexdigest()
@@ -122,6 +126,7 @@ def broadband(facts: dict, offers=None):
         (SnapshotBandBills, BAND_BILLS, lambda d: d.pop("council_tax_pence")),
         (SnapshotBandBills, BAND_BILLS, lambda d: d.pop("period")),
         (SnapshotBandBills, BAND_BILLS, lambda d: d["period"].update(effective_from="soon")),
+        (SnapshotBandBills, BAND_BILLS, lambda d: d["council_tax_pence"].update(B="1326.89")),
         (SnapshotOffers, OFFERS, lambda d: d["offers"][0].pop("monthly_pence")),
         (SnapshotOffers, OFFERS, lambda d: d.pop("offers")),
     ],
@@ -131,6 +136,7 @@ def broadband(facts: dict, offers=None):
         "bands-no-charges",
         "bands-no-period",
         "bands-bad-date",
+        "bands-text-charge",
         "offers-no-price-key",
         "offers-no-offers",
     ],
@@ -140,6 +146,13 @@ def test_a_snapshot_the_adapter_cannot_read_is_a_typed_malformed_failure(
 ):
     with pytest.raises(SourceError) as caught:
         cls(edited_snapshot(tmp_path, relative, edit))
+    assert caught.value.kind is SourceFailure.MALFORMED
+
+
+@pytest.mark.parametrize("raw", [b"not json", b"[]"], ids=["not-json", "not-an-object"])
+def test_a_hash_valid_snapshot_that_is_not_a_json_object_is_malformed(tmp_path, raw):
+    with pytest.raises(SourceError) as caught:
+        SnapshotBandBills(rewritten_snapshot(tmp_path, BAND_BILLS, raw))
     assert caught.value.kind is SourceFailure.MALFORMED
 
 

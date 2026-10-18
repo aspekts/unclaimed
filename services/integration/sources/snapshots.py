@@ -36,8 +36,11 @@ def load_snapshot(relative: str, schema: str, data_dir: Path = SOURCES_DIR) -> d
     raw = (data_dir / relative).read_bytes()
     if manifest["files"].get(relative) != hashlib.sha256(raw).hexdigest():
         raise SourceError(SourceFailure.MALFORMED, [f"{relative} hash does not match manifest"])
-    document = json.loads(raw)
-    if document.get("schema") != schema:
+    try:
+        document = json.loads(raw)
+    except ValueError:
+        raise SourceError(SourceFailure.MALFORMED, [f"{relative} is not JSON"]) from None
+    if not isinstance(document, dict) or document.get("schema") != schema:
         raise SourceError(SourceFailure.MALFORMED, [f"{relative} is not schema {schema}"])
     return document
 
@@ -60,9 +63,11 @@ class SnapshotBandBills:
             self.council: Council = document["council"]
             self.start = date.fromisoformat(document["period"]["effective_from"])
             self.end = date.fromisoformat(document["period"]["effective_to"])
-            self.charges: dict[str, int] = document["council_tax_pence"]
+            self.charges: dict[str, int] = dict(document["council_tax_pence"])
         except (KeyError, TypeError, ValueError):
             raise SourceError(SourceFailure.MALFORMED, [f"{BAND_BILLS} is unreadable"]) from None
+        if not all(type(pence) is int for pence in self.charges.values()):
+            raise SourceError(SourceFailure.MALFORMED, [f"{BAND_BILLS} charges are not pence"])
 
     def lookup(self, council: Council, band: str, on: date) -> BandBill | None:
         pence = self.charges.get(band) if council == self.council else None
