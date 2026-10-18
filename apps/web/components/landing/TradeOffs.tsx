@@ -74,7 +74,7 @@ function WhyNot() {
       <p>
         Both lower the same bill. The discount takes 25% off Jamie&apos;s {formatPence(J.councilTaxBillPence)} council tax.
         Council Tax Reduction would be worked out on the {formatPence(J.afterDiscountPence)} left, but we couldn&apos;t
-        verify an estimate for it. An unknown amount can&apos;t win a slot, and it isn&apos;t counted as £0 either.
+        verify an estimate for it. An unknown amount can&apos;t win a place, and it isn&apos;t counted as £0 either.
       </p>
       <dl className={s.versus}>
         <div>
