@@ -13,6 +13,8 @@ Reuse the assessment's pre-calculation context, including candidate eligibility,
 - Missing amounts for a passing candidate, student funding on an active disputed action, and an unknown bill are `changes_amount`. When every action they affect is unvalued, for example because the liability route is outside its dates, they only `completes_evidence`.
 - A gate on an action already claimed, excluded by another known condition, or disabled by its rule's dates only `completes_evidence`. When several evaluations name the same question, take the highest supported impact.
 
+Contract: OpenAPI 0.4.0 adds both fields to `Question` as required. Requests are unchanged, but this is a breaking response change for any consumer that validates `Question` strictly, so the minor version is bumped (0.3.0 was additive).
+
 ## Exactness and limits
 
 The context's candidate membership, gate status and liability brackets are exact outputs of the existing dated rules. The impact labels are a **structural approximation**, not an exact comparison of selected portfolios for each individual answer. An open candidate gate supplies a concrete route to a plan change, but other unanswered facts, zero awards or stronger competing actions can leave the final three unchanged. Notes therefore say “could”, never promise a reorder.
