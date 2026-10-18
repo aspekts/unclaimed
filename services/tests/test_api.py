@@ -36,8 +36,8 @@ def test_offline_jamie_returns_the_calculated_plan(client, jamie_request):
         "scottish-child-payment",
         "council-tax-relief",
     ]
-    # Signed-off pack sources and a disclosed model estimate: nothing degrades it.
-    assert body["degraded"] is False and body["errors"] == []
+    # Sources behind the open sign-off items (#34-#36) keep it degraded, with no error.
+    assert body["degraded"] is True and body["errors"] == []
     assert body["engine_version"] == "0.1.0"
     assert body["data"]["model_version"] == "2.135.3"
 
@@ -96,9 +96,9 @@ def test_next_question_then_complete(client, jamie_request):
 
 
 def test_catalogue_rule_and_health(client):
-    # The catalogue rests only on the signed-off pack's sources.
+    # The catalogue includes the sources behind the open sign-off items (#34-#36).
     entitlements = assert_contract(client.get("/v1/entitlements"), "/v1/entitlements")
-    assert entitlements["degraded"] is False
+    assert entitlements["degraded"] is True
     rule_id = "council-tax-liability-route"
     assert (
         assert_contract(client.get(f"/v1/rules/{rule_id}"), "/v1/rules/{id}")["data"]["id"]
