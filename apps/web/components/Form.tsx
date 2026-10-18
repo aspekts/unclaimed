@@ -47,6 +47,7 @@ export function FormStep({
   eyebrow,
   title,
   lede,
+  note,
   errors = [],
   back,
   submitLabel = "Continue",
@@ -59,6 +60,8 @@ export function FormStep({
   eyebrow: string;
   title: string;
   lede?: ReactNode;
+  /** A quieter line under the lede, such as how a follow-up answer could change the plan. */
+  note?: ReactNode;
   errors?: FieldError[];
   back: string | (() => void);
   submitLabel?: string;
@@ -96,6 +99,7 @@ export function FormStep({
       <div className={s.heading}>
         <h1 className={s.title}>{title}</h1>
         {lede && <p className={s.lede}>{lede}</p>}
+        {note && <p className={s.note}>{note}</p>}
       </div>
       {mascot ? (
         <Peek pose={errors.length ? "oops" : mascot} autoplay say={say}>
