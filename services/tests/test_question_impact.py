@@ -173,6 +173,23 @@ def test_unbounded_route_in_effect_is_an_open_gate(pack):
     assert {impacts[q] for q in ROUTE_QUESTIONS} == {"changes_plan"}
 
 
+def test_unknown_bill_only_completes_evidence_when_route_disabled_by_dates(pack, tmp_path):
+    # Outside its dates the route values neither relief nor CTR, so the band settles nothing.
+    def expired_route(document):
+        rule = route_rule(document)
+        rule["effective_from"], rule["effective_to"] = "2025-04-01", "2026-03-31"
+
+    request = profiles.request("jamie", mode="live")
+    request["facts"].pop("council_tax_annual_pence", None)
+    deps = _deps(edited_pack(pack, tmp_path, expired_route))
+    impacts = question_impacts(request, deps)
+    assert impacts["council-tax-band"] == "completes_evidence"
+    assert not set(ROUTE_QUESTIONS) & set(impacts)  # a disabled rule asks nothing
+    question = next_question(request, deps)["data"]["question"]
+    assert question["decision_impact"] != "completes_evidence"  # it waits behind amounts
+    deps.provider.calculate.assert_not_called()
+
+
 def test_equal_impacts_keep_pack_order_and_skip_semantics(deps):
     request = profiles.request("alex-all-student-flat", mode="live")
     request["facts"]["answers"] = []
