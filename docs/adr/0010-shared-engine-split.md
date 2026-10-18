@@ -88,6 +88,12 @@ The hybrid keeps reviewable, dated, hashable facts in data, where the provenance
 - Assessments stay `degraded=true` while any synthetic rule or source is in use.
 - Rule-pack changes alter the pack hash. That hash will feed `snapshot_id` once the combined manifest is frozen in B3; until then `snapshot_id` stays null, because the stand-ins are not an immutable reviewed snapshot. If a change alters a PE input plan, it also alters the batched request keys, so the PE fixtures must be re-recorded.
 
+## Update, 17 October 2026
+
+Status corrections only; the decisions above are unchanged.
+
+- **Pack selection:** packs are selected in `decision/wiring.py` (`PACKS`, `UNCLAIMED_RULE_PACK`), not `decision/app.py`, and there is no `SyntheticRulePack` class. The stand-in is the `synthetic-b2-standin` pack. Under **Acceptance**, read "replaces `SyntheticRulePack` in `decision/app.py`" as "becomes the default in `decision/wiring.py`". The Glasgow pack is already that default.
+
 ## Update, 18 October 2026
 
 Orchestration interpretation of "disabled for numbers" (Marcus; **needs Kay's confirmation**):

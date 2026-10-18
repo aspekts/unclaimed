@@ -1,6 +1,6 @@
 # Unclaimed: technical product requirements
 
-Version 0.2 · 17 October 2026 · **Documentation-only design; implementation pending.** BlackRock / GUTS: “One app. Every source. One clear decision.”
+Version 0.2 · 17 October 2026 · **Design baseline; backend (`services/`) and frontend (`apps/web/`) in build.** BlackRock / GUTS: “One app. Every source. One clear decision.”
 
 Team delivery plans: [index and named ownership](prd/README.md), [backend PRD](prd/backend.md), [frontend PRD](prd/frontend.md) and [shared handoff contract](prd/interfaces.md). They elaborate this PRD without changing its scope or the OpenAPI contract.
 

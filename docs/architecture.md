@@ -1,6 +1,6 @@
 # Architecture
 
-Design status: three logical layers in one deployable demo. The backend is Python ([ADR 0008](adr/0008-python-backend.md)), and its B1 skeleton is implemented in `services/`; the frontend is not implemented yet. This follows the suggested layout unchanged ([ADR 0001](adr/0001-three-layer-architecture.md)).
+Design status: three logical layers in one deployable demo. The backend is Python ([ADR 0008](adr/0008-python-backend.md)), and its B1 skeleton and B2 orchestration are implemented in `services/`; the Next.js frontend is in `apps/web/`. This follows the suggested layout unchanged ([ADR 0001](adr/0001-three-layer-architecture.md)).
 
 ```mermaid
 flowchart TD

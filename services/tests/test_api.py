@@ -310,6 +310,34 @@ def test_typed_answer_registry(client, jamie_request, answer, message):
     assert_422(client, jamie_request, {(path, message)})
 
 
+ISSUE_38_IDS = [
+    "student-limited-capability-before-course",
+    "scp-income-based-jsa-held",
+    "scp-claimant-sole-named-benefit",
+]
+
+
+@pytest.mark.parametrize("question_id", ISSUE_38_IDS)
+def test_issue_38_boolean_answers_are_accepted(client, jamie_request, question_id):
+    jamie_request["mode"] = "live"
+    jamie_request["facts"]["answers"] = [{"question_id": question_id, "value": True}]
+    assert post(client, ASSESS, jamie_request).status_code == 200
+
+
+@pytest.mark.parametrize("question_id", ISSUE_38_IDS)
+def test_issue_38_answers_must_be_boolean(client, jamie_request, question_id):
+    jamie_request["mode"] = "live"
+    jamie_request["facts"]["answers"] = [{"question_id": question_id, "value": "yes"}]
+    assert_422(client, jamie_request, {("/facts/answers/0/value", "has the wrong type or range")})
+
+
+@pytest.mark.parametrize("question_id", ["student-lone-parent", "scp-qualifying-benefit-held"])
+def test_unagreed_issue_38_ids_stay_unregistered(client, jamie_request, question_id):
+    jamie_request["mode"] = "live"
+    jamie_request["facts"]["answers"] = [{"question_id": question_id, "value": True}]
+    assert_422(client, jamie_request, {("/facts/answers/0", "is not a known question")})
+
+
 def test_null_answer_means_unknown_and_is_accepted(client, jamie_request):
     jamie_request["mode"] = "live"
     jamie_request["facts"]["answers"] = [

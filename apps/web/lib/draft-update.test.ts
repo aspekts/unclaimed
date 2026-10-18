@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { applyDraftEdit, commitDraftEdit, commitAnswer, factsSnapshot, hasUncommittedFacts, intakeRequest, type IntakeState } from "./draft-update.ts";
-import { emptyDraft } from "./facts.ts";
+import { emptyDraft, newPerson } from "./facts.ts";
 
 function answered(): IntakeState {
   const draft = emptyDraft();
@@ -93,4 +93,37 @@ test("uncommitted fact edits never send the old answers or skips, even without C
     assert.equal(edited.answers, state.answers, "typing preserves records until commit");
     assert.equal(edited.answersCleared, false);
   }
+});
+
+test("unticking and re-ticking support in another order keeps follow-up answers", () => {
+  const state = answered();
+  state.draft.claimed = ["universal-credit", "council-tax-reduction"];
+  state.committedFacts = factsSnapshot(state.draft);
+  const typing = applyDraftEdit(state, { ...state.draft, claimed: ["council-tax-reduction", "universal-credit"] });
+  assert.equal(hasUncommittedFacts(typing), false);
+  const committed = commitDraftEdit(typing);
+  assert.equal(committed.answers, state.answers);
+  assert.equal(committed.answersCleared, false);
+});
+
+test("values hidden by Child survive toggling before Continue and are cleared on Continue", () => {
+  const state = answered();
+  const partner = { ...newPerson(2, "partner"), age: "31", student: "yes" as const, earnings: "9000" };
+  state.draft.people.push(partner);
+  state.committedFacts = factsSnapshot(state.draft);
+  const asChild = applyDraftEdit(state, { ...state.draft, people: [state.draft.people[0], { ...partner, relationship: "child" }] });
+  const back = applyDraftEdit(asChild, { ...asChild.draft, people: [asChild.draft.people[0], { ...asChild.draft.people[1], relationship: "partner" }] });
+  assert.deepEqual(back.draft.people[1], partner, "toggling back before Continue restores what was typed");
+
+  const committed = commitDraftEdit(asChild);
+  assert.deepEqual(committed.draft.people[1], { ...newPerson(2, "child"), age: "31" });
+  const restored = applyDraftEdit(committed, { ...committed.draft, people: [committed.draft.people[0], { ...committed.draft.people[1], relationship: "partner" }] });
+  assert.equal(restored.draft.people[1].student, "", "after Continue, switching back asks again");
+  assert.equal(restored.draft.people[1].earnings, "");
+  assert.equal(state.draft.people[1], partner, "saved drafts are not mutated");
+});
+
+test("committing a draft with nothing hidden keeps the same draft object", () => {
+  const state = answered();
+  assert.equal(commitDraftEdit(state).draft, state.draft);
 });

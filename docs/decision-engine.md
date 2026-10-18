@@ -64,7 +64,7 @@ region chooses Scotland's CTR scheme; local_authority does not. The supplied Jam
 
 | IDs | Value type / units or choices |
 | --- | --- |
-| student-dependent-child, student-disability-exception, other-student-uc-exception | Boolean; incomplete legal exception mapping blocks confident exclusion |
+| student-dependent-child, student-disability-exception, other-student-uc-exception, student-limited-capability-before-course, scp-income-based-jsa-held, scp-claimant-sole-named-benefit | Boolean; incomplete legal exception mapping blocks confident exclusion |
 | student-ctr-other-exception | Single choice, optional: one choice per remaining CTR student exception (SSI 2021/249 reg 20(3)(c)-(j)) plus "None of these"; the choice strings are the copy and live in `answers.CTR_OTHER_EXCEPTIONS` and the pack. Any listed exception excepts; "None of these" excludes; unanswered or skipped leaves CTR unknown, never excluded. Asked only while CTR is open for a student with no other exception, or claimed but not yet awarded |
 | student-course-start, student-course-end | ISO date string |
 | student-funding-annual-pence, household-other-income-annual-pence | Non-negative integer GBP pence |
