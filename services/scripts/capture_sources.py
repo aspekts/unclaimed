@@ -35,6 +35,11 @@ BAND_PAGE = "https://www.gov.scot/publications/council-tax-datasets/"
 WORKBOOK = DATA / "band-bills" / "council-tax-by-band-2026-27.xlsx"
 OFCOM_URL = "https://www.ofcom.org.uk/phones-and-broadband/saving-money/social-tariffs"
 BANDS = "ABCDEFGH"
+# Ofcom's site is not OGL: reproduction is free if accurate, not misleading and acknowledged.
+OFCOM_LICENCE = (
+    "Ofcom copyright (not OGL): free reproduction if accurate, not misleading, "
+    "acknowledged as Ofcom copyright"
+)
 HEADERS = {
     "User-Agent": "Unclaimed build-time snapshot capture (hackathon; no scraping at runtime)"
 }
@@ -162,7 +167,7 @@ def offers(page: bytes, retrieved_at: str) -> dict:
             "badge": "curated_official_rule",
             "effective_from": None,
             "effective_to": None,
-            "licence": "OGL-UK-3.0",
+            "licence": OFCOM_LICENCE,
             "role": "decision_data",
         },
         "page_sha256": sha256(page),
@@ -193,7 +198,7 @@ def main() -> None:
         "files": {
             str(p.relative_to(DATA)): sha256(p.read_bytes())
             for p in sorted(DATA.rglob("*"))
-            if p.is_file() and p.name != "manifest.json"
+            if p.is_file() and p.suffix != ".md" and p.name != "manifest.json"
         },
     }
     (DATA / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
