@@ -1,4 +1,4 @@
-// Consumed subset of api/openapi.yaml (0.5.0). Money is integer GBP pence.
+// Consumed subset of api/openapi.yaml (0.6.0). Money is integer GBP pence.
 
 export type Council = "GLASGOW_CITY" | "OTHER" | "UNKNOWN";
 export type Mode = "live" | "offline_demo";
@@ -166,6 +166,10 @@ export interface Question {
 export interface NextQuestion {
   complete: boolean;
   question: Question | null;
+  /** Answered and skipped questions the engine used, in asking order (ADR 0014). */
+  settled_question_ids: string[];
+  /** Supplied answers or skips that no longer apply: ignored by the engine; drop them. */
+  stale_question_ids: string[];
 }
 
 export interface Entitlement {
