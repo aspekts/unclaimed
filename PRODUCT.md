@@ -57,7 +57,7 @@ Journey: coverage intro → intake (council, household, home and money, existing
 - **Name and positioning line:** Unclaimed, with the line “Money left on the table.”
 - **Voice:** calm, direct British English. Say “You may be eligible” and “Check the conditions”. Never say “You’ve been awarded”. Never use shame about unclaimed support, alarmist red debt messaging or “free money” framing.
 - **No implied endorsement:** do not suggest that Glasgow City Council, BlackRock, GUTS or any awarding body endorses the product. Do not copy their brand assets.
-- **Prototype layout is fixed:** the placement and arrangement of elements in `docs/Unclaimed prototype.html` are binding.
+- **Prototype layout is fixed:** the placement and arrangement of elements in `docs/Unclaimed prototype.html` are binding. **Exception (18 October 2026, landing scope only):** at Marcus's request the landing page (`/`) is released from the prototype layout so that it can explain trade-offs and use the mascot as a guide (see `DESIGN.md` › Landing). It still uses the design-system tokens and components. Intake, plan, evidence and status layouts stay bound to the prototype.
 - **Standing visual preference:** the category standard, executed at the craft level of Stripe / Linear and Monzo / Starling. This was chosen on 17 October 2026 over more expressive directions. Visual tokens live in `DESIGN.md`.
 
 ## Evidence on Hand

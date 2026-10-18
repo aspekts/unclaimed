@@ -70,7 +70,7 @@ Each rule declares a `role`, the `RulePack` slot it fills. Each role needs exact
 
 The migration left every PE request and every consumer fixture unchanged.
 
-**Glasgow 2026/27 draft pack.** For time, Marcus added `data/rules/glasgow-2026-27-draft/` with predicates in `decision/rules/glasgow.py`. It is now the default (`UNCLAIMED_RULE_PACK`). It carries official source URLs (gov.uk, legislation.gov.uk, mygov.scot, Transport Scotland, Ofcom), effective dates for 2026/27 and the real parameters, and it reuses the stand-in's logic. The real adapters arrived at the same time:
+**Glasgow 2026/27 draft pack.** For time, Marcus added `data/rules/glasgow-2026-27-draft/` (renamed `glasgow-2026-27/` at sign-off) with predicates in `decision/rules/glasgow.py`. It is now the default (`UNCLAIMED_RULE_PACK`). It carries official source URLs (gov.uk, legislation.gov.uk, mygov.scot, Transport Scotland, Ofcom), effective dates for 2026/27 and the real parameters, and it reuses the stand-in's logic. The real adapters arrived at the same time:
 - the Scottish Government band charges and Ofcom tariffs as hashed snapshots in `data/sources/`;
 - the postcodes.io resolver.
 
@@ -98,3 +98,11 @@ Orchestration interpretation of "disabled for numbers" (Marcus; **needs Kay's co
 - Exception: if the household has an exemption recorded (`existing_route: exempt`), the residual stays known at zero, because an exempt bill is zero whatever the route rule says. A recorded single person discount does not get this exception, because its fraction comes from the out-of-effect rule's data.
 - A plan whose every action is unknown in the high bound has an `unknown` headline, not a confident £0.
 - `student_income` is not a gate. The pack exposes it only as `StudentGates.student_income_unmodelled`, which is true whenever the rule does not pass. An expired `student_income` rule therefore leaves the UC and CTR gates in effect and disables nothing. Instead it marks UC and CTR as disputed (ADR 0009: counted in the high bound only) for every household, students or not. This is conservative but broad. Kay may prefer that the loader report it differently.
+
+## Update, 18 October 2026: Glasgow pack signed off
+
+Kay and Marcus signed off every rule in the Glasgow 2026/27 pack (issue #11, [review record](../rule-review-glasgow-2026-27.md)). Each rule carries both dated sign-offs. A rule is `verified` only when no item was left open against it or its sources: three items open at sign-off (#34–#36) keep their sources, four rules and four entitlements unverified, and the placeholder effective dates (#37) were accepted as a known limit. An entitlement follows all of its rules; a source needs at least one verified rule citing it. The pack and manifest label changed from `draft` to `reviewed`.
+
+- Responses that rest on an unverified source stay degraded, which today includes every assessment, because the pack's sources are all in its provenance; those that use the band-charge or offer snapshots in `data/sources/` also wait on issue #12.
+- The version ID changed from `glasgow-2026-27-draft` to `glasgow-2026-27`: the data directory, every rule's `version`, the `UNCLAIMED_RULE_PACK` default and the `rule_pack_version` in assessments and consumer fixtures. The manifest hash pins the signed-off content.
+- The "Glasgow 2026/27 draft pack" paragraph above describes how the pack arrived; this update supersedes its statement that every source stays unverified.

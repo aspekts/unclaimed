@@ -29,4 +29,4 @@ Consumer fixtures are generated: `uv run python scripts/build_consumer_fixtures.
 
 ## Open before sign-off
 
-#11 (rule review), #12 (source and licence verification) and #13 (failure fixtures). Re-run the fixture build and update [attribution](attribution.md) statuses once they merge.
+#11, #12 and #13 have merged and the consumer fixtures were regenerated with no content change. What remains is the two-person sign-off per rule and source: until it is recorded every `verification` stays `unverified_check_before_build` and responses stay `degraded: true`.

@@ -53,7 +53,7 @@ class Detail:
 @cache
 def spec() -> dict[str, Any]:
     # The contract is JSON-formatted YAML 1.2, so the stdlib parser suffices.
-    return json.loads(CONTRACT_PATH.read_text())
+    return json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
 
 
 @cache

@@ -1,0 +1,270 @@
+{
+  "description": "Contract delta against api/openapi.yaml at 853bdda; captured from backend PR #23",
+  "components": {
+    "schemas": {
+      "Assessment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "headline": {
+            "$ref": "#/components/schemas/Range",
+            "description": "Joint first-year range for selected portfolio only; capped bill relief, no financial products/unknown discretionary awards, no disputed lower-bound amounts."
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            },
+            "maxItems": 3
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "reconciliations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reconciliation"
+            }
+          },
+          "earnings_scenarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScenarioPoint"
+            },
+            "maxItems": 7
+          },
+          "omitted_entitlement_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rule_pack_version": {
+            "type": "string"
+          },
+          "model_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "financial_information": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "information": {
+                  "type": "string"
+                },
+                "required_contribution_note": {
+                  "type": "string"
+                },
+                "risks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "source_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "information",
+                "required_contribution_note",
+                "risks",
+                "source_ids"
+              ]
+            }
+          },
+          "ranking": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "objective": {
+                "const": "expected_first_year_incremental_value"
+              },
+              "calibrated": {
+                "type": "boolean"
+              },
+              "assumptions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "sensitivity_note": {
+                "type": "string"
+              },
+              "quick_wins_max_minutes": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "feasible_portfolio_count": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Number of contributing feasible portfolios compared, including the empty portfolio."
+              }
+            },
+            "required": [
+              "objective",
+              "calibrated",
+              "assumptions",
+              "sensitivity_note",
+              "quick_wins_max_minutes",
+              "feasible_portfolio_count"
+            ]
+          },
+          "council_tax_liability": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "baseline_annual_pence": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "route": {
+                "type": "string",
+                "enum": [
+                  "exempt",
+                  "single_person_discount",
+                  "none",
+                  "unknown"
+                ]
+              },
+              "residual_before_ctr_annual_pence": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "ctr_annual_pence": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            },
+            "required": [
+              "baseline_annual_pence",
+              "route",
+              "residual_before_ctr_annual_pence",
+              "ctr_annual_pence"
+            ]
+          },
+          "estimate_notice": {
+            "type": "string",
+            "const": "Estimate only \u2014 not an eligibility determination. Confirm with the awarding body before claiming."
+          },
+          "referral_urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "trade_offs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TradeOff"
+            },
+            "description": "Every unselected candidate appears here or in omitted_entitlement_ids, exactly once. Ordered by base difference ascending, nulls last, then entitlement_id."
+          }
+        },
+        "required": [
+          "headline",
+          "actions",
+          "sources",
+          "reconciliations",
+          "earnings_scenarios",
+          "omitted_entitlement_ids",
+          "rule_pack_version",
+          "model_version",
+          "financial_information",
+          "ranking",
+          "council_tax_liability",
+          "estimate_notice",
+          "referral_urls",
+          "trade_offs"
+        ]
+      },
+      "TradeOff": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "entitlement_id": {
+            "type": "string",
+            "description": "Candidate outside the selected plan; financial products are excluded."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "exclusive_route",
+              "prerequisite_slot",
+              "lower_value",
+              "adds_nothing",
+              "unknown_value"
+            ]
+          },
+          "versus_entitlement_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Selected actions this candidate conflicts with or lost to."
+          },
+          "best_plan_with_it": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Ordered best contributing feasible portfolio containing the candidate, or null."
+          },
+          "base_difference_first_year_pence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Selected base value minus the best portfolio containing this candidate; null if either value is unknown or no such portfolio exists."
+          },
+          "explanation": {
+            "type": "string",
+            "description": "Deterministic explanation in plain British English; estimates only."
+          }
+        },
+        "required": [
+          "entitlement_id",
+          "reason",
+          "versus_entitlement_ids",
+          "best_plan_with_it",
+          "base_difference_first_year_pence",
+          "explanation"
+        ]
+      }
+    }
+  },
+  "revision": "f5b8ab6342d134c98982f5401e0a2b355ff62473"
+}
