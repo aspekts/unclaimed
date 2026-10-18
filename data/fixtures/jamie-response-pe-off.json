@@ -65,7 +65,7 @@
       },
       {
         "id": "ctr-scotland-regulations-2021",
-        "url": "https://www.legislation.gov.uk/ssi/2021/249/contents",
+        "url": "https://www.legislation.gov.uk/ssi/2021/249/regulation/20",
         "last_checked_at": "2026-10-17T00:00:00+00:00",
         "verification": "unverified_check_before_build",
         "badge": "curated_official_rule",
@@ -98,7 +98,7 @@
       },
       {
         "id": "transport-scotland-ypfbt",
-        "url": "https://www.transport.gov.scot/concessionary-travel/young-persons-free-bus-travel-scheme/",
+        "url": "https://transport.gov.scot/concessionary-travel/under-22s-free-bus-travel",
         "last_checked_at": "2026-10-17T00:00:00+00:00",
         "verification": "unverified_check_before_build",
         "badge": "curated_official_rule",
@@ -115,7 +115,7 @@
         "badge": "curated_official_rule",
         "effective_from": null,
         "effective_to": null,
-        "licence": "OGL-UK-3.0",
+        "licence": "Ofcom copyright (not OGL): free reproduction if accurate, not misleading, acknowledged as Ofcom copyright",
         "role": "decision_data"
       }
     ],
@@ -132,6 +132,7 @@
     "ranking": {
       "objective": "expected_first_year_incremental_value",
       "calibrated": false,
+      "feasible_portfolio_count": 2,
       "assumptions": [
         "No calibrated award probabilities exist, so expected values are null and the base scenario orders the plan provisionally.",
         "First-year amounts use the model's 2026 annual rates as a proxy for the next 12 months, less the waiting time before the first payment or bill change.",
@@ -151,6 +152,16 @@
     "referral_urls": [
       "https://www.cas.org.uk/",
       "https://www.gla.ac.uk/myglasgow/registry/finance/funds/financial%20advice/"
+    ],
+    "trade_offs": [
+      {
+        "entitlement_id": "broadband-social-tariff",
+        "reason": "unknown_value",
+        "versus_entitlement_ids": [],
+        "best_plan_with_it": null,
+        "base_difference_first_year_pence": null,
+        "explanation": "Broadband social tariff has an unknown value and did not get a slot in this plan."
+      }
     ]
   },
   "errors": [
@@ -186,7 +197,7 @@
     },
     {
       "id": "ctr-scotland-regulations-2021",
-      "url": "https://www.legislation.gov.uk/ssi/2021/249/contents",
+      "url": "https://www.legislation.gov.uk/ssi/2021/249/regulation/20",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
       "verification": "unverified_check_before_build",
       "badge": "curated_official_rule",
@@ -219,7 +230,7 @@
     },
     {
       "id": "transport-scotland-ypfbt",
-      "url": "https://www.transport.gov.scot/concessionary-travel/young-persons-free-bus-travel-scheme/",
+      "url": "https://transport.gov.scot/concessionary-travel/under-22s-free-bus-travel",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
       "verification": "unverified_check_before_build",
       "badge": "curated_official_rule",
@@ -236,7 +247,7 @@
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
-      "licence": "OGL-UK-3.0",
+      "licence": "Ofcom copyright (not OGL): free reproduction if accurate, not misleading, acknowledged as Ofcom copyright",
       "role": "decision_data"
     }
   ],

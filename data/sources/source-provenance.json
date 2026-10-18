@@ -1,0 +1,105 @@
+{
+  "schema": "unclaimed.source-provenance/1",
+  "label": "Manual verification record for decision-data snapshots; no household data.",
+  "verified_on": "2026-10-18",
+  "sources": [
+    {
+      "source_id": "gov-scot-council-tax-by-band-2026-27",
+      "publisher": "Scottish Government",
+      "jurisdiction": "GLASGOW_CITY",
+      "url": "https://www.gov.scot/publications/council-tax-datasets/",
+      "file": "band-bills/council-tax-by-band-2026-27.xlsx",
+      "sha256": "fa3f5ed1b3261293bb4603d0a3f5dff5d76ca65c10583af754c7701f7443b1ad",
+      "publisher_updated": "2026-03-31",
+      "retrieved_at": "2026-10-17T19:16:53+00:00",
+      "last_checked_at": "2026-10-18",
+      "effective_from": "2026-04-01",
+      "effective_to": "2027-03-31",
+      "licence": "OGL-UK-3.0 (gov.scot: all content OGL v3.0 except graphic assets)",
+      "owner": "naykakashima",
+      "reviewer": "aspekts",
+      "reviewed_on": "2026-10-18",
+      "verification_status": "reviewed",
+      "checks": [
+        "Re-downloaded the workbook on 2026-10-18; sha256 identical to the committed copy.",
+        "Workbook sheet 'CT by Band, 2026-27' is stated as excluding water and sewerage; snapshot holds council tax only.",
+        "Exactly one 'Glasgow City' row; Band D £1,706.00 equals the committed figure, Band B is 280/360 of D (£1,326.89).",
+        "Page 'Last updated 31 March 2026' (2026-27 data added); billing period 2026-04-01 to 2027-03-31 is the council-tax year, not stated in the workbook itself.",
+        "Workbook gives gross band charges: it says nothing about discounts or reductions already applied."
+      ]
+    },
+    {
+      "source_id": "ofcom-social-tariffs",
+      "publisher": "Ofcom",
+      "jurisdiction": "UK",
+      "url": "https://www.ofcom.org.uk/phones-and-broadband/saving-money/social-tariffs",
+      "file": "offers/ofcom-social-tariffs.json",
+      "sha256": "f4089926c52a8334a77bd949d87c313332f005fbff91f59bca53887446e97989",
+      "provider_checks_file": "offers/provider-checks.json",
+      "provider_checks_sha256": "01d02c33471cc2a86e70777c17d8d2fe323aeaf42750ac6877b54bdb212c56fc",
+      "publisher_updated": "2026-10-02",
+      "retrieved_at": "2026-10-17T19:16:53+00:00",
+      "last_checked_at": "2026-10-18",
+      "effective_from": null,
+      "effective_to": null,
+      "valid_until": "2026-12-17",
+      "licence": "Ofcom copyright, not OGL: free reproduction if accurate, not misleading and acknowledged as Ofcom copyright with the title specified (https://www.ofcom.org.uk/about-ofcom/our-website/copyright). Corrected from OGL-UK-3.0.",
+      "owner": "naykakashima",
+      "reviewer": "aspekts",
+      "reviewed_on": "2026-10-18",
+      "verification_status": "reviewed",
+      "checks": [
+        "Re-parsed the live Ofcom table on 2026-10-18: the same 17 Scottish home-broadband offers, prices and availability as the snapshot (the raw page hash differs, as expected for a dynamic page; the parsed content is identical).",
+        "Page 'Last updated: 2 October 2026'. Ofcom gives no expiry date for any tariff, so effective dates stay null and the snapshot carries its own valid_until.",
+        "Provider pages read for price, qualification and exit terms (provider-checks.json): 11 of 17 offers confirmed, 1 contradicted by the provider page (Hyperoptic Fair Fibre Fast, price treated as unknown), 5 could not be confirmed.",
+        "Ofcom states switching is free and there is no fee to leave a social tariff. Some providers raise prices after 12 months or each March (BT, YouFibre), so an advertised price is not a permanent saving.",
+        "Highland Broadband returned 403 to an automated request; not bypassed."
+      ]
+    },
+    {
+      "source_id": "glasgow-city-council-routes",
+      "publisher": "Glasgow City Council",
+      "jurisdiction": "GLASGOW_CITY",
+      "url": "https://www.glasgow.gov.uk/counciltaxreduction",
+      "file": null,
+      "sha256": null,
+      "retrieved_at": null,
+      "last_checked_at": "2026-10-18",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "Not reviewed for reuse. Links only; no Glasgow content is copied or scraped.",
+      "owner": "naykakashima",
+      "reviewer": "aspekts",
+      "reviewed_on": "2026-10-18",
+      "verification_status": "reviewed",
+      "links": [
+        {
+          "purpose": "Council Tax Reduction information",
+          "url": "https://www.glasgow.gov.uk/counciltaxreduction",
+          "http_status": 200
+        },
+        {
+          "purpose": "Housing Benefit / Council Tax Reduction application",
+          "url": "https://www.glasgow.gov.uk/ctrapp",
+          "http_status": 200,
+          "page_modified": "2024-07-31"
+        },
+        {
+          "purpose": "Council Tax landing page",
+          "url": "https://www.glasgow.gov.uk/ct",
+          "http_status": 200
+        }
+      ],
+      "checks": [
+        "Each link opened once with an identifying user agent on 2026-10-18 (single GET each, status read only); the earlier 403 bot challenge did not recur. No page content stored.",
+        "The CTR page links to /ctrapp as its application route. No Glasgow council-tax-reduction calculator link was found on /counciltaxreduction, /ctrapp, /ct or /hbct, so none is recorded."
+      ]
+    }
+  ],
+  "open_items": [
+    "Two-person review (ADR 0010) signed off on this record only: the snapshot files keep verification unverified_check_before_build, so assessments stay degraded until a separate change flips it.",
+    "Hand-check the 5 offers that could not be confirmed (BT 36 and 67 Mbit/s, Highland, both Sky) and the Hyperoptic Fair Fibre Fast price.",
+    "Check each provider's availability for the applicant's address; Ofcom's table is regional only.",
+    "Re-check before provider-checks.json valid_until (2026-12-17); after that every offer price is unknown by design."
+  ]
+}

@@ -18,7 +18,7 @@ Status: B2 orchestration ([ADR 0009](../docs/adr/0009-b2-orchestration-decisions
 5. `portfolio.py` values every feasible subset of at most three actions jointly, including the empty set. It applies slots, prerequisites and exclusive groups, then selects and orders the plan. The value objective, scenario bounds and tie-breaks are in its docstring and ADR 0009.
 6. Reconciliations record each gate that overrode or withheld a model value. A provider failure omits the PE claims and keeps independent results (`ADAPTER_ERROR`, degraded), or returns 503 when nothing independent remains.
 
-`questions.py` asks only the registry questions that would resolve an open gate or amount, gates first. `POST /v1/councils/resolve` resolves a postcode (Q1) without echoing or storing it. `decision/profiles.py` holds the labelled synthetic households: the offline-demo allowlist and the golden cases.
+`questions.py` asks only the registry questions that would resolve an open gate or amount, ordered by decision impact with rule-pack order breaking ties. It classifies candidate gates and liability routes structurally, without a PE call; see [ADR 0013](../docs/adr/0013-question-decision-impact.md). `POST /v1/councils/resolve` resolves a postcode (Q1) without echoing or storing it. `decision/profiles.py` holds the labelled synthetic households: the offline-demo allowlist and the golden cases.
 
 ### Sources and wiring
 
@@ -63,7 +63,7 @@ Hosted PolicyEngine is deliberately not implemented: [ADR 0007](../docs/adr/0007
 
 The OpenAPI document is the only schema. Requests and tests validate against it directly; there are no parallel Pydantic models and FastAPI's generated docs are off. Order: media type (415) → size ≤64 KiB, including chunked bodies (413) → strict JSON with no duplicate keys or NaN (400) → schema (422) → cross-field rules (422). Cross-field rules cover exactly one self, unique people, the typed answer registry, duplicates, skipped-and-answered questions and contradictions. Error details carry a JSON path and fixed text; they never echo request values or property names. GET routes reject any query string. Every response, including unknown routes and 500s, uses the six-field envelope and `Cache-Control: no-store`.
 
-`decision/invariants.py` checks the assessment rules the schema cannot express. Synthetic evidence implies `degraded`, and source references must resolve. Expected values stay null while ranking is uncalibrated. Ranks run 1..n with prerequisites first, ranges are ordered, and relief never exceeds liability. Mocks and every shared consumer fixture in [`data/fixtures`](../data/fixtures) are tested against the schema and these rules.
+`decision/invariants.py` checks the assessment rules the schema cannot express. Synthetic evidence implies `degraded`, and source references must resolve. Expected values stay null while ranking is uncalibrated. Ranks run 1..n with prerequisites first, ranges are ordered, and relief never exceeds liability. The plan, `trade_offs` and omissions are disjoint and, given the pre-selection candidates, cover every unselected one. Mocks, golden cases and every shared consumer fixture in [`data/fixtures`](../data/fixtures) are tested against the schema and these rules; they are a test gate and are not checked per request.
 
 `offline_demo` accepts only the bundled synthetic profiles in `decision/profiles.py`. `earnings_scenarios_annual_pence` returns 422 until B5.
 

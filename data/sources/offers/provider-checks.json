@@ -1,0 +1,111 @@
+{
+  "schema": "unclaimed.offer-checks/1",
+  "checked_at": "2026-10-18",
+  "valid_until": "2026-12-17",
+  "validity_note": "60 days from the check. After valid_until every offer price is unknown, so no saving is stated until a rule owner re-checks.",
+  "method": "Manual one-off page reads of each provider link; no scraping, no bot bypass, nothing fetched at runtime.",
+  "offers": {
+    "ofcom-bt-home-essentials-no-income": {
+      "status": "confirmed",
+      "note": "Provider page lists plans from £16.50; Ofcom footnote limits it to Universal Credit with zero income.",
+      "exit_terms": "12-month contract; page says cancel anytime without early exit fees. Price rises each March (page states +£4 for the bundle, so the figure is not a permanent saving).",
+      "qualification": "Universal Credit, zero income only"
+    },
+    "ofcom-bt-home-essentials-unlimited-36-mbp-s": {
+      "status": "not_confirmed",
+      "note": "Provider page shows only 'from £16.50'; the £22 and £25 prices appear on Ofcom's table but not on the provider page.",
+      "exit_terms": "12-month contract; no early exit fees stated. Annual March price rise stated.",
+      "qualification": null
+    },
+    "ofcom-bt-home-essentials-unlimited-67-mbp-s": {
+      "status": "not_confirmed",
+      "note": "Provider page shows only 'from £16.50'; the £22 and £25 prices appear on Ofcom's table but not on the provider page.",
+      "exit_terms": "12-month contract; no early exit fees stated. Annual March price rise stated.",
+      "qualification": null
+    },
+    "ofcom-ee-basics": {
+      "status": "confirmed",
+      "note": "£12 and 25 Mbps on provider page.",
+      "exit_terms": "30-day rolling contract for 12 months; no early exit fees.",
+      "qualification": "Universal Credit (all claimants)"
+    },
+    "ofcom-fibrenest-social-tarrif": {
+      "status": "confirmed",
+      "note": "£14.50 a month on provider page.",
+      "exit_terms": "30-day flex contract.",
+      "qualification": "Universal Credit and other listed benefits"
+    },
+    "ofcom-highland-broadband-social-tariff": {
+      "status": "not_machine_checkable",
+      "note": "Provider blog returned 403 to an automated request; not bypassed. Check by hand.",
+      "exit_terms": null,
+      "qualification": null
+    },
+    "ofcom-hyperoptic-fair-fibre-fast": {
+      "status": "discrepancy",
+      "note": "Ofcom lists £12 for 50 Mbit/s; the provider page lists no 50 Mbit tier and starts at £13 for 150Mb. Price treated as unknown.",
+      "exit_terms": "Monthly rolling, 30 days' notice, no exit fees.",
+      "qualification": "Universal Credit or other qualifying benefits, at certain locations"
+    },
+    "ofcom-hyperoptic-fair-fibre-superfast": {
+      "status": "confirmed",
+      "note": "Price matches provider page (£13 150Mb, £17 500Mb, £20 1Gb).",
+      "exit_terms": "Monthly rolling, 30 days' notice, no exit fees.",
+      "qualification": "Universal Credit or other qualifying benefits, at certain locations"
+    },
+    "ofcom-hyperoptic-fair-fibre-ultrafast": {
+      "status": "confirmed",
+      "note": "Price matches provider page (£13 150Mb, £17 500Mb, £20 1Gb).",
+      "exit_terms": "Monthly rolling, 30 days' notice, no exit fees.",
+      "qualification": "Universal Credit or other qualifying benefits, at certain locations"
+    },
+    "ofcom-hyperoptic-fair-fibre-hyperfast": {
+      "status": "confirmed",
+      "note": "Price matches provider page (£13 150Mb, £17 500Mb, £20 1Gb).",
+      "exit_terms": "Monthly rolling, 30 days' notice, no exit fees.",
+      "qualification": "Universal Credit or other qualifying benefits, at certain locations"
+    },
+    "ofcom-now-broadband-basics": {
+      "status": "confirmed",
+      "note": "£20 a month on provider page.",
+      "exit_terms": "31 days' notice; no early termination charges.",
+      "qualification": "Universal Credit and other listed benefits"
+    },
+    "ofcom-sky-full-fibre-75": {
+      "status": "not_machine_checkable",
+      "note": "Provider help page renders prices client-side; none readable without a browser. Check by hand.",
+      "exit_terms": null,
+      "qualification": null
+    },
+    "ofcom-sky-superfast-35": {
+      "status": "not_machine_checkable",
+      "note": "Provider help page renders prices client-side; none readable without a browser. Check by hand.",
+      "exit_terms": null,
+      "qualification": null
+    },
+    "ofcom-virgin-media-essential-broadband": {
+      "status": "confirmed",
+      "note": "£12.50 and £20 a month on provider page.",
+      "exit_terms": "Rolling 30-day contract; no exit fees.",
+      "qualification": "Eligibility check; Universal Credit or Pension Credit among benefits"
+    },
+    "ofcom-virgin-media-essential-broadband-plus": {
+      "status": "confirmed",
+      "note": "£12.50 and £20 a month on provider page.",
+      "exit_terms": "Rolling 30-day contract; no exit fees.",
+      "qualification": "Eligibility check; Universal Credit or Pension Credit among benefits"
+    },
+    "ofcom-vodafone-fibre-2-essentials": {
+      "status": "confirmed",
+      "note": "£20 a month and 80 Mbps on provider page.",
+      "exit_terms": "12-month contract with no early termination fee.",
+      "qualification": "Specific government benefits including Universal Credit"
+    },
+    "ofcom-youfibre-social-tariff": {
+      "status": "confirmed",
+      "note": "£16.99 a month on provider page; availability limited to YouFibre areas.",
+      "exit_terms": "12-month contract; 30 days' notice to avoid early termination fees. Price becomes £26.99 a month after the first 12 months unless renewed.",
+      "qualification": "Evidence of Universal Credit or other benefits required"
+    }
+  }
+}
