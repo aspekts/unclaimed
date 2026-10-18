@@ -1,6 +1,6 @@
 # 0013: Order missing questions by decision impact
 
-Status: accepted implementation, 18 October 2026. Complements ADR 0012 in the parallel `docs/explain-trade-offs` PR; supersedes ADR 0009 decision 6's unconditional student-question priority.
+Status: accepted implementation, 18 October 2026. Implements decision 4 of [ADR 0012](0012-explain-trade-offs.md); supersedes in part [ADR 0009](0009-b2-orchestration-decisions.md) decision 6's unconditional student-question priority.
 
 ## Decision
 
