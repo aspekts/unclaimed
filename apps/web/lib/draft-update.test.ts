@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyDraftEdit, commitDraftEdit, commitAnswer, factsSnapshot, hasUncommittedFacts, intakeRequest, type IntakeState } from "./draft-update.ts";
+import { applyDraftEdit, commitDraftEdit, factsSnapshot, hasUncommittedFacts, intakeRequest, type IntakeState } from "./draft-update.ts";
+import { emptyFollowUps } from "./question-flow.ts";
 import { emptyDraft, newPerson } from "./facts.ts";
 
 function answered(): IntakeState {
@@ -15,11 +16,10 @@ function answered(): IntakeState {
   draft.savingsUnknown = true;
   return {
     draft,
-    answers: [{ question_id: "broadband-cost", value: 3000, prompt: "Monthly cost", display: "£30", skipped: false }],
+    followUps: { ...emptyFollowUps(), byId: { cost: { question_id: "broadband-cost", value: 3000, prompt: "Monthly cost", display: "£30", skipped: false } } },
     sample: null,
     result: null,
-    answersCleared: false,
-    questionIndex: 0,
+    announcement: "",
     committedFacts: factsSnapshot(draft),
   };
 }
@@ -28,9 +28,9 @@ test("revisiting the same facts, or re-choosing the same council by hand, retain
   const state = answered();
   assert.equal(applyDraftEdit(state, { ...state.draft }), state);
   const updated = applyDraftEdit(state, { ...state.draft, councilSource: "manual" as const });
-  assert.equal(updated.answers, state.answers);
-  assert.equal(updated.questionIndex, 0);
-  assert.equal(updated.answersCleared, false);
+  assert.equal(updated.followUps.byId, state.followUps.byId);
+  assert.equal(updated.followUps.cursor, null);
+  assert.equal(updated.announcement, "");
 });
 
 test("edit then revert retains answers on Continue and never announces while typing", () => {
@@ -41,42 +41,30 @@ test("edit then revert retains answers on Continue and never announces while typ
     { ...state.draft, rent: "600", rentUnknown: false },
   ]) {
     const typing = applyDraftEdit(state, edit);
-    assert.equal(typing.answers, state.answers);
-    assert.equal(typing.answersCleared, false);
+    assert.equal(typing.followUps.byId, state.followUps.byId);
+    assert.equal(typing.announcement, "");
     const reverted = applyDraftEdit(typing, state.draft);
     assert.equal(hasUncommittedFacts(reverted), false);
     assert.deepEqual(intakeRequest(reverted), intakeRequest(state));
-    assert.equal(commitDraftEdit(reverted).answers, state.answers);
-    assert.equal(commitDraftEdit(reverted).answersCleared, false);
+    assert.equal(commitDraftEdit(reverted).followUps.byId, state.followUps.byId);
+    assert.equal(commitDraftEdit(reverted).announcement, "");
   }
 });
 
-test("only changed committed facts clear follow-ups, including an edit left via browser Back", () => {
+test("committed facts retain answers and invalidate the engine cache, including browser Back", () => {
   const state = answered();
   const typing = applyDraftEdit(state, { ...state.draft, rent: "600", rentUnknown: false });
   const updated = commitDraftEdit(typing);
-  assert.deepEqual(updated.answers, []);
-  assert.equal(updated.questionIndex, null);
-  assert.equal(updated.answersCleared, true);
-  assert.equal(state.answers.length, 1);
+  assert.equal(updated.followUps.byId, state.followUps.byId);
+  assert.equal(updated.followUps.last, null);
+  assert.equal(updated.announcement, "");
+  assert.equal(Object.keys(state.followUps.byId).length, 1);
   assert.equal(updated.committedFacts, factsSnapshot(typing.draft));
-});
-
-test("an unchanged follow-up retains its suffix; a changed value or skip truncates dependent answers", () => {
-  const first = { question_id: "all-occupants-full-time-students", value: true, prompt: "All students?", display: "Yes", skipped: false };
-  const later = { question_id: "council-tax-band", value: "A", prompt: "Band?", display: "A", skipped: false };
-  const answers = [first, later, answered().answers[0]];
-  assert.deepEqual(commitAnswer(answers, 0, { ...first, raw: "yes" }).slice(1), answers.slice(1));
-  assert.deepEqual(commitAnswer(answers, 0, { ...first, value: false, display: "No" }).map((a) => a.question_id), [first.question_id]);
-  assert.equal(commitAnswer(answers, 1, { ...later, value: "B" }).length, 2);
-  assert.equal(commitAnswer(answers, 0, { ...first, value: null, skipped: true }).length, 1);
-  assert.equal(commitAnswer(answers, 0, { ...first, question_id: "different-question" }).length, 1);
-  assert.equal(answers.length, 3, "saved records are not mutated");
 });
 
 test("uncommitted fact edits never send the old answers or skips, even without Continue", () => {
   const state = answered();
-  state.answers.push({ question_id: "exit-cost", value: null, prompt: "Exit cost", display: "Not sure", skipped: true });
+  state.followUps.byId.exit = { question_id: "exit-cost", value: null, prompt: "Exit cost", display: "Not sure", skipped: true };
   assert.equal(intakeRequest(state).facts.answers?.length, 1);
   assert.deepEqual(intakeRequest(state).skipped, ["exit-cost"]);
   for (const draft of [
@@ -90,8 +78,8 @@ test("uncommitted fact edits never send the old answers or skips, even without C
     const request = intakeRequest(edited);
     assert.equal(request.facts.answers, undefined);
     assert.deepEqual(request.skipped, []);
-    assert.equal(edited.answers, state.answers, "typing preserves records until commit");
-    assert.equal(edited.answersCleared, false);
+    assert.equal(edited.followUps.byId, state.followUps.byId, "typing preserves records until commit");
+    assert.equal(edited.announcement, "");
   }
 });
 
@@ -102,8 +90,8 @@ test("unticking and re-ticking support in another order keeps follow-up answers"
   const typing = applyDraftEdit(state, { ...state.draft, claimed: ["council-tax-reduction", "universal-credit"] });
   assert.equal(hasUncommittedFacts(typing), false);
   const committed = commitDraftEdit(typing);
-  assert.equal(committed.answers, state.answers);
-  assert.equal(committed.answersCleared, false);
+  assert.equal(committed.followUps.byId, state.followUps.byId);
+  assert.equal(committed.announcement, "");
 });
 
 test("values hidden by Child survive toggling before Continue and are cleared on Continue", () => {

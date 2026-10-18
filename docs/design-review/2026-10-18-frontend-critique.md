@@ -210,3 +210,6 @@ Before the fixes (from the Opus critique run) and after (merged branch, local AP
 | Household error, 390 | ![](2026-10-18/before/household-error-390.jpg) | ![](2026-10-18/after/household-error-390.jpg) |
 | Money error, 1440: errors name the field and the period limit | ![](2026-10-18/before/money-error-1440.jpg) | ![](2026-10-18/after/money-error-1440.jpg) |
 | Source status, 390: clipped table → stacked rows, human titles | ![](2026-10-18/before/sources-390.jpg) | ![](2026-10-18/after/sources-390.jpg) |
+
+
+**Dynamic questionnaire follow-up (18 October 2026):** N-7 is retired by ADR 0014. Answers are held by question ID, and the engine reports which answers to prune. Independent answers survive edits, cached Back/Continue needs no POST, and Review supports editing individual answers. A persistent polite status announces answered removals (stale skips are silent), and subsequent question changes focus the heading while validation errors retain error-summary focus.

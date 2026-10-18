@@ -97,7 +97,7 @@ export function FormStep({
     <form ref={formRef} className={s.formStep} onSubmit={handle} noValidate>
       <ErrorSummary errors={errors} />
       <div className={s.heading}>
-        <h1 className={s.title}>{title}</h1>
+        <h1 tabIndex={-1} className={s.title}>{title}</h1>
         {lede && <p className={s.lede}>{lede}</p>}
         {note && <p className={s.note}>{note}</p>}
       </div>

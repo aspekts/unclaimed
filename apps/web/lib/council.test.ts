@@ -144,7 +144,7 @@ test("the postcode never reaches the draft, the facts or the assessment request"
   if (outcome.kind === "found") draft = withCouncil(draft, outcome.council, "postcode");
   Object.assign(draft.people[0], { age: "24", student: "no", earningsUnknown: true });
   Object.assign(draft, { rentUnknown: true, councilTaxUnknown: true, savingsUnknown: true });
-  const facts = intakeRequest({ draft, committedFacts: "", answers: [] }).facts;
+  const facts = intakeRequest({ draft, committedFacts: "", followUps: { byId: {}, path: [], cursor: null, last: null } }).facts;
   await assess("live", facts);
 
   const leaks = (text: string) => /G12|8QQ/i.test(text);

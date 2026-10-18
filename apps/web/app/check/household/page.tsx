@@ -25,6 +25,7 @@ function Pills<T extends string>({
   options,
   onChange,
   error,
+  describedBy,
 }: {
   name: string;
   legend: string;
@@ -32,9 +33,10 @@ function Pills<T extends string>({
   options: { value: T; label: string }[];
   onChange: (v: T) => void;
   error?: string;
+  describedBy?: string;
 }) {
   return (
-    <fieldset role="radiogroup" className={s.fieldset} aria-invalid={error ? true : undefined} aria-describedby={error ? `${name}-error` : undefined}>
+    <fieldset role="radiogroup" className={s.fieldset} aria-invalid={error ? true : undefined} aria-describedby={[describedBy, error ? `${name}-error` : null].filter(Boolean).join(" ") || undefined}>
       <legend className={s.label}>{legend}</legend>
       <div className={s.pills}>
         {options.map((o, i) => (
@@ -133,6 +135,7 @@ export default function HouseholdStep() {
                 <Pills<PersonDraft["relationship"]>
                   name={`rel-${p.key}`}
                   legend="How are they related to you?"
+                  describedBy={!asksStudyAndEarnings(p) ? `hidden-fields-${p.key}` : undefined}
                   value={p.relationship}
                   error={errorFor(errors, `rel-${p.key}`)}
                   onChange={(relationship) => setPerson(p.key, { relationship })}
@@ -162,9 +165,9 @@ export default function HouseholdStep() {
               </div>
 
               {p.relationship === "child" ? (
-                <p className={s.help}>We don&apos;t ask about a child&apos;s earnings or studies.</p>
+                <p id={`hidden-fields-${p.key}`} className={s.help}>We don&apos;t ask about a child&apos;s earnings or studies.</p>
               ) : !asksStudyAndEarnings(p) ? (
-                <p className={s.help}>We don&apos;t ask about earnings or studies for anyone under 16.</p>
+                <p id={`hidden-fields-${p.key}`} className={s.help}>We don&apos;t ask about earnings or studies for anyone under 16.</p>
               ) : (
                 <>
                   <Pills<Student>
