@@ -934,14 +934,18 @@ def question_impacts(request: dict[str, Any], deps: Dependencies) -> dict[str, s
     Unknown candidate gates can remove an action or its dependants, and the liability
     route is one of them (`_route_impact`). Amount-only refinements have no proven plan
     effect without another calculation, so keep the conservative amount label (ADR 0013).
+    A gate on an action that is not a candidate (already claimed, excluded by another known
+    condition, or outside the covered council) cannot change the plan, so it is not asked.
     """
     ctx = _context(request, deps)
     impacts: dict[str, str] = {}
+    if ctx.omitted >= set(CORE):
+        return impacts  # an uncovered council assesses nothing, so no answer can matter
 
     def record(question: str, impact: str) -> None:
         impacts[question] = min(impacts.get(question, impact), impact, key=IMPACT_ORDER.index)
 
-    for entitlement in set(ctx.candidates) | {UC, CTR}:
+    for entitlement in ctx.candidates:
         evaluation = ctx.evaluations[entitlement]
         impact = "completes_evidence"
         if entitlement in ctx.candidates and entitlement not in ctx.disabled:

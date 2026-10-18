@@ -89,12 +89,59 @@ def test_alex_student_exception_changes_plan(deps):
     deps.provider.calculate.assert_not_called()
 
 
-def test_gate_only_settles_evidence_when_action_already_in_baseline(deps):
+STUDENT_EXCEPTIONS = (
+    "student-dependent-child",
+    "student-disability-exception",
+    "other-student-uc-exception",
+)
+
+
+def _student(claimed=(), flatmate=False):
+    request = profiles.request("alex-exceptions-unanswered", mode="live")
+    request["facts"]["already_claimed_ids"] = list(claimed)
+    if flatmate:  # a working adult keeps the home liable, so CTR stays a candidate
+        request["facts"]["people"].append(
+            {
+                "id": "pat",
+                "age": 30,
+                "full_time_student": False,
+                "relationship_to_applicant": "other",
+            }
+        )
+    return request
+
+
+def test_gate_is_not_asked_when_its_action_is_not_a_candidate(deps):
     request = profiles.request("alex-all-student-flat", mode="live")
     request["facts"]["answers"] = []
     request["facts"]["already_claimed_ids"] = ["universal-credit"]
-    # CTR is excluded by the known exemption; UC is already in progress.
-    assert question_impacts(request, deps)["student-dependent-child"] == "completes_evidence"
+    # CTR is excluded by the known exemption; UC is already in progress (Q1).
+    assert not set(STUDENT_EXCEPTIONS) & set(question_impacts(request, deps))
+
+
+def test_claimed_uc_and_ctr_ask_no_student_exception(deps):
+    request = _student(["universal-credit", "council-tax-reduction"], flatmate=True)
+    assert not set(STUDENT_EXCEPTIONS) & set(question_impacts(request, deps))
+    question = next_question(request, deps)["data"]["question"]
+    assert question["id"] == "broadband-current-monthly-pence"
+    deps.provider.calculate.assert_not_called()
+
+
+def test_claimed_uc_asks_only_the_ctr_exceptions(deps):
+    impacts = question_impacts(_student(["universal-credit"], flatmate=True), deps)
+    ctr_exceptions = set(STUDENT_EXCEPTIONS) - {"other-student-uc-exception"}
+    assert {q: impacts[q] for q in ctr_exceptions} == dict.fromkeys(ctr_exceptions, "changes_plan")
+    assert "other-student-uc-exception" not in impacts
+
+
+@pytest.mark.parametrize("council", ["OTHER", "UNKNOWN"])
+def test_uncovered_council_asks_nothing(deps, council):
+    request = _student()
+    request["facts"]["council"] = council
+    request["facts"].pop("council_tax_annual_pence")
+    assert question_impacts(request, deps) == {}
+    assert next_question(request, deps)["data"] == {"complete": True, "question": None}
+    deps.provider.calculate.assert_not_called()
 
 
 def test_student_funding_and_bill_refine_amounts(deps):
