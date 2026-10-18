@@ -9,7 +9,14 @@ cd services && uv sync && uv run uvicorn decision.app:app --port 8000   # API
 cd apps/web && npm install && npm run dev                               # http://localhost:3000
 ```
 
-The browser only talks to its own origin. `next.config.ts` rewrites `/api/v1/*` to `UNCLAIMED_API_URL`, which defaults to `http://localhost:8000`. The API has no CORS, and the browser makes no direct provider calls.
+The browser only talks to its own origin. `next.config.ts` rewrites `/api/v1/*` to `UNCLAIMED_API_URL`. The API has no CORS, and the browser makes no direct provider calls.
+
+`UNCLAIMED_API_URL` is the API origin, without `/v1`, for example `https://api.example.org`. Next writes the rewrite into the build output, so the value present at `next build` is the one `next start` uses:
+
+- `npm run dev` defaults to `http://localhost:8000` when it is unset.
+- `npm run build` fails when it is unset, so a deployment can't silently proxy to localhost. For a local production build, run `UNCLAIMED_API_URL=http://localhost:8000 npm run build` or put the variable in `.env.local`, which is gitignored.
+
+The API rate-limits each client address. Behind this proxy, every browser shares the Next server's address. The rewrite passes an incoming `X-Forwarded-For` through but doesn't add one. For per-browser limits, put a proxy in front of Next that appends the client address, and run the API with `UNCLAIMED_TRUST_PROXY=1`.
 
 ## Checks
 
