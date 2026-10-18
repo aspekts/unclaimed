@@ -24,6 +24,8 @@ function apiOrigin(phase: string): string {
 export default function config(phase: string): NextConfig {
   const api = apiOrigin(phase);
   return {
+    // Self-contained server for the container image (apps/web/Dockerfile).
+    output: "standalone",
     async rewrites() {
       return [{ source: "/api/v1/:path*", destination: `${api}/v1/:path*` }];
     },
