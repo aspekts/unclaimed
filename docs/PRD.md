@@ -1,6 +1,6 @@
 # Unclaimed: technical product requirements
 
-Version 0.2 · 17 October 2026 · **Documentation-only design; implementation pending.** BlackRock / GUTS: “One app. Every source. One clear decision.”
+Version 0.2 · 17 October 2026 · **Design baseline; backend (`services/`) and frontend (`apps/web/`) in build.** BlackRock / GUTS: “One app. Every source. One clear decision.”
 
 Team delivery plans: [index and named ownership](prd/README.md), [backend PRD](prd/backend.md), [frontend PRD](prd/frontend.md) and [shared handoff contract](prd/interfaces.md). They elaborate this PRD without changing its scope or the OpenAPI contract.
 
@@ -10,13 +10,15 @@ Pedro (`PedroMarkFernandes`) is PM across both teams and owns this PRD and the t
 
 **Jamie, 24, a single parent in Glasgow working about 20 hours/week**, asks **“Which three should I claim first?”** The primary journey compares incremental support, explains interactions and gives an application sequence for this week. Jamie could also be a part-time student single parent to merge the parent and student stories: student parents can qualify for UC, subject to other conditions and student-income treatment. This optional variant must not change the named lead.
 
+**Where the decision lives.** Each source can tell Jamie what they might be eligible for; none can say which three to claim first, because the answer depends on how claims interact: one unlocks others, some cancel each other out and some only pay in sequence. Unclaimed compares every feasible combination, picks the best, and **shows what it beat and why** ([ADR 0012](adr/0012-explain-trade-offs.md)). Three is a deliberate capacity limit that forces prioritisation, not an engine limit; it is a design assumption until user testing confirms it.
+
 **Alex, 20, a full-time University of Glasgow student**, is a labelled **“same engine, different answer” second run**, never the primary demo. Alex may have fewer than three useful actions. See [personas](personas.md).
 
 Policy in Practice's [Missing Out 2025](https://policyinpractice.co.uk/publication/missing-out-2025) estimates **£24.1bn/year unclaimed across Great Britain in 2025/26**, including social tariffs. This is an attributed national estimate, not a Glasgow estimate or an amount our limited catalogue can recover.
 
 ## 2. Goals and boundaries
 
-Help Jamie identify up to three evidenced actions, their value, prerequisites and obligations. Normalise first-year value, explain why the combination is feasible, and show what missing fact could change it. Targets: four of five proxy users identify their next actions and one condition within three minutes; every ranked action has a dated rule trace; no double-counted bill reduction or disputed amount in the lower bound. These are proposed measures, not results.
+Help Jamie identify up to three evidenced actions, their value, prerequisites and obligations. Normalise first-year value, explain why the combination is feasible, show what it beat and why, and show what missing fact could change it. Targets: four of five proxy users identify their next actions and one condition within three minutes; every ranked action has a dated rule trace; no double-counted bill reduction or disputed amount in the lower bound. These are proposed measures, not results.
 
 Non-goals: submitting claims, guaranteed awards, all councils, comprehensive immigration/disability advice, accounts, runtime scraping or personalised financial-product advice. **Every output is an estimate, never a determination.** The core path needs no AI.
 
@@ -48,8 +50,8 @@ LISA / Help to Save are **unranked financial information**, excluded from the he
 ## 4. One cohesive journey
 
 1. Explain Glasgow coverage, transient inputs and estimates; use manual confirmed facts or a labelled synthetic Jamie profile.
-2. Ask household, finances, council, liability and education exceptions before any exclusion. Allow unknowns and show why a question matters.
-3. Show one first-year headline for the chosen feasible action portfolio, up to three ordered action cards, dependencies, active-effort range, waiting time and ongoing duties. Never fill empty slots with speculative claims.
+2. Ask household, finances, council, liability and education exceptions before any exclusion, highest decision impact first. Allow unknowns and show why a question matters and whether it could change the plan.
+3. Show one first-year headline for the chosen feasible action portfolio, up to three ordered action cards, dependencies, active-effort range, waiting time and ongoing duties. Never fill empty slots with speculative claims. Show the number of combinations compared and, for close or conflicting alternatives, a “Why not …?” line from `trade_offs[]`.
 4. Open an action's “why”: facts, failed/unknown predicates, exact source, effective/checked dates, model and rule versions, conflicts and omissions.
 5. Follow official application links or reset transient state. No claim is submitted by Unclaimed.
 
@@ -68,6 +70,7 @@ Pedro owns the demo script, pitch narrative and judging story, including the liv
 | F7 | Reconcile before totals and ranking; independent supported results survive provider failure with errors[] and degraded=true |
 | F8 | Offline fixtures are labelled synthetic and restricted to supported profiles; arbitrary inputs never receive canned live-looking estimates |
 | F9 | Provide official application/referral links, estimates wording and rule traces; keep conditional financial products unranked |
+| F10 | Explain trade-offs: every candidate outside the plan appears once in `trade_offs[]` (reason, actions it lost to, best plan with it, base difference, template explanation) or `omitted_entitlement_ids[]`; report the feasible portfolios compared; order questions by decision impact. Explanation never changes the selected plan |
 
 ## 6. Quality and privacy
 
@@ -95,7 +98,7 @@ Decision-changing data sources are postcodes.io (jurisdiction), Scottish Governm
 
 [Decision engine](decision-engine.md) specifies combination enumeration. Council-tax exemption and SPD are exclusive liability routes; CTR may reduce the residual after SPD and is zero after full exemption. Combined relief never exceeds the bill. Recalculate UC-dependent CTR/SCP/tariff conditions jointly; applying for UC is not proof of an award. Count prerequisites within the three action slots unless already satisfied; show a conditional sequence, never a guaranteed downstream award.
 
-Rank expected incremental value during the next 12 months, with transparent scenario assumptions and bounds. Do not turn “likely” labels into arbitrary probability multipliers. With no defensible probabilities, identify expected-value ranking as uncalibrated, compare explicit plausible scenarios and display ordering uncertainty. Effort estimates are unvalidated ranges, never a denominator. Enumerate combinations rather than greedily adding unlock value. Conditional savings products and unknown discretionary awards never enter the £ headline. Show sensitivity to amount, qualification, processing delay and effort assumptions.
+Rank expected incremental value during the next 12 months, with transparent scenario assumptions and bounds. Do not turn “likely” labels into arbitrary probability multipliers. With no defensible probabilities, identify expected-value ranking as uncalibrated, compare explicit plausible scenarios and display ordering uncertainty. Effort estimates are unvalidated ranges, never a denominator. Enumerate combinations rather than greedily adding unlock value. Keep the runner-ups: the response explains each left-out candidate's reason and margin rather than only the winner ([ADR 0012](adr/0012-explain-trade-offs.md)). Conditional savings products and unknown discretionary awards never enter the £ headline. Show sensitivity to amount, qualification, processing delay and effort assumptions.
 
 Student rules become **inputs**: a confirmed excluded FT student without exceptions maps to is_uc_eligible:false and an explicit CTR exclusion gate, with liability settled first. Do not zero UC after calculation and leave increased CTR behind. Full-time students are generally excluded from Scottish CTR too; lone-parent and other verified exceptions must be assessed. Student lone parents may access UC/CTR subject to the remaining tests; a zero liability still caps CTR at zero.
 
@@ -148,7 +151,8 @@ Resolved by this revision: Pedro is PM across both teams; Jamie leads; six group
 4. Abdu and Sophina own secondary signposting presentation; Kay reviews current SAAS/UofG eligibility/deadlines and WHD supplier terms; Marcus tests CSP PE education mapping before any secondary quantification. Internal frontend split is a kickoff question.
 5. Pedro: run quick student tests and five Jamie-like parent proxy sessions on effort ranges, value scenarios, obligations and sensitivity wording, with Abdu/Sophina supporting and implementing findings; seek a money adviser’s review of Jamie and feed findings into the PRDs. No measured award probabilities or completed user tests yet.
 6. Pedro: obtain/record day-one organiser answers and own demo/pitch and scope decisions. Marcus/Kay and Abdu/Sophina confirm suggested work splits; Marcus records demo hardware and measured startup/performance. External AI retention/provider review is needed only if uploads are pursued as stretch.
-7. Marcus with Kay and frontend: resolve the [documented contract gaps](prd/interfaces.md#open-contract-questions), including postcode transport, freshness date and evaluated rule traces, before affected features are built. **Unverified — check before build**; do not invent fields or silently change behaviour.
+7. Marcus: deliver [ADR 0012](adr/0012-explain-trade-offs.md) (`trade_offs[]`, `feasible_portfolio_count`, decision-impact questions); Abdu and Sophina design the “Why not …?” and question impact presentation; Pedro tests the three-action limit and trade-off wording in proxy sessions. Do not pitch “shows what it beat” until merged.
+8. Marcus with Kay and frontend: resolve the [documented contract gaps](prd/interfaces.md#open-contract-questions), including postcode transport, freshness date and evaluated rule traces, before affected features are built. **Unverified — check before build**; do not invent fields or silently change behaviour.
 
 ## 13. Brief traceability
 

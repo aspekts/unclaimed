@@ -4,6 +4,7 @@ import { useId, type CSSProperties, type ReactNode } from "react";
 const PATHS: Record<string, ReactNode> = {
   arrowRight: <path d="M5 12h14M13 6l6 6-6 6" />,
   arrowLeft: <path d="M19 12H5M11 6l-6 6 6 6" />,
+  arrowDown: <path d="M12 5v14M6 13l6 6 6-6" />,
   clock: (
     <>
       <circle cx="12" cy="12" r="10" />
@@ -149,15 +150,15 @@ export function Logo() {
           <rect width="64" height="64" rx="17" />
         </clipPath>
       </defs>
-      <rect width="64" height="64" rx="17" fill="#1F5FBF" />
+      <rect width="64" height="64" rx="17" fill="var(--blue)" />
       <g clipPath={`url(#${clip})`}>
-        <circle cx="21.5" cy="20" r="5.5" fill="#FFFFFF" />
-        <path d="M3 64C3 46 8 32 13.5 25.5 16.5 21.5 20.5 19 27 18.6L43 18C50 18 54 22 54 28V36C54 41.5 50 44.5 44.5 44.5H42.5C40 44.5 38.8 46.5 39.2 49.5 39.8 55 43.5 60 49.5 64Z" fill="#FFFFFF" />
-        <circle cx="21.5" cy="20.5" r="2" fill="#6F95D6" />
-        <circle cx="37" cy="26.5" r="2.6" fill="#133C7A" />
-        <ellipse cx="50.4" cy="27.5" rx="1.4" ry="2" fill="#133C7A" />
-        <path d="M47.6 38.9Q49.6 39.9 51.6 38.9" fill="none" stroke="#133C7A" strokeWidth="1.5" strokeLinecap="round" />
-        <path d="M30.8 46.5H36.8L35.2 49.9 37.4 58.5 33.8 61.5 30.2 58.5 32.4 49.9Z" fill="#133C7A" />
+        <circle cx="21.5" cy="20" r="5.5" fill="var(--surface)" />
+        <path d="M3 64C3 46 8 32 13.5 25.5 16.5 21.5 20.5 19 27 18.6L43 18C50 18 54 22 54 28V36C54 41.5 50 44.5 44.5 44.5H42.5C40 44.5 38.8 46.5 39.2 49.5 39.8 55 43.5 60 49.5 64Z" fill="var(--surface)" />
+        <circle cx="21.5" cy="20.5" r="2" fill="var(--blue-soft)" />
+        <circle cx="37" cy="26.5" r="2.6" fill="var(--blue-deep)" />
+        <ellipse cx="50.4" cy="27.5" rx="1.4" ry="2" fill="var(--blue-deep)" />
+        <path d="M47.6 38.9Q49.6 39.9 51.6 38.9" fill="none" stroke="var(--blue-deep)" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M30.8 46.5H36.8L35.2 49.9 37.4 58.5 33.8 61.5 30.2 58.5 32.4 49.9Z" fill="var(--blue-deep)" />
       </g>
     </svg>
   );

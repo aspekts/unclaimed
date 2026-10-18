@@ -234,7 +234,7 @@ Density is calm. Body text is 17px, controls are tall (44 to 56px), and long cop
 - One brand blue for actions, links, focus, selection, caret and native controls.
 - Inter 400/500/600 only. Weight 600 does nearly all the emphasis work. Numerals are tabular everywhere.
 - Three corner radii: 4px chips, 6px controls (buttons, inputs, tags, nav rows), 10px panels. Circles appear only on equal-sided marks.
-- 1px hairline rules, with a barely-there shadow on cards and one deep shadow on the drawer.
+- 1px hairline rules, with a barely-there shadow on cards and deep shadows only on the drawer and modal dialogs.
 
 ## Colors
 
@@ -319,7 +319,7 @@ Mid Rule (1.97:1 on white) is **not** a control boundary. Where the build uses i
 ## Layout
 
 - **Container:** content sits in a centred column with a 1200px maximum width and 40px side gutters on desktop. Long-form copy is capped at 56 to 70 characters.
-- **Responsive behaviour:** the layout is intrinsic, not breakpoint-driven. Grids use `auto-fit` with `minmax(min(420px, 100%), 1fr)`, and panel padding uses `clamp()`. At 390px, two-column areas stack into one column and header items wrap onto a second row. The fixed prototype placement is binding (see PRODUCT.md), so new screens extend these patterns rather than re-flowing them.
+- **Responsive behaviour:** the layout is intrinsic, not breakpoint-driven. Grids use `auto-fit` with `minmax(min(420px, 100%), 1fr)`, and panel padding uses `clamp()`. At 390px, two-column areas stack into one column and header items wrap onto a second row. The fixed prototype placement is binding (see PRODUCT.md), so new screens extend these patterns rather than re-flowing them. The landing page is the one exception (see Landing).
 - **Spacing rhythm:** the build mostly uses 8, 12 and 6px gaps, then 10 and 16px; 20/24/32/40/48px separate sections. Card padding runs 18–22px × 20–30px. Hero panels use 48px × 56px.
 - **Touch targets:** primary actions are 52 to 56px tall. Standard buttons are 48px. Utility buttons, text-link actions and the close control are 44px. Inline source links are no shorter than 36px.
 
@@ -330,6 +330,10 @@ The world is mostly flat. Depth comes from tonal layers (ground, then white surf
 ### Shadow Vocabulary
 - **Card rest** (`box-shadow: 0 1px 2px rgba(17, 19, 24, 0.04)`): plan cards and the main panel.
 - **Drawer** (`box-shadow: -24px 0 56px rgba(17, 19, 24, 0.22)`): the "Why this?" side drawer only.
+- **Modal** (`box-shadow: 0 24px 64px rgba(17, 19, 24, 0.28)`): centred modal dialogs, such as "Start again?".
+- **Mascot bubble** (`box-shadow: 0 4px 12px -6px rgba(17, 19, 24, 0.18)`): the capybara's speech bubble only.
+
+These are the `--shadow-*` variables in `apps/web/app/globals.css`, beside the `--radius-*` scale.
 
 ### Named Rules
 **The Hairline Rule.** Separation is a 1px rule in Rule or Divider grey. Rules thicker than 1px are reserved for interactive edges (1.5px or 2px) and for the single 2px ink total rule in the council-tax breakdown.
@@ -420,18 +424,19 @@ Every notice has a leading icon, a bold lead-in sentence and normal-weight follo
 ### Mascot
 The capybara (`components/Capybara.tsx`, drawn from `docs/capybara_v2.svg`) is the one character in the product. One component renders 17 poses. Standalone copies with hover motion embedded are in `docs/mascot/<pose>.svg`.
 
-- **Placement:** three rules, and no others.
-  - **Peek.** He stands behind the top-right edge of a screen's main card, using `<Peek>`. The card hides his feet, and the wrapper reserves headroom above the card, so he never sits on text or controls. He is 112px wide, or 84px under 480px. Used on the start hero (`wave`), every intake step via `FormStep mascot=` (`pin`, `household`, `money`, `support`, and for dynamic questions `poseFor(question)`: `ponder`, `count`, `clock`, `calendar` or `money`), Check your answers (`review`), and the plan total (`proud`, or `search` when there is nothing to claim).
+- **Placement:** four rules, and no others.
+  - **Peek.** He stands behind the top-right edge of a screen's main card, using `<Peek>`. The card hides his feet, and the wrapper reserves headroom above the card, so he never sits on text or controls. He is 112px wide, or 84px under 480px. Used on the landing page's example plan (`wave`) and closing card (`pin`), every intake step via `FormStep mascot=` (`pin`, `household`, `money`, `support`, and for dynamic questions `poseFor(question)`: `ponder`, `count`, `clock`, `calendar` or `money`), Check your answers (`review`), and the plan total (`proud`, or `search` when there is nothing to claim).
   - **Spot.** On a status screen he stands centred above the heading, in place of the status icon: checking (`reading`, 132px), plan ready (`cheer`, 148px), problems (`sorry`, 104–112px), and next-question loading (`reading`) or failed (`sorry`). A loading spot fades in after 400ms, so a quick load doesn't flash him.
   - **Inline.** On the intake privacy line he is 40px (`hush`), in place of the shield icon.
-- **One per screen.** The inline `hush` is the only exception. He never sits inside a form, beside the £ figure, or on a red validation error. An intake step turns to `oops` (surprised, paw up toward the error summary), which acknowledges the error without playing it up.
+  - **Guide (landing only).** In "Why these three" he walks the reader through the four trade-offs, one pose per point: `ponder` (support that can't be combined), `count` (a prerequisite uses a slot), `review` (one claim changes another) and `money` (only what's new counts). From 900px he stands at 168px in a sticky left column and changes pose as each point crosses the middle of the viewport (IntersectionObserver, no scroll listener). His 200px stage never resizes, so a pose change moves nothing. Below 900px the sticky figure is dropped and each point carries its own 56px pose beside its heading, with the paragraph full width below so the poses stay readable.
+- **One per screen.** The inline `hush` is the only exception. The landing page is a long scroll, so there it is one per section (hero, trade-offs, closing card); on phones the guide's small per-point poses are the one place several share a section. He never sits inside a form, beside the £ figure, or on a red validation error. An intake step turns to `oops` (surprised, paw up toward the error summary), which acknowledges the error without playing it up.
 - **Motion:** each pose has one reaction (for example, `cheer` raises its paws to beside the head). The reaction runs while the mouse is over him. Intake steps and Check your answers also play it shortly after arriving, then every 4s while the screen stays; plan ready (`cheer`) repeats every 3s. Everything else plays on hover only. `reading` scans its clipboard continuously as the loading signal. Under `prefers-reduced-motion` nothing plays by itself, and hover jumps straight to the end pose.
 - **Colour:** fur `#C9AA8B`, outline `#3A2A1A` and paw shade `#8A6A4D` are mascot-only, never UI colours. His tie and held props use Public-Service Blue on white and greys from the cool ramp. There is no gold coin and no warm accent.
 - **Speech bubble:** on an intake step that needs a clarification, he says it (`FormStep say=`, rendered by `<Peek say>`).
   - **Drawn like him:** white fill, a 2.5px border in his outline colour `#3A2A1A` (allowed here because the bubble is part of the mascot), 18px corners, a soft shadow and a curved tail that joins the outline without a seam. Text is Ink at 15px (14px on phones), with the first sentence at 600. No icon, no tint.
   - **Placement:** to his left, tail at his mouth, 8px clear of the card. Screens that speak reserve the room above the card (104px, or 134px on phones), so a message appearing or changing never moves the card. Only past that (320px or 200% zoom) does the room grow, and it still never overlaps.
   - **Motion:** it pops out of the tail (380ms, exponential ease-out) 500ms after arrival and again when its message changes. It is never dismissed or timed out.
-  - **Where:** the warm-up and steps 1–4 speak, and each one reacts to the answer so far, with the most relevant answer winning. The warm-up reacts to confidence. Step 1 reacts to council coverage, which replaces the in-card coverage notice. Step 2 reacts to unknown earnings, a student, children or a partner, and step 3 to Not sure, no rent or rent. Step 4 reacts to how many are ticked. Each message has a `key`, so the bubble pops only when the message changes, never on each keystroke. Reactions note the answer, never the size of an amount. Follow-up questions and review have no bubble, because their ledes and hints already answer the question.
+  - **Where:** step 1 always speaks about council coverage (it replaces the in-card coverage notice), step 2 about unknown earnings, and step 4 about unsure existing support. Step 3, follow-up questions and review have none, because their ledes and hints already answer the question. A follow-up question shows the API's `impact_note` as a quieter line (16px, Muted text) under its `why` lede.
   - **Length:** a bold lead-in plus one sentence. Anything longer belongs in the card.
 - **Accessibility:** always `aria-hidden`. The bubble is real text in a `role="status"` region, so a changed message is announced. Headings and copy carry the meaning, and the page reads the same without him.
 - **Tone:** `cheer` and `proud` celebrate having a plan, never an amount of money.
@@ -440,11 +445,22 @@ The capybara (`components/Capybara.tsx`, drawn from `docs/capybara_v2.svg`) is t
 ### Plan PDF
 "Save as PDF", a link-style button beside "Source status" on the plan, opens the browser's print dialog. `components/PlanPrint.tsx` is the A4 document it prints. It is hidden on screen, and printing hides the screen plan and every dialog (`.print-only` / `.no-print` in `globals.css`). It needs no route, file library or API call: it prints the result already in memory, so Ctrl+P makes the same PDF.
 - **Structure:** one header (logo, "Your support plan · Created {date}", and a "SAMPLE DATA" tag on samples), then three parts that flow onto as many pages as the plan needs, ruled apart:
-  - **The plan:** title, notice, headline range with a council tax summary, and the ranked steps. Each step has a "How to apply" line (printed URL, or the first referral) and a hand-tick "Applied on ____" box.
-  - **Each step in detail:** assumptions, ongoing duties and risks ("None noted." when empty), the dependency box, the exclusive-group note, source tags and who decides, then the council tax table.
+  - **The plan:** title, notice, headline range and the ranked steps. Each step has a "How to apply" line (printed URL, or the first referral) and a hand-tick "Applied on ____" box.
+  - **Each step in detail:** assumptions, ongoing duties and risks ("None noted." when empty), the dependency box, the exclusive-group note, source tags and who decides, then the council tax table: the three liability figures from the assessment, verbatim, as on screen.
   - **How we worked it out:** what you told us, how the steps were ordered and its uncalibrated caveat, missing or omitted support, sources, free advice, and a version line that says the document holds no name, address or postcode.
 - **Pages:** A4, with `@page` margins of 12/14/16mm. Every page footer carries the exact estimate notice and "Page X of Y", using `@page` margin boxes, which Chromium shows; the notice also sits in the body for other browsers. Cards, tables, boxes and part intros never split or end a page.
 - **Type and ink:** same tokens as the app. Body text is 13px or larger, chips and tags print at 12px, and figures use tabular numbers. Colour is printed exactly (`print-color-adjust: exact`), and every status also has a text label, so the PDF reads in greyscale.
+
+### Landing
+Released from the prototype layout on 18 October 2026, landing scope only (PRODUCT.md). It uses only the tokens and components above; no new tokens were added. Its job is to make the differentiator legible: we compare every combination that could be claimed together, keep the best three, and say what each one beat.
+
+- **Hero:** a left-aligned question (Display, 52px) with the Glasgow City location chip, a two-sentence lede, the Start button (to `/check/ready`) and one line of small print linking the estimate footnote. On the right, a recorded answer in miniature: "Jamie's three, as an example", with the SAMPLE DATA tag, the exact estimate notice above the figures, three ranked rows (ink rank circles, not blue, because nothing in it is actionable) and a foot line naming how many combinations were compared and what was left out. The `wave` Peek stands on that card.
+- **Why these three:** a full-width white band (the only surface change on the page). It has an intro, then four trade-off points in a single column of hairline-separated items, each with a Title heading and one paragraph, led by the Guide mascot. The first point holds the worked example "Why the single person discount, not Council Tax Reduction?": a recessed Surface Alt panel with the sample tag, two side-by-side outcomes ("In the plan" blue chip, "Left out, with the reason" neutral chip; unknown values read "Not enough verified information to estimate") and the backend's own template sentence quoted verbatim. The band closes with the number of combinations compared and why the plan has three.
+- **Six groups:** a plain auto-fit list (icon in Strong Grey, name, blurb). No tiles and no rules between rows.
+- **Sample households:** radio cards with the radio leading, then a secondary "See the sample plan" button.
+- **Closing card:** "Check your own household", the Glasgow coverage notice and a second Start, with the `pin` Peek.
+- **Figures:** every £ and count comes from `lib/landing-example.ts`, which `lib/landing-example.test.ts` pins to `data/fixtures/jamie-response-full.json`. The page never calculates, ranks or reranks anything.
+- **Motion:** only the mascot moves (Peek autoplay, the Guide's 420ms fade-up on a pose change, and its reaction every 9s). All of it stops under reduced motion.
 
 ### Sample-data banner (signature)
 This is a full-width Tint band above the header on every sample screen. It holds a "SAMPLE DATA" slate tag, a plain sentence naming the made-up household, and a right-aligned "Use my own answers" link in Ink Soft.

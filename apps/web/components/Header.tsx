@@ -9,7 +9,7 @@ import { StartAgain } from "./ResetDialog";
 import s from "./shell.module.css";
 
 export function Header({ variant }: { variant: "start" | "intake" | "plan" }) {
-  const { facts, draft, sample } = useStore();
+  const { facts } = useStore();
   return (
     <header className={s.header}>
       <div className={`container ${s.headerRow}`}>
@@ -27,7 +27,7 @@ export function Header({ variant }: { variant: "start" | "intake" | "plan" }) {
             {variant === "plan" && (
               <span className={s.councilChip}>
                 <Icon name="pin" size={16} />
-                {sample || draft.councilUnknown ? COUNCILS[facts.council] : draft.council}
+                {COUNCILS[facts.council]}
               </span>
             )}
             <StartAgain />
@@ -35,6 +35,26 @@ export function Header({ variant }: { variant: "start" | "intake" | "plan" }) {
         )}
       </div>
     </header>
+  );
+}
+
+// Skip link (WCAG 2.4.1). Pages own their <main>, so it targets whichever is on screen.
+export function SkipLink() {
+  return (
+    <a
+      href="#main"
+      className="skip-link"
+      onClick={(e) => {
+        const main = document.querySelector<HTMLElement>("main");
+        if (!main) return;
+        // No hash in the URL, and no scroll jump past a sample banner.
+        e.preventDefault();
+        if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+        main.focus();
+      }}
+    >
+      Skip to main content
+    </a>
   );
 }
 
@@ -51,17 +71,24 @@ export function PrivacyStrip() {
   );
 }
 
+export const SAMPLE_NAME: Record<Sample, string> = { jamie: "Jamie", alex: "Alex" };
+
+/** Slate "SAMPLE DATA" tag (No-Hue Sample Rule). */
+export function SampleTag() {
+  return <span className={s.sampleTag}>Sample data</span>;
+}
+
 const SAMPLE_LINE: Record<Sample, string> = {
   jamie: "a made-up household. Figures come from a recorded synthetic calculation, not your answers.",
   alex: "a made-up student. Same engine as Jamie, different answer.",
 };
 
 export function SampleBanner({ sample, onOwnAnswers, onSwitch }: { sample: Sample; onOwnAnswers: () => void; onSwitch: () => void }) {
-  const name = sample === "jamie" ? "Jamie" : "Alex";
+  const name = SAMPLE_NAME[sample];
   return (
     <div role="note" className={s.sampleBanner}>
       <div className={`container ${s.sampleRow}`}>
-        <span className={s.sampleTag}>Sample data</span>
+        <SampleTag />
         <span className={s.sampleText}>
           You&apos;re looking at <strong>{name}</strong>, {SAMPLE_LINE[sample]}
         </span>
