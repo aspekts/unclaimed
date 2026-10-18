@@ -1,0 +1,251 @@
+"""Glasgow 2026/27 draft pack: review gate plus boundary and unknown-path tests per group.
+
+A rule may leave `unverified_check_before_build` only with two distinct dated sign-offs
+(docs/rule-review-glasgow-2026-27.md). The predicate tests pin the provisions the review
+checked: SSI 2021/249 reg 20, the UC student exceptions, Scottish Child Payment, free bus
+travel and the council tax exemption/discount ordering.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+
+import pytest
+
+from decision.household import Household
+from decision.rules import glasgow
+from decision.rules.loader import RULES_DIR
+
+DAY = date(2026, 10, 17)
+UNVERIFIED = "unverified_check_before_build"
+
+
+def person(pid, age, relationship="self", student=None):
+    return {
+        "id": pid,
+        "age": age,
+        "relationship_to_applicant": relationship,
+        "full_time_student": student,
+    }
+
+
+def household(people, answers=(), **extra):
+    facts = {
+        "council": "glasgow-city",
+        "people": people,
+        "answers": [{"question_id": q, "value": v} for q, v in dict(answers).items()],
+        **extra,
+    }
+    return Household(facts)
+
+
+@pytest.fixture(scope="module")
+def pack():
+    return glasgow.load().on(DAY)
+
+
+def raw_pack():
+    path = RULES_DIR / "glasgow-2026-27-draft" / "pack.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+# Review gate
+
+
+def test_every_rule_records_its_evidence_and_review_slot():
+    for rule in raw_pack()["rules"]:
+        assert rule["review"]["drafted"] and rule["review"]["evidence"], rule["id"]
+
+
+def test_verification_flips_only_after_two_distinct_dated_sign_offs():
+    document = raw_pack()
+    for item in [*document["rules"], *document["entitlements"], *document["sources"]]:
+        if item["verification"] == UNVERIFIED:
+            continue
+        sign_offs = item.get("review", {}).get("sign_offs", [])
+        assert len({s["reviewer"] for s in sign_offs}) >= 2, item["id"]
+        assert all(date.fromisoformat(s["date"]) for s in sign_offs), item["id"]
+
+
+def test_no_rule_is_verified_before_sign_off():
+    # Guards against a drive-by flip: a verified rule must also have its sources verified.
+    document = raw_pack()
+    verified_sources = {s["id"] for s in document["sources"] if s["verification"] != UNVERIFIED}
+    for rule in document["rules"]:
+        if rule["verification"] != UNVERIFIED:
+            assert set(rule["source_ids"]) <= verified_sources, rule["id"]
+
+
+# Student gates: UC and CTR
+
+
+def gates(pack, people, answers=(), **extra):
+    return pack.student_gates(household(people, answers, **extra))
+
+
+def test_uc_excludes_a_sole_student_without_exceptions(pack):
+    answers = {
+        "student-dependent-child": False,
+        "student-disability-exception": False,
+        "other-student-uc-exception": False,
+    }
+    assert gates(pack, [person("a", 20, student=True)], answers).uc.status == "fail"
+
+
+def test_uc_unanswered_exceptions_are_unknown_and_name_the_questions(pack):
+    uc = gates(pack, [person("a", 20, student=True)]).uc
+    assert uc.status == "unknown"
+    assert set(uc.missing) == {
+        "student-dependent-child",
+        "student-disability-exception",
+        "other-student-uc-exception",
+    }
+
+
+def test_uc_unknown_student_status_never_excludes(pack):
+    assert gates(pack, [person("a", 20, student=None)]).uc.status == "unknown"
+
+
+def test_uc_non_student_partner_keeps_the_claim_open(pack):
+    people = [person("a", 20, student=True), person("b", 22, "partner", student=False)]
+    assert gates(pack, people).uc.status == "pass"
+
+
+@pytest.mark.parametrize("question", ["student-dependent-child", "student-disability-exception"])
+def test_uc_and_ctr_exceptions_pass_both_gates(pack, question):
+    result = gates(pack, [person("a", 20, student=True)], {question: True})
+    assert (result.uc.status, result.ctr.status) == ("pass", "pass")
+
+
+def test_ctr_passes_for_a_universal_credit_award_where_uc_gate_does_not(pack):
+    # Reg 20(3)(a): a student with a UC award is not excluded from CTR.
+    answers = {q: False for q in ("student-dependent-child", "student-disability-exception")}
+    awards = [{"entitlement_id": "universal-credit", "status": "awarded", "person_id": None}]
+    result = gates(
+        pack,
+        [person("a", 20, student=True)],
+        answers | {"other-student-uc-exception": False},
+        benefit_awards=awards,
+    )
+    assert result.ctr.status == "pass"
+    assert result.uc.status == "fail"
+
+
+def test_ctr_passes_for_a_lone_parent_student(pack):
+    people = [person("a", 24, student=True), person("c", 3, "child")]
+    answers = {"student-dependent-child": False, "student-disability-exception": False}
+    assert gates(pack, people, answers).ctr.status == "pass"
+
+
+def test_ctr_couple_of_students_without_exception_is_excluded(pack):
+    people = [person("a", 24, student=True), person("b", 25, "partner", student=True)]
+    answers = {"student-dependent-child": False, "student-disability-exception": False}
+    assert gates(pack, people, answers).ctr.status == "fail"
+
+
+def test_student_income_blocks_certainty_for_an_excepted_student(pack):
+    result = gates(pack, [person("a", 20, student=True)], {"student-dependent-child": True})
+    assert result.student_income_unmodelled is True
+
+
+def test_student_income_confirmed_nil_clears_the_block(pack):
+    answers = {"student-dependent-child": True, "student-funding-annual-pence": 0}
+    assert gates(pack, [person("a", 20, student=True)], answers).student_income_unmodelled is False
+
+
+# Council tax route: exemption before discount
+
+
+def route(pack, people, answers=(), **extra):
+    return pack.liability_route(household(people, answers, **extra))
+
+
+def test_all_student_adults_are_exempt(pack):
+    people = [person("a", 20, student=True), person("b", 21, "other", student=True)]
+    result = route(pack, people)
+    assert (result.adverse, result.favourable, result.evaluation.status) == (
+        "exempt",
+        "exempt",
+        "pass",
+    )
+
+
+def test_one_non_student_adult_gets_the_quarter_discount(pack):
+    people = [person("a", 30, student=False), person("b", 21, "other", student=True)]
+    result = route(pack, people)
+    assert result.adverse == "single_person_discount"
+    assert str(result.discounts["single_person_discount"]) == "1/4"
+
+
+def test_two_counted_adults_get_nothing(pack):
+    people = [person("a", 30, student=False), person("b", 31, "partner", student=False)]
+    assert route(pack, people).adverse == "none"
+
+
+def test_unknown_flatmate_status_spans_the_routes_and_asks(pack):
+    people = [person("a", 30, student=False), person("b", 21, "other", student=None)]
+    result = route(pack, people)
+    assert (result.adverse, result.favourable) == ("none", "single_person_discount")
+    assert result.evaluation.status == "unknown"
+    assert "all-occupants-full-time-students" in result.evaluation.missing
+
+
+def test_zero_counted_adults_without_student_evidence_is_not_assumed_exempt(pack):
+    people = [person("a", 30, student=False)]
+    result = route(pack, people, {"non-disregarded-adult-count": 0})
+    assert result.evaluation.status == "unknown"
+    assert (result.adverse, result.favourable) == ("none", "exempt")
+
+
+def test_a_not_liable_household_has_no_route(pack):
+    result = route(pack, [person("a", 30)], council_tax={"liable": False})
+    assert (result.adverse, result.favourable) == ("none", "none")
+
+
+# Scottish Child Payment: under-16 boundary
+
+
+@pytest.mark.parametrize("age, expected", [(0, "pass"), (15, "pass"), (16, "fail")])
+def test_scp_child_age_boundary(pack, age, expected):
+    people = [person("a", 30), person("c", age, "child")]
+    assert pack.scp_child(household(people)).status == expected
+
+
+def test_scp_without_children_fails(pack):
+    assert pack.scp_child(household([person("a", 30)])).status == "fail"
+
+
+def test_scp_prerequisite_is_universal_credit_only_until_other_awards_are_core(pack):
+    assert pack.entitlements()["scottish-child-payment"].prerequisite_ids == ("universal-credit",)
+
+
+# Young Persons' Free Bus Travel: 5 to 21 inclusive
+
+
+@pytest.mark.parametrize("age, expected", [(4, "fail"), (5, "pass"), (21, "pass"), (22, "fail")])
+def test_bus_age_boundaries(pack, age, expected):
+    people = [person("a", 40), person("y", age, "other")]
+    assert pack.bus_travel(household(people)).evaluation.status == expected
+
+
+def test_bus_unknown_spend_is_listed_without_a_value(pack):
+    people = [person("y", 18)]
+    result = pack.bus_travel(household(people))
+    assert result.evaluation.status == "pass"
+    assert result.annual_value_pence is None
+
+
+def test_bus_known_spend_is_valued_and_existing_cards_are_excluded(pack):
+    people = [person("y", 18), person("z", 19, "other")]
+    bus = [
+        {"person_id": "y", "card_status": "none", "eligible_spend_annual_pence": 30_000},
+        {"person_id": "z", "card_status": "active", "eligible_spend_annual_pence": 50_000},
+    ]
+    assert pack.bus_travel(household(people, bus_travel=bus)).annual_value_pence == 30_000
+
+
+def test_bus_outside_its_dates_is_unknown(pack):
+    late = glasgow.load().on(date(2027, 4, 1))
+    result = late.bus_travel(household([person("y", 18)]))
+    assert result.evaluation.status == "unknown"
