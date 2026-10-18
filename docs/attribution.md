@@ -18,7 +18,7 @@ In live mode, where the postcode lookup is used, add: Contains OS data © Crown 
 | `mygov-council-tax-discounts` | mygov.scot | Council-tax discount route | OGL v3 except graphics ([copyright](https://www.mygov.scot/copyright)) | pending #11 |
 | `mygov-scottish-child-payment` | mygov.scot | Scottish Child Payment | OGL v3 except graphics | pending #11 |
 | `transport-scotland-ypfbt` | Transport Scotland | Free bus travel | OGL v3 | pending #11 |
-| `ofcom-social-tariffs-guidance` | Ofcom | Broadband social tariffs | Ofcom copyright, not OGL: reproduce accurately, not misleadingly, acknowledged as Ofcom copyright with the title ([copyright](https://www.ofcom.org.uk/about-ofcom/our-website/copyright)); the pack still says OGL v3 | pending #12 |
+| `ofcom-social-tariffs-guidance` | Ofcom | Broadband social tariffs | Ofcom copyright, not OGL: reproduce accurately, not misleadingly, acknowledged as Ofcom copyright with the title ([copyright](https://www.ofcom.org.uk/about-ofcom/our-website/copyright)) (pack licence corrected from OGL v3 in #28) | pending #12 |
 | `gov-scot-council-tax-by-band-2026-27` | Scottish Government | Glasgow band bills (workbook committed unmodified) | OGL v3 | pending #12 |
 | `ofcom-social-tariffs` | Ofcom | Broadband offers snapshot (17 Scotland tariffs, page hash only) | as above (snapshot licence corrected from OGL v3 in #30) | pending #12 |
 | `postcodes-io` | ONS via postcodes.io | Live postcode-to-council lookup only (not the offline demo) | OGL v3 (ONS Postcode Directory, with the OS and Royal Mail acknowledgements above); postcodes.io software MIT | pending #12 |
