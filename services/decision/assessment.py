@@ -894,9 +894,9 @@ def missing_questions(request: dict[str, Any], deps: Dependencies) -> set[str]:
 def question_impacts(request: dict[str, Any], deps: Dependencies) -> dict[str, str]:
     """Structural impact of open questions, using the pre-calculation context only.
 
-    Unknown candidate gates can remove an action or its dependants; liability brackets
-    can change the relief route. Amount-only refinements have no proven plan effect
-    without another calculation, so keep the conservative amount label (ADR 0013).
+    Unknown candidate gates can remove an action or its dependants, and the liability
+    route is one of them (`_route_impact`). Amount-only refinements have no proven plan
+    effect without another calculation, so keep the conservative amount label (ADR 0013).
     """
     ctx = _context(request, deps)
     impacts: dict[str, str] = {}
@@ -908,11 +908,8 @@ def question_impacts(request: dict[str, Any], deps: Dependencies) -> dict[str, s
         evaluation = ctx.evaluations[entitlement]
         impact = "completes_evidence"
         if entitlement in ctx.candidates and entitlement not in ctx.disabled:
-            if entitlement == RELIEF:
-                if ctx.route.adverse != ctx.route.favourable:
-                    impact = "changes_plan"
-            elif evaluation.status == "unknown":
-                impact = "changes_plan"
+            if evaluation.status == "unknown":
+                impact = _route_impact(ctx) if entitlement == RELIEF else "changes_plan"
             elif entitlement not in ctx.unvalued and evaluation.status == "pass":
                 impact = "changes_amount"
         for question in evaluation.missing:
@@ -924,3 +921,17 @@ def question_impacts(request: dict[str, Any], deps: Dependencies) -> dict[str, s
         active = ({RELIEF, CTR} & set(ctx.candidates)) - ctx.unvalued
         record("council-tax-band", "changes_amount" if active else "completes_evidence")
     return impacts
+
+
+def _route_impact(ctx: _Context) -> str:
+    """What answering an open liability route can change (ADR 0013).
+
+    "none" at either end of the bracket can remove relief, and "exempt" at either end can
+    remove an available CTR (nothing is left to reduce): both change the plan. A bracket
+    between two discounts (single person discount or exemption, CTR unavailable) only
+    changes the relief amount. An unbounded route can end anywhere, like any open gate.
+    """
+    ends = {ctx.route.adverse, ctx.route.favourable}
+    if _route_undetermined(ctx.route) or "none" in ends:
+        return "changes_plan"
+    return "changes_plan" if "exempt" in ends and CTR in ctx.candidates else "changes_amount"

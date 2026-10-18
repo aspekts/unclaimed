@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import json
 from dataclasses import replace
 from unittest.mock import Mock
 
@@ -18,14 +19,32 @@ from decision.assessment import (
 )
 from decision.questions import IMPACT_NOTES, next_question
 from decision.rules import glasgow, standin
+from decision.rules.loader import RULES_DIR, load_pack
+from decision.rules.types import Evaluation, LiabilityRoute
 from integration.policyengine import make_provider
 from integration.sources.standins import SyntheticBandBills, SyntheticOffers
 from tests.conftest import assert_contract
 
+ROUTE_ROLE = "council_tax_route"
+ROUTE_QUESTIONS = ("all-occupants-full-time-students", "non-disregarded-adult-count")
 
-@pytest.fixture(params=[glasgow.load, standin.load])
-def deps(request):
-    return Dependencies(Mock(), request.param(), SyntheticBandBills(), SyntheticOffers())
+
+def _deps(pack):
+    return Dependencies(Mock(), pack, SyntheticBandBills(), SyntheticOffers())
+
+
+def route_rule(document):
+    return next(r for r in document["rules"] if r["role"] == ROUTE_ROLE)
+
+
+@pytest.fixture(params=[glasgow, standin], ids=["glasgow", "standin"])
+def pack(request):
+    return request.param
+
+
+@pytest.fixture
+def deps(pack):
+    return _deps(pack.load())
 
 
 def test_impact_order_is_explicit_and_covers_every_note():
@@ -101,6 +120,41 @@ def test_jamie_later_route_question_precedes_amount_and_flips_plan(deps):
     assert "council-tax-relief" in plans[0]
     assert "council-tax-relief" not in plans[1]
     assert plans[0] != plans[1]
+
+
+def _alex_with_unknown_flatmate(answered_exceptions: bool):
+    # Sam's unknown student status brackets the route between SPD and the full exemption.
+    request = profiles.request("alex-all-student-flat", mode="live")
+    request["facts"]["people"][1]["full_time_student"] = None
+    if not answered_exceptions:
+        request["facts"]["answers"] = []
+    return request
+
+
+def test_route_between_two_discounts_only_changes_amount(deps):
+    # Alex's answered exceptions already rule out CTR, so SPD or exemption both keep relief
+    # in the plan: only its size depends on the answer.
+    impacts = question_impacts(_alex_with_unknown_flatmate(answered_exceptions=True), deps)
+    assert {impacts[q] for q in ROUTE_QUESTIONS} == {"changes_amount"}
+
+
+def test_exemption_end_of_route_changes_plan_while_ctr_is_available(deps):
+    # With CTR still open, the exemption end would remove it: nothing would be left to reduce.
+    impacts = question_impacts(_alex_with_unknown_flatmate(answered_exceptions=False), deps)
+    assert {impacts[q] for q in ROUTE_QUESTIONS} == {"changes_plan"}
+
+
+def test_unbounded_route_in_effect_is_an_open_gate(pack):
+    # A route the predicate cannot bracket can end anywhere, including no relief.
+    def unbounded(household, rule):
+        evaluation = Evaluation("unknown", (rule.id,), "Unbounded.", ROUTE_QUESTIONS)
+        return LiabilityRoute("none", "none", evaluation, rule.discounts())
+
+    document = json.loads((RULES_DIR / pack.VERSION / "pack.json").read_text())
+    predicates = {**pack.PREDICATES, route_rule(document)["id"]: unbounded}
+    deps = _deps(load_pack(pack.VERSION, predicates))
+    impacts = question_impacts(profiles.request("jamie", mode="live"), deps)
+    assert {impacts[q] for q in ROUTE_QUESTIONS} == {"changes_plan"}
 
 
 def test_equal_impacts_keep_pack_order_and_skip_semantics(deps):

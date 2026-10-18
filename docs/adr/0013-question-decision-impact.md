@@ -8,8 +8,9 @@ Status: accepted implementation, 18 October 2026. Implements decision 4 of [ADR 
 
 Reuse the assessment's pre-calculation context, including candidate eligibility, prerequisite graph and adverse/favourable liability routes. Never calculate PolicyEngine values for question selection. Assessment outcomes and its calculation budget are unchanged.
 
-- An unanswered eligibility gate on an available candidate is structurally `changes_plan`: it can remove that action or prevent a dependent action. An open liability bracket with different routes also has plan impact. This includes Alex's student exceptions even when his all-student home already rules out CTR: UC remains a candidate.
-- Missing amounts for a passing candidate, student funding on an active disputed action, and an unknown bill are `changes_amount`.
+- An unanswered eligibility gate on an available candidate is structurally `changes_plan`: it can remove that action or prevent a dependent action. This includes Alex's student exceptions even when his all-student home already rules out CTR: UC remains a candidate.
+- The liability route is relief's gate, and its bracket says what an answer can change. Either end at no discount (relief may vanish), or at exemption while CTR is an available candidate (zero liability leaves nothing to reduce), is `changes_plan`. A bracket between two discounts with CTR unavailable only sizes relief, so it is `changes_amount`. A route the rule cannot bracket at all is an open gate like any other: `changes_plan`.
+- Missing amounts for a passing candidate, student funding on an active disputed action, and an unknown bill are `changes_amount`. When every action they affect is unvalued, for example because the liability route is outside its dates, they only `completes_evidence`.
 - A gate on an action already claimed, excluded by another known condition, or disabled by its rule's dates only `completes_evidence`. When several evaluations name the same question, take the highest supported impact.
 
 ## Exactness and limits
