@@ -1,0 +1,69 @@
+.main {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding-block: clamp(32px, 8vw, 72px);
+}
+.status {
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.title {
+  font-size: clamp(26px, 5vw, 32px);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.title:focus {
+  outline: none;
+}
+.text {
+  font-size: 18px;
+  color: var(--text-strong);
+}
+.problem {
+  width: 100%;
+  max-width: 600px;
+  padding: clamp(24px, 6vw, 48px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.messages {
+  text-align: left;
+  padding-left: 20px;
+  color: var(--text-strong);
+}
+.actions {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+.actions > * {
+  flex: 1 1 200px;
+}
+.help {
+  width: 100%;
+  padding-top: 20px;
+  margin-top: 8px;
+  border-top: 1px solid var(--divider);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+.help a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+}
