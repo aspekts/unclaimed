@@ -2,10 +2,10 @@
   "schema": "unclaimed.pe-fixture/1",
   "label": "synthetic",
   "description": "Alex rent-inclusive student diagnostic WITHOUT gates: age 20, TERTIARY, \u00a36,000 earnings, rent \u00a35,400. Expected spurious UC (~\u00a36,163 supplied). Demonstrates why student gates must run before calculation; not an input plan to use.",
-  "recorded_at": "2026-10-17T16:42:29+00:00",
+  "recorded_at": "2026-10-17T19:24:00+00:00",
   "provider": "local",
   "model_version": "2.135.3",
-  "metadata_sha256": "0438acc8a3ee3dcd48f4cf2f892bce69538a039b0867fe15b1bd8f605955b5b0",
+  "metadata_sha256": "fb7415bd05dcbe4ff92dcf454d81f4594f3fbd97de1afc97ca05ff2ea50b0464",
   "request": {
     "situation": {
       "people": {

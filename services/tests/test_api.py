@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 
 import pytest
@@ -35,7 +36,7 @@ def test_offline_jamie_returns_the_calculated_plan(client, jamie_request):
         "scottish-child-payment",
         "council-tax-relief",
     ]
-    # Synthetic stand-in rules keep the response degraded with no operational error.
+    # Sources behind the open sign-off items (#34-#36) keep it degraded, with no error.
     assert body["degraded"] is True and body["errors"] == []
     assert body["engine_version"] == "0.1.0"
     assert body["data"]["model_version"] == "2.135.3"
@@ -95,8 +96,10 @@ def test_next_question_then_complete(client, jamie_request):
 
 
 def test_catalogue_rule_and_health(client):
-    assert assert_contract(client.get("/v1/entitlements"), "/v1/entitlements")["degraded"]
-    rule_id = "synthetic-council-tax-route"
+    # The catalogue includes the sources behind the open sign-off items (#34-#36).
+    entitlements = assert_contract(client.get("/v1/entitlements"), "/v1/entitlements")
+    assert entitlements["degraded"] is True
+    rule_id = "council-tax-liability-route"
     assert (
         assert_contract(client.get(f"/v1/rules/{rule_id}"), "/v1/rules/{id}")["data"]["id"]
         == rule_id
@@ -108,10 +111,10 @@ def test_catalogue_rule_and_health(client):
         "checked_at": None,
         "version": "2.135.3",
     }
-    # Synthetic stand-ins for Kay's adapters never report themselves as available.
+    # Committed official snapshots are available; geography is the test's synthetic resolver.
     assert {s["source_id"]: s["status"] for s in health["data"]["sources"][1:]} == {
-        "synthetic-band-bills": "unknown",
-        "synthetic-broadband-offers": "unknown",
+        "gov-scot-council-tax-by-band-2026-27": "available",
+        "ofcom-social-tariffs": "available",
         "synthetic-geography": "unknown",
     }
     assert health["degraded"] is True
@@ -123,6 +126,35 @@ def test_health_reports_a_disabled_provider_as_unavailable():
     with TestClient(create_app(make_provider("off"))) as client:
         body = assert_contract(client.get("/v1/sources/health"), "/v1/sources/health")
     assert body["data"]["sources"][0]["status"] == "unavailable"
+
+
+@pytest.mark.parametrize(
+    ("status", "degraded"),
+    [("available", False), ("stale", True), ("unavailable", True), ("unknown", True)],
+)
+def test_health_degrades_when_a_decision_source_is_not_available(status, degraded):
+    from fastapi.testclient import TestClient
+
+    from integration.policyengine import Health
+
+    class Resolver:
+        def health(self):
+            return {"source_id": "geo", "status": status, "checked_at": None, "version": None}
+
+    # The fixture provider reports `unknown`; mark it available so only the resolver decides.
+    provider = make_provider("fixture")
+    provider.health = lambda: Health("available", provider.snapshot.model_version)
+    with TestClient(create_app(provider, resolver=Resolver())) as client:
+        body = assert_contract(client.get("/v1/sources/health"), "/v1/sources/health")
+    assert body["degraded"] is degraded
+    assert {"source_id": "geo", "status": status, "checked_at": None, "version": None} in body[
+        "data"
+    ]["sources"]
+
+
+def test_health_entries_expose_only_public_fields(client):
+    sources = client.get("/v1/sources/health").json()["data"]["sources"]
+    assert all(set(s) == {"source_id", "status", "checked_at", "version"} for s in sources)
 
 
 # Transport errors
@@ -278,6 +310,34 @@ def test_typed_answer_registry(client, jamie_request, answer, message):
     assert_422(client, jamie_request, {(path, message)})
 
 
+ISSUE_38_IDS = [
+    "student-limited-capability-before-course",
+    "scp-income-based-jsa-held",
+    "scp-claimant-sole-named-benefit",
+]
+
+
+@pytest.mark.parametrize("question_id", ISSUE_38_IDS)
+def test_issue_38_boolean_answers_are_accepted(client, jamie_request, question_id):
+    jamie_request["mode"] = "live"
+    jamie_request["facts"]["answers"] = [{"question_id": question_id, "value": True}]
+    assert post(client, ASSESS, jamie_request).status_code == 200
+
+
+@pytest.mark.parametrize("question_id", ISSUE_38_IDS)
+def test_issue_38_answers_must_be_boolean(client, jamie_request, question_id):
+    jamie_request["mode"] = "live"
+    jamie_request["facts"]["answers"] = [{"question_id": question_id, "value": "yes"}]
+    assert_422(client, jamie_request, {("/facts/answers/0/value", "has the wrong type or range")})
+
+
+@pytest.mark.parametrize("question_id", ["student-lone-parent", "scp-qualifying-benefit-held"])
+def test_unagreed_issue_38_ids_stay_unregistered(client, jamie_request, question_id):
+    jamie_request["mode"] = "live"
+    jamie_request["facts"]["answers"] = [{"question_id": question_id, "value": True}]
+    assert_422(client, jamie_request, {("/facts/answers/0", "is not a known question")})
+
+
 def test_null_answer_means_unknown_and_is_accepted(client, jamie_request):
     jamie_request["mode"] = "live"
     jamie_request["facts"]["answers"] = [
@@ -331,6 +391,119 @@ def test_unsupported_earnings_scenarios_are_rejected_not_ignored(client, jamie_r
     assert_422(
         client, jamie_request, {("/earnings_scenarios_annual_pence", "is not supported yet")}
     )
+
+
+# Request bounds, read from api/openapi.yaml
+
+
+def schema_property(schema, name):
+    return contract.spec()["components"]["schemas"][schema]["properties"][name]
+
+
+MAX_PEOPLE = schema_property("Facts", "people")["maxItems"]
+
+
+@pytest.mark.parametrize("size", [MAX_PEOPLE, MAX_PEOPLE + 1], ids=["at-limit", "over-limit"])
+def test_household_size_limit(client, jamie_request, size):
+    jamie_request["mode"] = "live"
+    people = jamie_request["facts"]["people"]
+    people += [
+        {"id": f"adult_{i}", "age": 30, "relationship_to_applicant": "other"}
+        for i in range(size - len(people))
+    ]
+    response = post(client, ASSESS, jamie_request)
+    assert_contract(response, ASSESS)
+    if size > MAX_PEOPLE:
+        assert response.status_code == 422
+        assert details(response) == {("/facts/people", "has too many items")}
+    else:
+        assert response.status_code == 200
+
+
+def set_pointer(document, pointer, value):
+    """Set a JSON-pointer location, creating missing objects on the way."""
+    *parents, leaf = pointer.removeprefix("/").split("/")
+    for part in parents:
+        if isinstance(document, list):
+            document = document[int(part)]
+        else:
+            document = document.setdefault(part, {})
+    document[leaf] = value
+
+
+# (schema, property, JSON pointer of the value, facts it needs to be otherwise valid)
+MONEY = [
+    ("Person", "employment_income_annual_pence", "/facts/people/0/", {}),
+    ("Facts", "rent_annual_pence", "/facts/", {}),
+    ("Facts", "council_tax_annual_pence", "/facts/", {}),
+    ("Facts", "capital_pence", "/facts/", {}),
+    (
+        "BenefitAward",
+        "current_annual_pence",
+        "/facts/benefit_awards/0/",
+        {"benefit_awards": [{"entitlement_id": "child-benefit", "status": "awarded"}]},
+    ),
+    # The gross bill is at its maximum too, so only the schema bound is under test.
+    (
+        "CouncilTaxFacts",
+        "current_bill_annual_pence",
+        "/facts/council_tax/",
+        {"council_tax_annual_pence": 100_000_000},
+    ),
+    (
+        "CouncilTaxFacts",
+        "current_ctr_annual_pence",
+        "/facts/council_tax/",
+        {"council_tax_annual_pence": 100_000_000},
+    ),
+    ("BroadbandFacts", "current_monthly_pence", "/facts/broadband/", {}),
+    ("BroadbandFacts", "exit_cost_pence", "/facts/broadband/", {}),
+    (
+        "BusTravel",
+        "eligible_spend_annual_pence",
+        "/facts/bus_travel/0/",
+        {"bus_travel": [{"person_id": "child"}]},
+    ),
+]
+
+
+@pytest.fixture(params=MONEY, ids=[m[1] for m in MONEY])
+def money(request, jamie_request):
+    """A request whose monetary fact sits `offset` pence above its schema maximum."""
+    schema, name, parent, setup = request.param
+
+    def build(offset):
+        body = copy.deepcopy(jamie_request)
+        body["mode"] = "live"
+        body["facts"] |= copy.deepcopy(setup)
+        set_pointer(body, parent + name, schema_property(schema, name)["maximum"] + offset)
+        return body, parent + name
+
+    return build
+
+
+def test_monetary_amount_over_the_limit_is_422(client, money):
+    body, pointer = money(1)
+    assert_422(client, body, {(pointer, "is above the maximum")})
+
+
+def test_monetary_amount_at_the_limit_is_accepted(client, money):
+    body, _ = money(0)
+    response = post(client, ASSESS, body)
+    assert_contract(response, ASSESS)
+    assert response.status_code == 200, details(response)
+
+
+def test_pence_answer_over_the_registry_limit_is_422(client, jamie_request):
+    from decision.answers import REGISTRY
+
+    question = "broadband-current-monthly-pence"
+    limit = REGISTRY[question].maximum
+    jamie_request["mode"] = "live"
+    jamie_request["facts"]["answers"] = [{"question_id": question, "value": limit}]
+    assert post(client, ASSESS, jamie_request).status_code == 200
+    jamie_request["facts"]["answers"] = [{"question_id": question, "value": limit + 1}]
+    assert_422(client, jamie_request, {("/facts/answers/0/value", "has the wrong type or range")})
 
 
 # Q5 facts (docs/prd/facts-contract.md)
@@ -525,3 +698,32 @@ def test_student_gate_is_asked_before_amounts(client):
     question = assert_contract(post(client, QUESTIONS, request), QUESTIONS)["data"]["question"]
     assert question["id"] == "student-dependent-child"
     assert question["answer_type"] == "boolean"
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        lambda facts: facts.update(
+            benefit_awards=[{"entitlement_id": "universal-credit", "status": "awarded"}]
+        ),
+        lambda facts: facts.update(council="OTHER"),
+    ],
+    ids=["uc-awarded", "council-not-covered"],
+)
+def test_gates_that_cannot_change_the_plan_are_not_asked(client, edit):
+    from decision import profiles
+
+    request = profiles.request("alex-all-student-flat", mode="live")
+    del request["consent_hosted_calculation"]
+    request["facts"]["answers"] = []
+    edit(request["facts"])  # CTR is already excluded by the all-student exemption
+    asked = []
+    while True:
+        data = assert_contract(post(client, QUESTIONS, request), QUESTIONS)["data"]
+        if data["complete"]:
+            break
+        asked.append(data["question"]["id"])
+        request["skipped_question_ids"] = list(asked)
+    exceptions = {"student-dependent-child", "student-disability-exception"}
+    exceptions |= {"other-student-uc-exception", "student-ctr-other-exception"}
+    assert not exceptions & set(asked)

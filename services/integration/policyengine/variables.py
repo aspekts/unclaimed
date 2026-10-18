@@ -20,6 +20,7 @@ INPUTS = frozenset(
         # household
         "region",
         "local_authority",
+        "brma",  # rental market area: PE defaults to LOTHIAN, which caps Glasgow rents wrongly
         "rent",
         "council_tax",
         "council_tax_band",

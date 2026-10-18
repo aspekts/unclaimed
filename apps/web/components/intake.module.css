@@ -64,7 +64,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: 14px;
   text-align: center;
 }
@@ -83,28 +83,27 @@
 .stepUpcoming {
   color: var(--text-muted);
 }
-.marker,
 .markerDashed,
 .markerCurrent,
 .markerDone {
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   display: grid;
   place-items: center;
   font-size: 13px;
   font-weight: 600;
 }
-.marker {
-  background: var(--text-muted);
-  color: var(--surface);
-}
 .markerDashed {
   border: 1.5px dashed var(--border-control);
   background: var(--surface);
 }
-.markerCurrent,
+.markerCurrent {
+  border: 2px solid var(--blue);
+  background: var(--surface);
+  color: var(--blue);
+}
 .markerDone {
   background: var(--blue);
   color: var(--surface);
@@ -131,7 +130,7 @@
 }
 .progress {
   height: 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   background: var(--divider);
   overflow: hidden;
 }
@@ -153,8 +152,11 @@
 .cardHead {
   padding: 16px 24px;
   border-bottom: 1px solid var(--border);
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
+  color: var(--text-muted);
+  text-transform: none;
+  letter-spacing: normal;
 }
 .cardBody {
   padding: clamp(20px, 4vw, 28px) clamp(16px, 4vw, 24px);
@@ -172,10 +174,12 @@
 .eyebrow {
   font-size: 15px;
   font-weight: 600;
-  color: var(--blue);
+  color: var(--text-muted);
+  text-transform: none;
+  letter-spacing: normal;
 }
 .title {
-  font-size: clamp(26px, 5vw, 30px);
+  font-size: clamp(28px, 6vw, 36px);
   line-height: 1.15;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -184,6 +188,11 @@
 .lede {
   font-size: 18px;
   color: var(--text-strong);
+  max-width: 56ch;
+}
+.note {
+  font-size: 16px;
+  color: var(--text-muted);
   max-width: 56ch;
 }
 .formFooter,
@@ -248,7 +257,7 @@
   gap: 14px;
   align-items: flex-start;
   padding: 20px 24px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--error-bg);
   border: 1.5px solid var(--error-border);
   color: var(--error-deep);
@@ -285,7 +294,7 @@
   max-width: 220px;
   min-height: 52px;
   border: 1.5px solid var(--text-subtle);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   overflow: hidden;
 }
@@ -343,7 +352,7 @@
   min-height: 52px;
   padding: 0 14px;
   border: 1.5px solid var(--text-subtle);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font: inherit;
   font-size: 18px;
   color: var(--ink);
@@ -407,7 +416,7 @@
   min-height: 48px;
   padding: 0 16px;
   border: 1.5px solid var(--border-control);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   cursor: pointer;
 }
@@ -437,7 +446,7 @@
   min-height: 64px;
   padding: 14px 20px;
   border: 2px solid var(--border-control);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   cursor: pointer;
 }
@@ -473,7 +482,7 @@
   flex-direction: column;
   gap: 24px;
   padding: clamp(18px, 4vw, 24px) clamp(16px, 4vw, 28px) clamp(20px, 4vw, 28px);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--surface-alt);
   border: 1px solid var(--border);
 }
@@ -493,7 +502,7 @@
 .avatar {
   width: 36px;
   height: 36px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   display: grid;
   place-items: center;
   background: var(--border);
@@ -510,15 +519,17 @@
   min-height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: none;
-  color: var(--error);
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
   font-weight: 600;
   font-size: 16px;
   cursor: pointer;
 }
 .remove:hover {
-  background: var(--error-bg);
+  background: var(--tint);
 }
 .add {
   display: flex;
@@ -528,7 +539,7 @@
   width: 100%;
   min-height: 56px;
   border: 2px dashed var(--border-control);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: none;
   color: var(--blue);
   font-size: 17px;
@@ -549,7 +560,7 @@
 /* Support checkboxes (S5) */
 .checklist {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   margin: 0;
   padding: 0;
@@ -623,7 +634,7 @@
 .unknownTag {
   display: inline-block;
   padding: 0 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   background: var(--tint);
   border: 1px solid var(--border-mid);
   font-size: 15px;
@@ -677,4 +688,59 @@
 .text:disabled {
   border-color: var(--border-mid);
   background: var(--tint);
+}
+
+@media (max-width: 719px) {
+  .stepCount,
+  .cardHead:not([data-detail]) {
+    display: none;
+  }
+}
+
+/* Council step (S1): postcode lookup, its result, and the three-way fallback */
+.text.postcode {
+  max-width: 180px;
+  text-transform: uppercase;
+}
+.text.postcode::placeholder {
+  text-transform: none;
+}
+/* Stays focusable while busy or rate-limited, so focus isn't dropped mid-lookup. */
+.find[aria-disabled="true"] {
+  border-color: var(--border-control);
+  color: var(--text-muted);
+  background: var(--surface);
+  cursor: default;
+}
+.switch {
+  align-self: flex-start;
+}
+.councilResult {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-alt);
+}
+.councilResult:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.councilResult > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-strong);
+}
+.councilName {
+  font-size: 20px;
+  font-weight: 600;
+}
+.fallback {
+  margin-bottom: 8px;
+}
+.fallback:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
 }

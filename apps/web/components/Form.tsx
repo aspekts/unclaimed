@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
-import type { FieldError } from "@/lib/facts";
+import { annualPence, formatPence, type FieldError, type Period } from "@/lib/facts";
 import { Peek, type Pose } from "./Capybara";
 import { Icon } from "./Icon";
 import s from "./intake.module.css";
 
 export function ErrorSummary({ errors }: { errors: FieldError[] }) {
   const ref = useRef<HTMLDivElement>(null);
+  const previous = useRef(0);
   useEffect(() => {
-    if (errors.length) ref.current?.focus();
+    if (errors.length && errors.length > previous.current) ref.current?.focus();
+    previous.current = errors.length;
   }, [errors]);
   if (!errors.length) return null;
   return (
@@ -30,7 +32,7 @@ export function ErrorSummary({ errors }: { errors: FieldError[] }) {
                   document.getElementById(e.field)?.focus();
                 }}
               >
-                {e.message}
+                {e.summaryMessage ?? e.message}
               </a>
             </li>
           ))}
@@ -45,6 +47,7 @@ export function FormStep({
   eyebrow,
   title,
   lede,
+  note,
   errors = [],
   back,
   submitLabel = "Continue",
@@ -57,6 +60,8 @@ export function FormStep({
   eyebrow: string;
   title: string;
   lede?: ReactNode;
+  /** A quieter line under the lede, such as how a follow-up answer could change the plan. */
+  note?: ReactNode;
   errors?: FieldError[];
   back: string | (() => void);
   submitLabel?: string;
@@ -68,22 +73,33 @@ export function FormStep({
   say?: ReactNode;
   children: ReactNode;
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (window.location.hash) document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.focus();
+  }, []);
   const handle = (e: FormEvent) => {
     e.preventDefault();
-    if (!busy) onSubmit();
+    if (!busy) {
+      onSubmit();
+      requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[role="alert"]')?.focus());
+    }
   };
   const card = (
     <div className={`card ${s.formCard}`}>
-      <p className={s.cardHead}>{eyebrow}</p>
+      <p className={s.cardHead} data-detail={eyebrow.includes(" · ") || undefined}>
+        <span className={s.stepCount}>{eyebrow.split(" · ")[0]}</span>
+        {eyebrow.includes(" · ") && <><span className={s.stepCount}> · </span>{eyebrow.split(" · ").slice(1).join(" · ")}</>}
+      </p>
       <div className={s.cardBody}>{children}</div>
     </div>
   );
   return (
-    <form className={s.formStep} onSubmit={handle} noValidate>
+    <form ref={formRef} className={s.formStep} onSubmit={handle} noValidate>
       <ErrorSummary errors={errors} />
       <div className={s.heading}>
         <h1 className={s.title}>{title}</h1>
         {lede && <p className={s.lede}>{lede}</p>}
+        {note && <p className={s.note}>{note}</p>}
       </div>
       {mascot ? (
         <Peek pose={errors.length ? "oops" : mascot} autoplay say={say}>
@@ -104,7 +120,7 @@ export function FormStep({
             Back
           </button>
         )}
-        <button type="submit" className="btn btn-primary btn-lg" aria-disabled={busy || undefined}>
+        <button type="submit" className="btn btn-primary btn-lg" disabled={busy} aria-disabled={busy || undefined}>
           {submitLabel}
           <Icon name="arrowRight" stroke={2.4} />
         </button>
@@ -127,7 +143,7 @@ export function FieldErrorText({ id, message }: { id: string; message?: string }
 
 export function MoneyInput({
   id,
-  label,
+  labelId,
   value,
   onChange,
   disabled,
@@ -136,7 +152,7 @@ export function MoneyInput({
   suffix,
 }: {
   id: string;
-  label: string;
+  labelId: string;
   value: string;
   onChange: (v: string) => void;
   disabled?: boolean;
@@ -150,12 +166,13 @@ export function MoneyInput({
       <span aria-hidden="true" className={s.affix}>
         £
       </span>
+      <span id={`${id}-pounds`} className="sr-only">in pounds</span>
       <input
         id={id}
         type="text"
         inputMode="decimal"
         autoComplete="off"
-        aria-label={label}
+        aria-labelledby={`${labelId} ${id}-pounds`}
         aria-invalid={error ? true : undefined}
         aria-describedby={ids}
         value={disabled ? "" : value}
@@ -213,15 +230,17 @@ export function RadioCards<T extends string>({
   value,
   options,
   onChange,
+  errorId,
 }: {
   name: string;
   legend: ReactNode;
+  errorId?: string;
   value: T | null;
   options: { value: T; label: string; hint?: string }[];
   onChange: (v: T) => void;
 }) {
   return (
-    <fieldset className={s.radioCards}>
+    <fieldset role="radiogroup" className={s.radioCards} aria-invalid={errorId ? true : undefined} aria-describedby={errorId}>
       <legend className="sr-only">{legend}</legend>
       {options.map((o, i) => (
         <label key={o.value} className={s.radioCard} data-hint={o.hint ? true : undefined}>
@@ -242,4 +261,9 @@ export function RadioCards<T extends string>({
       ))}
     </fieldset>
   );
+}
+
+export function AnnualEquivalent({ value, period, unknown }: { value: string; period: Period; unknown: boolean }) {
+  const pence = unknown || period === "year" ? null : annualPence(value, period);
+  return pence === null ? null : <p className={s.help}>That&apos;s about {formatPence(pence)} a year</p>;
 }

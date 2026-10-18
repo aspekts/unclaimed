@@ -44,10 +44,10 @@
   min-height: calc(var(--peek) * 0.495 + 26px);
   margin: 0 calc(var(--inset) + var(--peek) + 16px) 8px 0;
   padding: 12px 16px;
-  border: 2.5px solid #3a2a1a;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 4px 12px -6px rgba(17, 19, 24, 0.18);
+  border: 2.5px solid var(--mascot-line);
+  border-radius: 18px; /* the bubble is drawn as part of the mascot (DESIGN.md, Mascot) */
+  background: var(--surface);
+  box-shadow: var(--shadow-bubble);
   color: var(--ink);
   font-size: 15px;
   line-height: 1.45;
