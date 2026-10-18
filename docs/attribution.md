@@ -4,7 +4,7 @@ Public data used by the Glasgow 2026-27 slice, with the attribution text the app
 
 ## Required attribution text
 
-> Contains public sector information licensed under the Open Government Licence v3.0. Sources: GOV.UK, legislation.gov.uk, mygov.scot, Transport Scotland, The Scottish Government (Council Tax by band 2026-27) and Ofcom (social tariffs). Estimates use PolicyEngine UK (AGPL-3.0). Unclaimed is not official advice.
+> Contains public sector information licensed under the Open Government Licence v3.0. Sources: GOV.UK, legislation.gov.uk, mygov.scot, Transport Scotland and The Scottish Government (Council Tax by band 2026-27). Social tariff information © Ofcom copyright, from Ofcom's social tariffs page. Estimates use PolicyEngine UK (AGPL-3.0). Unclaimed is not official advice.
 
 ## Sources
 
@@ -16,9 +16,9 @@ Public data used by the Glasgow 2026-27 slice, with the attribution text the app
 | `mygov-council-tax-discounts` | mygov.scot | Council-tax discount route | OGL v3 except graphics ([copyright](https://www.mygov.scot/copyright)) | pending #11 |
 | `mygov-scottish-child-payment` | mygov.scot | Scottish Child Payment | OGL v3 except graphics | pending #11 |
 | `transport-scotland-ypfbt` | Transport Scotland | Free bus travel | OGL v3 | pending #11 |
-| `ofcom-social-tariffs-guidance` | Ofcom | Broadband social tariffs | pack states OGL v3; not confirmed against Ofcom's terms | pending #12 |
+| `ofcom-social-tariffs-guidance` | Ofcom | Broadband social tariffs | Ofcom copyright, not OGL: reproduce accurately, not misleadingly, acknowledged as Ofcom copyright with the title ([copyright](https://www.ofcom.org.uk/about-ofcom/our-website/copyright)); the pack still says OGL v3 | pending #12 |
 | `gov-scot-council-tax-by-band-2026-27` | Scottish Government | Glasgow band bills (workbook committed unmodified) | OGL v3 | pending #12 |
-| `ofcom-social-tariffs` | Ofcom | Broadband offers snapshot (17 Scotland tariffs, page hash only) | as above | pending #12 |
+| `ofcom-social-tariffs` | Ofcom | Broadband offers snapshot (17 Scotland tariffs, page hash only) | as above; the snapshot still says OGL v3 | pending #12 |
 | `policyengine` | PolicyEngine | Calculation estimates (not a decision-data source) | AGPL-3.0; source/distribution obligations apply | pinned 2.135.3 |
 
 Glasgow City Council pages block automated access and are linked, never copied or scraped.
