@@ -2,25 +2,22 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { errorFor, FieldErrorText, FormStep, MoneyInput, NotSure, PeriodChoice } from "@/components/Form";
+import { errorFor, FieldErrorText, FormStep, AnnualEquivalent, MoneyInput, NotSure, PeriodChoice } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
 import {
   MAX_PEOPLE,
+  PERIODS,
   newPerson,
   validateHousehold,
   type FieldError,
-  type Period,
   type PersonDraft,
   type Student,
 } from "@/lib/facts";
+import { stepProgress } from "@/components/Stepper";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { useKeepDocumentTitle } from "@/lib/useKeepDocumentTitle";
 import { useStore } from "@/lib/store";
-import type { Relationship } from "@/lib/types";
-
-const PERIODS: { value: Period; label: string }[] = [
-  { value: "month", label: "Per month" },
-  { value: "year", label: "Per year" },
-];
 
 function Pills<T extends string>({
   name,
@@ -38,7 +35,7 @@ function Pills<T extends string>({
   error?: string;
 }) {
   return (
-    <fieldset className={s.fieldset}>
+    <fieldset className={s.fieldset} aria-invalid={error ? true : undefined} aria-describedby={error ? `${name}-error` : undefined}>
       <legend className={s.label}>{legend}</legend>
       <div className={s.pills}>
         {options.map((o, i) => (
@@ -47,6 +44,7 @@ function Pills<T extends string>({
               id={i === 0 ? name : undefined}
               type="radio"
               name={name}
+              aria-describedby={error ? `${name}-error` : undefined}
               checked={value === o.value}
               onChange={() => onChange(o.value)}
             />
@@ -63,16 +61,23 @@ export default function HouseholdStep() {
   const { draft, updateDraft } = useStore();
   const [errors, setErrors] = useState<FieldError[]>([]);
   const router = useRouter();
+  useDocumentTitle("Who lives with you?", errors.length > 0);
+  useKeepDocumentTitle("Who lives with you?", errors.length > 0);
 
-  const setPerson = (key: number, patch: Partial<PersonDraft>) =>
+  const setPerson = (key: number, patch: Partial<PersonDraft>) => {
+    const fields = Object.keys(patch).map((field) => `${field === "relationship" ? "rel" : field.startsWith("earnings") ? "earnings" : field}-${key}`);
+    setErrors((errors) => errors.filter((e) => !fields.includes(e.field)
+      && !(patch.relationship !== undefined && e.field.startsWith("rel-"))
+      && !(patch.relationship === "child" && [`student-${key}`, `earnings-${key}`].includes(e.field))));
     updateDraft((d) => ({
       ...d,
       people: d.people.map((p) => (p.key === key ? { ...p, ...patch } : p)),
     }));
+  };
 
   return (
     <FormStep
-      eyebrow="Step 2 of 4"
+      eyebrow={stepProgress(2)}
       title="Who lives with you?"
       lede="Support depends on who's in your household. Include everyone who lives in your home, up to 10 people."
       errors={errors}
@@ -101,12 +106,13 @@ export default function HouseholdStep() {
                   type="button"
                   className={s.remove}
                   aria-label={`Remove person ${i + 1}`}
-                  onClick={() =>
+                  onClick={() => {
+                    setErrors((errors) => errors.filter((e) => !e.field.endsWith(`-${p.key}`)));
                     updateDraft((d) => ({
                       ...d,
                       people: d.people.filter((x) => x.key !== p.key),
-                    }))
-                  }
+                    }));
+                  }}
                 >
                   <Icon name="minusCircle" size={18} />
                   Remove
@@ -116,7 +122,7 @@ export default function HouseholdStep() {
 
             <div className={s.personFields}>
               {!you && (
-                <Pills<Relationship>
+                <Pills<PersonDraft["relationship"]>
                   name={`rel-${p.key}`}
                   legend="How are they related to you?"
                   value={p.relationship}
@@ -160,11 +166,12 @@ export default function HouseholdStep() {
                     options={[
                       { value: "yes", label: "Yes" },
                       { value: "no", label: "No" },
+                      { value: "unknown", label: "Not sure" },
                     ]}
                   />
                   <div className={s.earnings}>
                     <fieldset className={s.fieldset}>
-                      <legend className={s.label}>
+                      <legend id={`earnings-${p.key}-label`} className={s.label}>
                         {you ? "Your earnings from work" : "Their earnings from work"}
                       </legend>
                       <p id={`earnings-${p.key}-hint`} className={s.help}>
@@ -180,7 +187,7 @@ export default function HouseholdStep() {
                         />
                         <MoneyInput
                           id={`earnings-${p.key}`}
-                          label="Earnings from work, in pounds"
+                          labelId={`earnings-${p.key}-label`}
                           value={p.earnings}
                           disabled={p.earningsUnknown}
                           error={earningsError}
@@ -193,6 +200,7 @@ export default function HouseholdStep() {
                           onChange={(earningsUnknown) => setPerson(p.key, { earningsUnknown })}
                         />
                       </div>
+                      <AnnualEquivalent value={p.earnings} period={p.earningsPeriod} unknown={p.earningsUnknown} />
                       <FieldErrorText id={`earnings-${p.key}-error`} message={earningsError} />
                     </fieldset>
                   </div>
@@ -210,7 +218,7 @@ export default function HouseholdStep() {
           onClick={() =>
             updateDraft((d) => ({
               ...d,
-              people: [...d.people, newPerson(Math.max(...d.people.map((p) => p.key)) + 1, "child")],
+              people: [...d.people, newPerson(Math.max(...d.people.map((p) => p.key)) + 1)],
             }))
           }
         >

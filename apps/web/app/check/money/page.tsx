@@ -2,24 +2,33 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { errorFor, FieldErrorText, FormStep, MoneyInput, NotSure, PeriodChoice } from "@/components/Form";
+import { errorFor, FieldErrorText, FormStep, AnnualEquivalent, MoneyInput, NotSure, PeriodChoice } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
-import { validateMoney, type Draft, type FieldError } from "@/lib/facts";
+import { PERIODS, validateMoney, type Draft, type FieldError } from "@/lib/facts";
+import { stepProgress } from "@/components/Stepper";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { useKeepDocumentTitle } from "@/lib/useKeepDocumentTitle";
 import { useStore } from "@/lib/store";
 
 export default function MoneyStep() {
   const { draft, updateDraft } = useStore();
   const [errors, setErrors] = useState<FieldError[]>([]);
   const router = useRouter();
-  const set = (patch: Partial<Draft>) => updateDraft((d) => ({ ...d, ...patch }));
+  useDocumentTitle("Your home and money", errors.length > 0);
+  useKeepDocumentTitle("Your home and money", errors.length > 0);
+  const set = (patch: Partial<Draft>) => {
+    const fields: string[] = Object.keys(patch).map((field) => field.startsWith("councilTax") ? "ctax" : field.startsWith("rent") ? "rent" : "savings");
+    setErrors((errors) => errors.filter((e) => !fields.includes(e.field)));
+    updateDraft((d) => ({ ...d, ...patch }));
+  };
   const rentError = errorFor(errors, "rent");
   const ctaxError = errorFor(errors, "ctax");
   const savingsError = errorFor(errors, "savings");
 
   return (
     <FormStep
-      eyebrow="Step 3 of 4"
+      eyebrow={stepProgress(3)}
       title="Your home and money"
       lede="Rent and council tax decide how much help with housing costs you could get. If you don't know an amount, tick Not sure."
       errors={errors}
@@ -32,7 +41,7 @@ export default function MoneyStep() {
     >
       <div className={s.fieldGrid}>
         <fieldset className={`${s.fieldset} ${s.section}`}>
-          <legend className={s.sectionTitle}>Your rent</legend>
+          <legend id="rent-label" className={s.sectionTitle}>Your rent</legend>
           <p id="rent-hint" className={s.help}>
             What you pay your landlord, without bills like energy or broadband. Enter 0 if you don&apos;t pay rent.
           </p>
@@ -40,16 +49,13 @@ export default function MoneyStep() {
             name="rent-period"
             legend="How often"
             value={draft.rentPeriod}
-            options={[
-              { value: "month", label: "Per month" },
-              { value: "year", label: "Per year" },
-            ]}
+            options={PERIODS}
             onChange={(rentPeriod) => set({ rentPeriod })}
           />
           <div className={s.row}>
             <MoneyInput
               id="rent"
-              label="Rent, in pounds"
+              labelId="rent-label"
               value={draft.rent}
               disabled={draft.rentUnknown}
               error={rentError}
@@ -58,20 +64,21 @@ export default function MoneyStep() {
             />
             <NotSure id="rent-unknown" checked={draft.rentUnknown} onChange={(rentUnknown) => set({ rentUnknown })} />
           </div>
+          <AnnualEquivalent value={draft.rent} period={draft.rentPeriod} unknown={draft.rentUnknown} />
           <FieldErrorText id="rent-error" message={rentError} />
         </fieldset>
 
         <div className={s.section}>
-          <label htmlFor="ctax" className={s.sectionTitle}>
-            Your council tax bill
+          <label id="ctax-label" htmlFor="ctax" className={s.sectionTitle}>
+            Your full yearly council tax charge
           </label>
           <p id="ctax-hint" className={s.help}>
-            The yearly amount on your bill, without water and sewerage charges.
+            The full yearly charge before any discount or Council Tax Reduction, excluding water and sewerage. If you only know the amount after a discount or reduction, tick Not sure.
           </p>
           <div className={s.row}>
             <MoneyInput
               id="ctax"
-              label="Council tax bill, in pounds a year"
+              labelId="ctax-label"
               value={draft.councilTax}
               disabled={draft.councilTaxUnknown}
               error={ctaxError}
@@ -89,7 +96,7 @@ export default function MoneyStep() {
         </div>
 
         <div className={s.section}>
-          <label htmlFor="savings" className={s.sectionTitle}>
+          <label id="savings-label" htmlFor="savings" className={s.sectionTitle}>
             Your savings
           </label>
           <p id="savings-hint" className={s.help}>
@@ -98,7 +105,7 @@ export default function MoneyStep() {
           <div className={s.row}>
             <MoneyInput
               id="savings"
-              label="Savings, in pounds"
+              labelId="savings-label"
               value={draft.savings}
               disabled={draft.savingsUnknown}
               error={savingsError}

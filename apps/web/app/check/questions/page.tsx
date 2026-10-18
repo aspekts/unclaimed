@@ -3,141 +3,175 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { errorFor, FieldErrorText, FormStep, MoneyInput, NotSure, RadioCards } from "@/components/Form";
+import {
+  errorFor,
+  FieldErrorText,
+  FormStep,
+  AnnualEquivalent,
+  MoneyInput,
+  NotSure,
+  RadioCards,
+} from "@/components/Form";
+import { stepProgress } from "@/components/Stepper";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
 import { nextQuestion } from "@/lib/api";
-import { formatPence, parsePounds, type FieldError } from "@/lib/facts";
+import type { FieldError } from "@/lib/facts";
+import { intakeFailure, type IntakeFailure } from "@/lib/intake-failure";
+import { IntakeFailureDetails } from "@/lib/IntakeFailureDetails";
+import { questionSuffix, questionValue, SKIP } from "@/lib/question-values";
 import { useStore, type AnswerRecord } from "@/lib/store";
-import type { AnswerValue, Question } from "@/lib/types";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { useKeepDocumentTitle } from "@/lib/useKeepDocumentTitle";
+import { useRetryWait } from "@/lib/useRetryWait";
+import type { Question } from "@/lib/types";
 
-const SKIP = "__not_sure";
-
-// Each result is tagged with the request it answers; anything else means still loading.
-type LoadState = { state: "loading" } | { state: "ready"; question: Question } | { state: "failed"; message: string };
-type Load = { tag: string } & LoadState;
-
-/** Turn the typed input into a registry value, or an error message. Units: pence, count, hours. */
-function toValue(q: Question, raw: string): { value: AnswerValue; display: string } | { error: string } {
-  const min = q.minimum ?? 0;
-  const max = q.maximum ?? Number.MAX_SAFE_INTEGER;
-  switch (q.answer_type) {
-    case "boolean":
-      return raw ? { value: raw === "yes", display: raw === "yes" ? "Yes" : "No" } : { error: "Choose an answer, or Not sure" };
-    case "choice":
-      return raw ? { value: raw, display: raw } : { error: "Choose an answer, or Not sure" };
-    case "integer":
-    case "number": {
-      if (q.unit === "pence") {
-        const pence = parsePounds(raw);
-        if (pence === null || pence < min || pence > max) return { error: "Enter an amount in pounds, like 250" };
-        return { value: pence, display: formatPence(pence, pence % 100 !== 0) };
-      }
-      const n = Number(raw.trim());
-      const whole = q.answer_type === "integer";
-      if (raw.trim() === "" || !Number.isFinite(n) || (whole && !Number.isInteger(n)) || n < min || n > max) {
-        return { error: `Enter a ${whole ? "whole number" : "number"} from ${min} to ${max}` };
-      }
-      return { value: n, display: q.unit === "hours" ? `${n} hours a week` : String(n) };
-    }
-    case "date":
-      return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? { value: raw, display: new Date(raw).toLocaleDateString("en-GB") } : { error: "Enter a date" };
-    case "id":
-      return /^[a-z0-9-]{1,80}$/.test(raw) ? { value: raw, display: raw } : { error: "Choose an answer" };
-  }
-}
+type Load = { tag: string } & ({ state: "ready"; question: Question } | { state: "failed"; failure: IntakeFailure });
 
 export default function QuestionsStep() {
-  const { facts, mode, skipped, answers, setAnswers } = useStore();
+  const { facts, mode, draft, answers, questionIndex, setQuestionIndex } = useStore();
   const [loaded, setLoaded] = useState<Load | null>(null);
-  const [raw, setRaw] = useState("");
-  const [errors, setErrors] = useState<FieldError[]>([]);
   const [attempt, setAttempt] = useState(0);
   const router = useRouter();
-  const key = JSON.stringify([mode, facts, skipped]);
-  const tag = `${key}#${attempt}`;
-  const load: Load = loaded?.tag === tag ? loaded : { tag, state: "loading" };
+  const index = questionIndex ?? answers.length;
+  const saved = answers[index];
+  const prefix = answers.slice(0, index);
+  const requestFacts = {
+    ...facts,
+    answers: prefix.filter((a) => !a.skipped).map(({ question_id, value }) => ({ question_id, value })),
+  };
+  const tag = `${JSON.stringify([mode, requestFacts, prefix.filter((a) => a.skipped).map((a) => a.question_id)])}#${attempt}`;
+  const load = loaded?.tag === tag ? loaded : null;
+  const question = saved?.question ?? (load?.state === "ready" ? load.question : null);
 
   useEffect(() => {
+    if (saved?.question) return;
     const controller = new AbortController();
-    const [m, f, sk] = JSON.parse(tag.slice(0, tag.lastIndexOf("#")));
-    const setLoad = (l: LoadState) => setLoaded({ ...l, tag });
-    nextQuestion(m, f, sk, controller.signal)
-      .then((r) => {
-        if (r.network) return setLoad({ state: "failed", message: "We can't reach our service right now." });
-        const data = r.envelope.data;
-        if (!data) {
-          const detail = r.envelope.errors[0]?.details[0]?.message;
-          return setLoad({
+    const [m, f, skipped] = JSON.parse(tag.slice(0, tag.lastIndexOf("#")));
+    nextQuestion(m, f, skipped, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        if (result.network || result.status !== 200 || !result.envelope.data) {
+          setLoaded({
+            tag,
             state: "failed",
-            message: r.status === 422 ? `Something in your answers needs checking${detail ? `: ${detail}` : "."}` : "Our service isn't responding.",
+            failure: intakeFailure(
+              result,
+              draft,
+              prefix.filter((a) => !a.skipped),
+            ),
           });
+          return;
         }
-        if (data.complete || !data.question) return router.replace("/check/review");
-        setRaw("");
-        setErrors([]);
-        setLoad({ state: "ready", question: data.question });
+        const data = result.envelope.data;
+        if (data.complete || !data.question) {
+          setQuestionIndex(null);
+          router.replace("/check/review");
+        } else setLoaded({ tag, state: "ready", question: data.question });
       })
-      .catch(() => {}); // aborted: a newer request owns the screen
+      .catch(() => {});
     return () => controller.abort();
-  }, [tag, router]);
+    // The request tag contains the complete prefix; later answers remain untouched while editing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tag, saved?.question, router, setQuestionIndex]);
 
-  const back = () => (answers.length ? setAnswers(answers.slice(0, -1)) : router.push("/check/support"));
+  if (question) return <QuestionForm key={`${index}-${question.id}`} question={question} index={index} saved={saved} />;
+  return (
+    <QuestionStatus
+      failure={load?.state === "failed" ? load.failure : undefined}
+      retry={() => setAttempt((n) => n + 1)}
+    />
+  );
+}
 
-  if (load.state !== "ready") {
-    return (
-      <section className={s.formStep} aria-live="polite">
-        <div className={s.heading}>
-          <p className={s.eyebrow}>A few more questions</p>
-          {load.state === "loading" ? (
-            <h1 className={s.title}>Finding the next question…</h1>
-          ) : (
-            <>
-              <h1 className={s.title}>We can&apos;t load the next question</h1>
-              <p className={s.lede}>
-                {load.message} Your answers are still here. These questions are optional, so you can also go straight to
-                checking your answers.
-              </p>
-            </>
-          )}
-        </div>
-        {load.state === "failed" && (
-          <div className={s.formFooter}>
-            <Link href="/check/review" className="btn btn-link">
-              Skip to check answers
-            </Link>
-            <button type="button" className="btn btn-primary btn-lg" onClick={() => setAttempt((n) => n + 1)}>
-              <Icon name="refresh" size={18} stroke={2.4} />
-              Try again
-            </button>
-          </div>
+function QuestionStatus({ failure, retry }: { failure?: IntakeFailure; retry: () => void }) {
+  const wait = useRetryWait(failure?.retryUntil);
+  useDocumentTitle(failure ? "We can't load the next question" : "Finding the next question", !!failure);
+  useKeepDocumentTitle(failure ? "We can't load the next question" : "Finding the next question", !!failure);
+  return (
+    <section className={s.formStep} aria-live="polite">
+      <div className={s.heading}>
+        <p className={s.eyebrow}>{stepProgress(5)} · A few more questions</p>
+        <h1 className={s.title}>{failure ? "We can't load the next question" : "Finding the next question…"}</h1>
+        {failure && <p className={s.lede}>{failure.message}</p>}
+        {failure?.kind === "rate" && (
+          <p className={s.help}>{wait ? `Try again in ${wait} seconds.` : "You can try again when you're ready."}</p>
         )}
-      </section>
-    );
-  }
+        {failure && <IntakeFailureDetails details={failure.details} />}
+      </div>
+      {failure && (
+        <div className={s.formFooter}>
+          <Link href="/check/support" className="btn btn-secondary btn-lg">
+            Back
+          </Link>
+          <button type="button" className="btn btn-primary btn-lg" disabled={wait > 0} onClick={retry}>
+            <Icon name="refresh" size={18} />
+            Try again
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
 
-  const q = load.question;
-  const choiceLike = q.answer_type === "boolean" || q.answer_type === "choice";
+function QuestionForm({ question: q, index, saved }: { question: Question; index: number; saved?: AnswerRecord }) {
+  const { answers, setAnswers, setQuestionIndex } = useStore();
+  const [raw, setRaw] = useState(
+    saved?.raw ??
+      (saved?.skipped
+        ? SKIP
+        : saved
+          ? q.answer_type === "boolean"
+            ? saved.value
+              ? "yes"
+              : "no"
+            : q.unit === "pence"
+              ? String(Number(saved.value) / 100)
+              : String(saved.value)
+          : ""),
+  );
+  const [errors, setErrors] = useState<FieldError[]>([]);
+  const router = useRouter();
   const error = errorFor(errors, q.id);
+  const choiceLike = ["boolean", "choice", "id"].includes(q.answer_type);
+  const change = (value: string) => {
+    setRaw(value);
+    setErrors([]);
+  };
+  useDocumentTitle(q.prompt, errors.length > 0);
+  useKeepDocumentTitle(q.prompt, errors.length > 0);
 
   const submit = () => {
-    const record = { question_id: q.id, prompt: q.prompt };
-    if (raw === SKIP) {
-      return setAnswers([...answers, { ...record, value: null, display: "Not sure", skipped: true }]);
-    }
-    const result = toValue(q, raw);
+    const result = questionValue(q, raw);
     if ("error" in result) return setErrors([{ field: q.id, message: result.error }]);
-    setAnswers([...answers, { ...record, ...result, skipped: false } satisfies AnswerRecord]);
+    const record: AnswerRecord = {
+      question_id: q.id,
+      prompt: q.prompt,
+      question: q,
+      raw,
+      ...result,
+      skipped: raw === SKIP,
+    };
+    setAnswers([...answers.slice(0, index), record, ...answers.slice(index + 1)]);
+    setQuestionIndex(index + 1);
   };
 
   return (
-    <FormStep eyebrow="A few more questions" title={q.prompt} lede={q.why} errors={errors} back={back} onSubmit={submit}>
+    <FormStep
+      eyebrow={`${stepProgress(5)} · Question ${index + 1}`}
+      title={q.prompt}
+      lede={q.why}
+      errors={errors}
+      back={() => (index ? setQuestionIndex(index - 1) : router.push("/check/support"))}
+      onSubmit={submit}
+    >
       {choiceLike ? (
         <RadioCards
           name={q.id}
           legend={q.prompt}
           value={raw || null}
-          onChange={setRaw}
+          errorId={error ? `${q.id}-error` : undefined}
+          onChange={change}
           options={[
             ...(q.answer_type === "boolean"
               ? [
@@ -145,32 +179,59 @@ export default function QuestionsStep() {
                   { value: "no", label: "No" },
                 ]
               : q.choices.map((c) => ({ value: c, label: c }))),
-            ...(q.can_skip ? [{ value: SKIP, label: "Not sure", hint: "We'll treat this as unknown, not as a no" }] : []),
+            ...(q.can_skip
+              ? [{ value: SKIP, label: "Not sure", hint: "We'll treat this as unknown, not as a no" }]
+              : []),
           ]}
         />
       ) : (
         <div className={s.field}>
-          <label htmlFor={q.id} className="sr-only">
+          <label id={`${q.id}-label`} htmlFor={q.id} className={s.label}>
             {q.prompt}
           </label>
+          {q.unit === "pence" && (
+            <p id={`${q.id}-hint`} className={s.help}>
+              Enter an amount in pounds, for example £30{questionSuffix(q) === "/month" ? " a month" : ""}.
+            </p>
+          )}
           <div className={s.row}>
             {q.unit === "pence" ? (
-              <MoneyInput id={q.id} label={q.prompt} value={raw === SKIP ? "" : raw} disabled={raw === SKIP} error={error} onChange={setRaw} />
+              <MoneyInput
+                id={q.id}
+                labelId={`${q.id}-label`}
+                value={raw === SKIP ? "" : raw}
+                disabled={raw === SKIP}
+                error={error}
+                describedBy={`${q.id}-hint`}
+                suffix={questionSuffix(q)}
+                onChange={change}
+              />
             ) : (
               <input
                 id={q.id}
-                className={`${s.text} ${q.answer_type === "date" || q.answer_type === "id" ? s.wide : ""}`}
+                className={`${s.text} ${q.answer_type === "date" ? s.wide : ""}`}
                 type={q.answer_type === "date" ? "date" : "text"}
-                inputMode={q.answer_type === "date" || q.answer_type === "id" ? undefined : "numeric"}
+                inputMode={q.answer_type === "date" ? undefined : "decimal"}
                 value={raw === SKIP ? "" : raw}
                 disabled={raw === SKIP}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? `${q.id}-error` : undefined}
-                onChange={(e) => setRaw(e.target.value)}
+                onChange={(e) => change(e.target.value)}
               />
             )}
-            {q.can_skip && <NotSure id={`${q.id}-unknown`} checked={raw === SKIP} onChange={(on) => setRaw(on ? SKIP : "")} />}
+            {q.can_skip && (
+              <NotSure id={`${q.id}-unknown`} checked={raw === SKIP} onChange={(on) => change(on ? SKIP : "")} />
+            )}
           </div>
+          {q.unit === "pence" && questionSuffix(q) && questionSuffix(q) !== "/year" && (
+            <AnnualEquivalent
+              value={raw}
+              period={
+                questionSuffix(q) === "/month" ? "month" : questionSuffix(q) === "/4 weeks" ? "four-weeks" : "week"
+              }
+              unknown={raw === SKIP || "error" in questionValue(q, raw)}
+            />
+          )}
           {q.unit === "hours" && <p className={s.help}>Hours a week</p>}
         </div>
       )}

@@ -2,12 +2,19 @@
 // No eligibility, thresholds or totals here (frontend PRD).
 import type { Answer, Facts, Person, Range, Relationship } from "./types";
 
-export type Period = "month" | "year";
-export type Student = "" | "yes" | "no";
+export type Period = "month" | "year" | "week" | "four-weeks";
+export const PERIODS: { value: Period; label: string }[] = [
+  { value: "month", label: "Per month" },
+  { value: "week", label: "Per week" },
+  { value: "four-weeks", label: "Every 4 weeks" },
+  { value: "year", label: "Per year" },
+];
+export const periodLabel = (period: Period) => period === "four-weeks" ? "every 4 weeks" : `a ${period}`;
+export type Student = "" | "yes" | "no" | "unknown";
 
 export interface PersonDraft {
   key: number;
-  relationship: Relationship;
+  relationship: Relationship | "";
   age: string;
   student: Student;
   earnings: string;
@@ -72,7 +79,7 @@ export const matchCouncil = (input: string) =>
 export const MAX_PEOPLE = 10;
 const MAX_PENCE = 100_000_000;
 
-export function newPerson(key: number, relationship: Relationship): PersonDraft {
+export function newPerson(key: number, relationship: Relationship | "" = ""): PersonDraft {
   return { key, relationship, age: "", student: "", earnings: "", earningsPeriod: "year", earningsUnknown: false };
 }
 
@@ -97,23 +104,28 @@ export function parsePounds(input: string): number | null {
   const s = input.trim().replace(/^£/, "").replace(/,/g, "");
   if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
   const pence = Math.round(Number(s) * 100);
-  return pence <= MAX_PENCE ? pence : null;
+  return Number.isSafeInteger(pence) && pence >= 0 && pence <= MAX_PENCE ? pence : null;
+}
+
+export function annualPence(value: string, period: Period): number | null {
+  const pence = parsePounds(value);
+  if (pence === null) return null;
+  const converted = pence * ({ month: 12, year: 1, week: 52, "four-weeks": 13 }[period]);
+  return Number.isSafeInteger(converted) && converted >= 0 && converted <= MAX_PENCE ? converted : null;
 }
 
 function annual(value: string, period: Period, unknown: boolean): number | undefined {
-  if (unknown || value.trim() === "") return undefined;
-  const pence = parsePounds(value);
-  if (pence === null) return undefined;
-  return period === "month" ? pence * 12 : pence;
+  return unknown ? undefined : annualPence(value, period) ?? undefined;
 }
 
-const STUDENT = { yes: true, no: false } as const;
+const STUDENT = { yes: true, no: false, unknown: null } as const;
 
 export const personId = (p: PersonDraft, i: number) => (p.relationship === "self" ? "you" : `person_${i + 1}`);
 
 /** Unknown amounts are omitted, never sent as 0 or null (those fields disallow null). */
 export function toFacts(draft: Draft, answers: Answer[]): Facts {
-  const people: Person[] = draft.people.map((p, i) => {
+  const people: Person[] = draft.people.flatMap((p, i) => {
+    if (!p.relationship) return [];
     const person: Person = {
       id: personId(p, i),
       age: Number(p.age),
@@ -145,10 +157,11 @@ export interface FieldError {
   message: string;
 }
 
-function checkMoney(errors: FieldError[], field: string, value: string, unknown: boolean, missing: string, invalid: string) {
+function checkMoney(errors: FieldError[], field: string, value: string, unknown: boolean, missing: string, invalid: string, period: Period = "year") {
   if (unknown) return;
   if (value.trim() === "") errors.push({ field, message: missing });
-  else if (parsePounds(value) === null) errors.push({ field, message: invalid });
+  else if (!/^-?\d+(\.\d{1,2})?$/.test(value.trim().replace(/^£/, "").replace(/,/g, ""))) errors.push({ field, message: invalid });
+  else if (annualPence(value, period) === null) errors.push({ field, message: period === "year" ? "Enter an amount from £0 to £1,000,000" : "Enter an amount from £0 up to £1,000,000 a year" });
 }
 
 export function validateCouncil(draft: Draft): FieldError[] {
@@ -160,6 +173,7 @@ export function validateCouncil(draft: Draft): FieldError[] {
 export function validateHousehold(draft: Draft): FieldError[] {
   const errors: FieldError[] = [];
   draft.people.forEach((p, i) => {
+    if (!p.relationship) errors.push({ field: `rel-${p.key}`, message: `Choose how person ${i + 1} is related to you` });
     const who = p.relationship === "self" ? "your" : `person ${i + 1}'s`;
     const field = `age-${p.key}`;
     const age = p.age.trim();
@@ -182,6 +196,7 @@ export function validateHousehold(draft: Draft): FieldError[] {
         p.earningsUnknown,
         `Enter ${who} earnings, or tick Not sure`,
         `Enter ${who} earnings in numbers, like 14000`,
+        p.earningsPeriod,
       );
     }
   });
@@ -194,14 +209,14 @@ export function validateHousehold(draft: Draft): FieldError[] {
 
 export function validateMoney(draft: Draft): FieldError[] {
   const errors: FieldError[] = [];
-  checkMoney(errors, "rent", draft.rent, draft.rentUnknown, "Enter your rent, or tick Not sure", "Enter your rent in numbers, like 600");
+  checkMoney(errors, "rent", draft.rent, draft.rentUnknown, "Enter your rent, or tick Not sure", "Enter your rent in numbers, like 600", draft.rentPeriod);
   checkMoney(
     errors,
     "ctax",
     draft.councilTax,
     draft.councilTaxUnknown,
-    "Enter your yearly council tax bill, or tick Not sure",
-    "Enter your yearly council tax bill in numbers, like 1400",
+    "Enter your full yearly council tax charge, or tick Not sure",
+    "Enter your full yearly council tax charge in numbers, like 1400",
   );
   checkMoney(errors, "savings", draft.savings, draft.savingsUnknown, "Enter your savings, or tick Not sure", "Enter your savings in numbers, like 500");
   return errors;
