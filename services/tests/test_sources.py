@@ -146,3 +146,17 @@ def test_ofcom_licence_is_not_claimed_as_ogl():
     source = SnapshotOffers().source
     assert "OGL" not in source["licence"].replace("not OGL", "")
 
+
+def test_provenance_record_covers_each_source_and_matches_the_manifest():
+    root = json.loads((SOURCES_DIR / "source-provenance.json").read_text())
+    manifest = json.loads((SOURCES_DIR / "manifest.json").read_text())["files"]
+    assert {s["source_id"] for s in root["sources"]} == {
+        "gov-scot-council-tax-by-band-2026-27",
+        "ofcom-social-tariffs",
+        "glasgow-city-council-routes",
+    }
+    for source in root["sources"]:
+        assert source["url"] and source["licence"] and source["owner"]
+        assert source["verification_status"] == "pending_review" and source["reviewer"] is None
+        if source["file"]:
+            assert manifest[source["file"]] == source["sha256"]
