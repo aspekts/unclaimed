@@ -149,6 +149,8 @@ class _Context:
     reconciliations: list[dict[str, Any]] = field(default_factory=list)
     errors: list[dict[str, Any]] = field(default_factory=list)
     omitted: set[str] = field(default_factory=set)
+    # Excluded before selection because an exemption leaves nothing payable.
+    nothing_payable: set[str] = field(default_factory=set)
     scenarios: dict[tuple[str, frozenset[str]], ScenarioInput] = field(default_factory=dict)
     outcomes: dict[ScenarioInput, ScenarioOutcome] = field(default_factory=dict)
     model_version: str | None = None
@@ -311,6 +313,7 @@ def _candidates(ctx: _Context, offers: OfferCatalogue) -> None:
                 ),
             )
         excluded.add(CTR)
+        ctx.nothing_payable.add(CTR)
     for entitlement in CORE:
         if entitlement in excluded or entitlement in ctx.in_baseline:
             continue
@@ -884,14 +887,12 @@ def _trade_offs(ctx: _Context, selection: Selection) -> list[dict[str, Any]]:
         for entitlement, alternative in selection.alternatives.items()
         if entitlement not in ctx.omitted
     ]
-    # The liability gate removes CTR before selection; still explain the zero-bill case.
-    if (
-        ctx.route.adverse == ctx.route.favourable == "exempt"
-        and CTR not in ctx.in_baseline | ctx.omitted | set(selection.plan)
-    ):
-        name = ctx.entitlements[CTR].name
+    # Removed before selection, so never an alternative; still explain the zero bill.
+    listed = ctx.in_baseline | ctx.omitted | set(selection.plan) | set(selection.alternatives)
+    for entitlement in sorted(ctx.nothing_payable - listed):
+        name = ctx.entitlements[entitlement].name
         nothing = Alternative("adds_nothing", (), None, None)
-        rows.append(_trade_off(CTR, nothing, trade_offs.ZERO_LIABILITY.format(name=name)))
+        rows.append(_trade_off(entitlement, nothing, trade_offs.ZERO_LIABILITY.format(name=name)))
     return sorted(rows, key=trade_offs.order)
 
 

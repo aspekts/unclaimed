@@ -19,7 +19,7 @@ from decision.assessment import Dependencies, assess, plan_requests
 from decision.envelope import ApiError
 from decision.invariants import assessment_errors
 from decision.rules import glasgow, standin
-from integration.policyengine import AdapterError, FailureKind, make_provider
+from integration.policyengine import AdapterError, CalculationResult, FailureKind, make_provider
 from integration.policyengine.metadata import DATA_DIR
 from integration.policyengine.variables import ENTITY_GROUPS
 from integration.sources.standins import SyntheticBandBills, SyntheticOffers
@@ -63,6 +63,23 @@ class NullOutputs(Recording):
         groups = {n: ENTITY_GROUPS[self.snapshot.variables[n]["entity"]] for n in request.outputs}
         raw = {n: dict.fromkeys(request.situation[g], None) for n, g in groups.items()}
         return self.snapshot.check_outputs(request, raw)
+
+
+class ZeroOutputs(Recording):
+    """A model run that succeeds with every requested output zero, for any household."""
+
+    def calculate(self, request):
+        self.requests.append(request)
+        groups = {n: ENTITY_GROUPS[self.snapshot.variables[n]["entity"]] for n in request.outputs}
+        raw = {n: dict.fromkeys(request.situation[g], 0.0) for n, g in groups.items()}
+        return CalculationResult(
+            outputs=self.snapshot.check_outputs(request, raw),
+            period=request.period,
+            provider=self.name,
+            model_version=self.snapshot.model_version,
+            metadata_sha256=self.snapshot.sha256,
+            warnings=("Synthetic zero outputs, not a calculation.",),
+        )
 
 
 def deps(provider=None):
@@ -460,6 +477,34 @@ def test_all_student_alex_explains_zero_ctr_without_duplicating_an_omission():
     # SPD and exemption are routes of the same relief action, never additive actions.
     assert data["council_tax_liability"]["route"] == "exempt"
     assert plan(body).count("council-tax-relief") == 1
+
+
+@per_pack
+@pytest.mark.parametrize(
+    ("name", "edit"),
+    [
+        # Jamie lives alone (single person discount route) but is already exempt.
+        (
+            "jamie",
+            lambda f: f.update(
+                council_tax={**f.get("council_tax", {}), "existing_route": "exempt"}
+            ),
+        ),
+        # The route is exempt but the CTR student gate is open, not failed.
+        ("alex-exceptions-unanswered", None),
+    ],
+)
+def test_zero_liability_ctr_is_explained_beyond_all_student_alex(name, edit):
+    body, _ = run(name, edit, ZeroOutputs(make_provider("fixture")))
+    data = body["data"]
+    (trade_off,) = (t for t in data["trade_offs"] if t["entitlement_id"] == "council-tax-reduction")
+    assert trade_off["reason"] == "adds_nothing"
+    assert trade_off["explanation"] == (
+        f"{_pack().entitlements()['council-tax-reduction'].name} adds no estimated saving "
+        "because the exemption leaves no council tax payable."
+    )
+    assert "council-tax-reduction" not in data["omitted_entitlement_ids"] + plan(body)
+    assert data["council_tax_liability"]["ctr_annual_pence"] == 0
 
 
 @per_pack
