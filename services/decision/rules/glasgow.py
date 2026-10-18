@@ -60,6 +60,20 @@ def _student_status(household: Household, rule: RuleData, label: str) -> Evaluat
     return None
 
 
+def _ctr_award_or_lone_parent(household: Household, rule: RuleData) -> str | None:
+    """SSI 2021/249 reg 20(3)(a)-(b): the reason a UC award or lone parenthood excepts a student.
+
+    A lone parent has no partner and is responsible for a child (reg 2). Only an under-16 is
+    certainly a child; a 16 to 19 year old counts only in non-advanced education, not asked.
+    """
+    if household.award_status(UC) == "awarded":
+        return "A student with a Universal Credit award is not excluded (CTR)."
+    max_age = rule.params["lone_parent_max_child_age"]
+    if len(household.claimants) == 1 and any(c.age <= max_age for c in household.children):
+        return "A lone parent student is not excluded (CTR)."
+    return None
+
+
 def _exception_outcome(
     household: Household, rule: RuleData, label: str, extra_exception: str | None = None
 ) -> Evaluation:
@@ -92,14 +106,10 @@ def ctr_student_gate(household: Household, rule: RuleData) -> Evaluation:
     Universal Credit, or are a lone parent. The remaining listed exceptions that the model can
     ask about are responsibility for a child and disability.
     """
-    outcome = _student_status(household, rule, "CTR")
-    if outcome:
-        return outcome
-    if household.award_status(UC) == "awarded":
-        return _ev(rule, "pass", "A student with a Universal Credit award is not excluded (CTR).")
-    if len(household.claimants) == 1 and household.children:
-        return _ev(rule, "pass", "A lone parent student is not excluded (CTR).")
-    return _exception_outcome(household, rule, "CTR")
+    exception = _ctr_award_or_lone_parent(household, rule)
+    return _student_status(household, rule, "CTR") or _exception_outcome(
+        household, rule, "CTR", exception
+    )
 
 
 @predicate("student-income-unmodelled")
@@ -107,10 +117,13 @@ def student_income(household: Household, rule: RuleData) -> Evaluation:
     """Student funding counts in the means test and the model has no input for it.
 
     Passes unless a claimant is an excepted full-time student whose funding is not confirmed
-    as nil.
+    as nil. A UC award or lone parenthood excepts a student from CTR, so it counts too.
     """
     claimants_study = any(p.full_time_student for p in household.claimants)
-    excepted = claimants_study and _any_true(household, rule.params["exception_question_ids"])
+    excepted = claimants_study and (
+        _any_true(household, rule.params["exception_question_ids"])
+        or _ctr_award_or_lone_parent(household, rule) is not None
+    )
     question = rule.params["funding_question_id"]
     funding = household.answer(question)
     if not excepted or funding == 0:

@@ -132,10 +132,20 @@ def test_ctr_passes_for_a_universal_credit_award_where_uc_gate_does_not(pack):
     assert result.uc.status == "fail"
 
 
-def test_ctr_passes_for_a_lone_parent_student(pack):
-    people = [person("a", 24, student=True), person("c", 3, "child")]
+@pytest.mark.parametrize("age, expected", [(3, "pass"), (15, "pass"), (16, "fail"), (30, "fail")])
+def test_ctr_lone_parent_needs_a_child_under_16(pack, age, expected):
+    # Reg 2: a lone parent is responsible for a child or young person; an adult son is neither,
+    # and a 16 to 19 year old is a young person only in non-advanced education (not asked).
+    people = [person("a", 24, student=True), person("c", age, "child")]
     answers = {"student-dependent-child": False, "student-disability-exception": False}
-    assert gates(pack, people, answers).ctr.status == "pass"
+    assert gates(pack, people, answers).ctr.status == expected
+
+
+def test_ctr_pending_universal_credit_is_not_an_award(pack):
+    answers = {"student-dependent-child": False, "student-disability-exception": False}
+    awards = [{"entitlement_id": "universal-credit", "status": "pending", "person_id": None}]
+    result = gates(pack, [person("a", 20, student=True)], answers, benefit_awards=awards)
+    assert result.ctr.status == "fail"
 
 
 def test_ctr_couple_of_students_without_exception_is_excluded(pack):
@@ -146,6 +156,24 @@ def test_ctr_couple_of_students_without_exception_is_excluded(pack):
 
 def test_student_income_blocks_certainty_for_an_excepted_student(pack):
     result = gates(pack, [person("a", 20, student=True)], {"student-dependent-child": True})
+    assert result.student_income_unmodelled is True
+
+
+@pytest.mark.parametrize(
+    "people, awards",
+    [
+        ([person("a", 24, student=True), person("c", 3, "child")], []),
+        (
+            [person("a", 20, student=True)],
+            [{"entitlement_id": "universal-credit", "status": "awarded", "person_id": None}],
+        ),
+    ],
+    ids=["lone-parent", "uc-award"],
+)
+def test_student_income_blocks_certainty_on_the_ctr_only_exceptions(pack, people, awards):
+    # A lone parent or UC award passes the CTR gate, so the unmodelled funding must still count.
+    result = gates(pack, people, benefit_awards=awards)
+    assert result.ctr.status == "pass"
     assert result.student_income_unmodelled is True
 
 
