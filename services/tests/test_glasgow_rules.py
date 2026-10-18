@@ -69,8 +69,11 @@ def test_verification_flips_only_after_two_distinct_dated_sign_offs():
         assert all(date.fromisoformat(s["date"]) for s in sign_offs), rule["id"]
 
 
-def test_entitlements_and_sources_flip_only_with_every_rule_using_them():
-    # Sign-offs live on rules, so an entitlement or source is verified through its rules.
+def test_entitlements_flip_with_every_rule_and_sources_with_a_signed_off_rule():
+    # Sign-offs live on rules. An entitlement is verified only through all of its rules; a
+    # source needs at least one verified rule citing it, so a rule held back by an open item
+    # does not unverify sources it shares with signed-off rules (Kay's PR #42 review). The
+    # reverse holds by test_no_rule_is_verified_before_sign_off.
     document = raw_pack()
     verified = {r["id"] for r in document["rules"] if r["verification"] != UNVERIFIED}
     for entitlement in document["entitlements"]:
@@ -80,7 +83,41 @@ def test_entitlements_and_sources_flip_only_with_every_rule_using_them():
         if source["verification"] == UNVERIFIED:
             continue
         citing = {r["id"] for r in document["rules"] if source["id"] in r["source_ids"]}
-        assert citing and citing <= verified, source["id"]
+        assert citing & verified, source["id"]
+
+
+# Open items at sign-off (#34-#36) keep their sources, rules and entitlements unverified, so
+# any response that rests on them is degraded rather than presented as fully verified.
+OPEN_ITEMS = {
+    "#34": ("mygov-council-tax-discounts", "council-tax-liability-route"),
+    "#35": ("mygov-scottish-child-payment", "scp-eligible-child"),
+    "#36": ("transport-scotland-ypfbt", "ypfbt-age-range"),
+}
+
+
+@pytest.mark.parametrize("issue", OPEN_ITEMS)
+def test_a_signed_off_rule_with_an_open_item_stays_unverified(issue):
+    source_id, rule_id = OPEN_ITEMS[issue]
+    document = raw_pack()
+    (source,) = [s for s in document["sources"] if s["id"] == source_id]
+    (rule,) = [r for r in document["rules"] if r["id"] == rule_id]
+    assert source["verification"] == rule["verification"] == UNVERIFIED
+    assert len({s["reviewer"] for s in rule["review"]["sign_offs"]}) == 2
+    assert any(issue in e for e in rule["review"]["evidence"])
+    for entitlement in document["entitlements"]:
+        if rule_id in entitlement["rule_ids"]:
+            assert entitlement["verification"] == UNVERIFIED, entitlement["id"]
+
+
+def test_sources_were_checked_on_the_sign_off_date():
+    sign_off = max(s["date"] for r in raw_pack()["rules"] for s in r["review"]["sign_offs"])
+    for source in raw_pack()["sources"]:
+        assert source["last_checked_at"].startswith(sign_off), source["id"]
+
+
+def test_scottish_child_payment_tells_users_it_may_be_understated():
+    (scp,) = [e for e in raw_pack()["entitlements"] if e["id"] == "scottish-child-payment"]
+    assert any("may be understated" in a for a in scp["assumptions"])
 
 
 def test_no_rule_is_verified_before_sign_off():
