@@ -7,6 +7,7 @@ import { ENTITLEMENTS } from "@/lib/copy";
 import { stepProgress } from "@/components/Stepper";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useStepErrors } from "@/lib/useStepErrors";
+import { validateDraft } from "@/lib/facts";
 import { useStore } from "@/lib/store";
 
 export default function SupportStep() {
@@ -29,6 +30,10 @@ export default function SupportStep() {
       back="/check/money"
       submitLabel={draft.claimed.length ? "Continue" : "I don’t get any of these"}
       onSubmit={() => {
+        if (validateDraft(draft).length) {
+          router.push("/check/review");
+          return;
+        }
         commitDraft();
         router.push("/check/questions");
       }}

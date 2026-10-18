@@ -13,8 +13,20 @@ export interface IntakeState {
   committedFacts: string;
 }
 
-/** The last successful Continue owns this snapshot, never an intermediate keystroke. */
+/** Compare facts at a route or Continue boundary, never clear answers while typing. */
 export const factsSnapshot = (draft: Draft) => JSON.stringify(toFacts(draft, []));
+
+export const hasUncommittedFacts = (state: Pick<IntakeState, "draft" | "committedFacts">) =>
+  factsSnapshot(state.draft) !== state.committedFacts;
+
+/** Requests never pair a changed draft with answers from its previous facts. */
+export function intakeRequest(state: Pick<IntakeState, "draft" | "committedFacts" | "answers">) {
+  const answers = hasUncommittedFacts(state) ? [] : state.answers;
+  return {
+    facts: toFacts(state.draft, answers.filter((a) => !a.skipped).map(({ question_id, value }) => ({ question_id, value }))),
+    skipped: answers.filter((a) => a.skipped).map((a) => a.question_id),
+  };
+}
 
 export function applyDraftEdit(state: IntakeState, draft: Draft): IntakeState {
   if (JSON.stringify(draft) === JSON.stringify(state.draft)) return state;
