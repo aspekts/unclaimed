@@ -75,6 +75,7 @@
         },
         "exclusive_group": null,
         "assumptions": [
+          "This estimate counts Universal Credit only. Income-based JSA, and Pension Credit, Income Support or income-related ESA when you alone are named, also qualify, so Scottish Child Payment may be understated.",
           "Counted only if Universal Credit is awarded first.",
           "Model estimate at 2026 rates, not an award decision."
         ],

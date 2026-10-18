@@ -161,7 +161,9 @@
       "prerequisite_ids": [
         "universal-credit"
       ],
-      "assumptions": [],
+      "assumptions": [
+        "This estimate counts Universal Credit only. Income-based JSA, and Pension Credit, Income Support or income-related ESA when you alone are named, also qualify, so Scottish Child Payment may be understated."
+      ],
       "ongoing_obligations": [
         "Tell Social Security Scotland if the qualifying award stops."
       ],
