@@ -94,6 +94,9 @@ def test_no_rule_is_verified_before_sign_off():
 # Student gates: UC and CTR
 
 
+CTR_NO = {"student-dependent-child": False, "student-disability-exception": False}
+
+
 def gates(pack, people, answers=(), **extra):
     return pack.student_gates(household(people, answers, **extra))
 
@@ -151,20 +154,34 @@ def test_ctr_lone_parent_needs_a_child_under_16(pack, age, expected):
     # Reg 2: a lone parent is responsible for a child or young person; an adult son is neither,
     # and a 16 to 19 year old is a young person only in non-advanced education (not asked).
     people = [person("a", 24, student=True), person("c", age, "child")]
-    answers = {"student-dependent-child": False, "student-disability-exception": False}
+    answers = CTR_NO | {"student-ctr-other-exception": False}
     assert gates(pack, people, answers).ctr.status == expected
 
 
 def test_ctr_pending_universal_credit_is_not_an_award(pack):
-    answers = {"student-dependent-child": False, "student-disability-exception": False}
+    answers = CTR_NO | {"student-ctr-other-exception": False}
     awards = [{"entitlement_id": "universal-credit", "status": "pending", "person_id": None}]
     result = gates(pack, [person("a", 20, student=True)], answers, benefit_awards=awards)
     assert result.ctr.status == "fail"
 
 
+def test_ctr_other_exception_passes_ctr_but_not_uc(pack):
+    # Reg 20(3)(c)-(j): e.g. a student on PIP without limited capability for work.
+    answers = CTR_NO | {"other-student-uc-exception": False, "student-ctr-other-exception": True}
+    result = gates(pack, [person("a", 20, student=True)], answers)
+    assert (result.uc.status, result.ctr.status) == ("fail", "pass")
+    assert result.student_income_unmodelled is True
+
+
+def test_ctr_unanswered_other_exception_is_unknown_not_excluded(pack):
+    result = gates(pack, [person("a", 20, student=True)], CTR_NO)
+    assert result.ctr.status == "unknown"
+    assert result.ctr.missing == ("student-ctr-other-exception",)
+
+
 def test_ctr_couple_of_students_without_exception_is_excluded(pack):
     people = [person("a", 24, student=True), person("b", 25, "partner", student=True)]
-    answers = {"student-dependent-child": False, "student-disability-exception": False}
+    answers = CTR_NO | {"student-ctr-other-exception": False}
     assert gates(pack, people, answers).ctr.status == "fail"
 
 

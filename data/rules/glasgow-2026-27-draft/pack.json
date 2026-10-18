@@ -347,6 +347,13 @@
       "choices": []
     },
     {
+      "id": "student-ctr-other-exception",
+      "prompt": "Does another Council Tax Reduction student exception apply to you?",
+      "why": "Scottish Council Tax Reduction lets some students claim for reasons the other questions do not cover, such as a disability premium, long-term incapacity or a course for under-21s.",
+      "can_skip": true,
+      "choices": []
+    },
+    {
       "id": "student-funding-annual-pence",
       "prompt": "How much student funding do you get in a year?",
       "why": "Student income counts in the means test, and the model cannot see it.",
@@ -462,7 +469,8 @@
       "params": {
         "exception_question_ids": [
           "student-dependent-child",
-          "student-disability-exception"
+          "student-disability-exception",
+          "student-ctr-other-exception"
         ],
         "lone_parent_max_child_age": 15
       },
@@ -501,7 +509,8 @@
         "exception_question_ids": [
           "other-student-uc-exception",
           "student-dependent-child",
-          "student-disability-exception"
+          "student-disability-exception",
+          "student-ctr-other-exception"
         ],
         "lone_parent_max_child_age": 15
       },
