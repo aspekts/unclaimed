@@ -1,5 +1,6 @@
 // "What you told us" in the Why drawer: the user's own inputs that matter to one action.
 // Playback only. It reads the facts sent, never an evaluated trace, and decides nothing (ADR 0011).
+import { ENTITLEMENTS } from "./copy.ts";
 import { formatPence } from "./facts.ts";
 import type { Facts, Person } from "./types";
 
@@ -37,6 +38,21 @@ function earnings(facts: Facts): FactRow[] {
   return earners.map((p) => [`Earnings from work: ${cap(who(p))}`, money(p.employment_income_annual_pence, " a year")]);
 }
 
+// A follow-up answer in pence, or "Not sure" when it was skipped or never asked.
+function answered(facts: Facts, questionId: string, unit = ""): string {
+  const value = facts.answers?.find((a) => a.question_id === questionId)?.value;
+  return typeof value === "number" ? `${formatPence(value, value % 100 !== 0)}${unit}` : NOT_SURE;
+}
+
+function broadband(facts: Facts): FactRow[] {
+  const claimed = (facts.already_claimed_ids ?? []).map((id) => ENTITLEMENTS[id]?.name ?? id);
+  return [
+    ["Support you already get", claimed.length ? list(claimed) : "None selected"],
+    ["Current broadband bill", answered(facts, "broadband-current-monthly-pence", " a month")],
+    ["Cost to leave your contract", answered(facts, "broadband-exit-cost-pence")],
+  ];
+}
+
 export function relevantFacts(entitlementId: string, facts: Facts): FactRow[] {
   switch (entitlementId) {
     case "council-tax-relief":
@@ -46,6 +62,8 @@ export function relevantFacts(entitlementId: string, facts: Facts): FactRow[] {
       return [...earnings(facts), ["Rent", money(facts.rent_annual_pence, " a year")], children(facts)];
     case "scottish-child-payment":
       return [children(facts)];
+    case "broadband-social-tariff":
+      return broadband(facts);
     case "young-persons-free-bus":
       return [["Ages", list(facts.people.map((p) => who(p, `you aged ${p.age}`)))]];
     default: {
