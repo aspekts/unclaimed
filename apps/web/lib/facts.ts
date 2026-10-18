@@ -258,3 +258,21 @@ export function formatRange(range: Range): string | null {
   if (formatPence(lo) === formatPence(hi)) return formatPence(lo);
   return `${formatPence(lo)} – ${formatPence(hi)}`;
 }
+
+export const pounds = (p?: number, unit = " a year") => (p === undefined ? "Not sure" : `${formatPence(p)}${unit}`);
+const RELATION = { self: "You", partner: "Your partner", child: "Your child", other: "Someone else" } as const;
+
+/** "What you told us": the facts behind a plan, as label/value rows (why drawer and plan PDF). */
+export function toldUs(facts: Facts): [string, string][] {
+  const self = facts.people.find((p) => p.relationship_to_applicant === "self")!;
+  const others = facts.people.filter((p) => p !== self);
+  const student = self.full_time_student;
+  return [
+    ["Your age", String(self.age)],
+    ["Lives with you", others.length ? others.map((p) => `${RELATION[p.relationship_to_applicant]}, aged ${p.age}`).join("; ") : "Nobody else"],
+    ["Earnings from work", pounds(self.employment_income_annual_pence)],
+    ["Rent", pounds(facts.rent_annual_pence)],
+    ["Savings", pounds(facts.capital_pence, "")],
+    ["Full-time student", student === true ? "Yes" : student === false ? "No" : "Not sure"],
+  ];
+}
