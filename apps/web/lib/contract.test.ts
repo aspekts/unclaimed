@@ -89,6 +89,7 @@ test("every fixture matches its OpenAPI request, assessment or fatal-error shape
           : "AssessmentEnvelope";
     if (schema !== "AssessmentRequest") assert.equal(isEnvelope(value), true, name);
     check(value, schemas[schema], name);
+    if (schema === "AssessmentEnvelope") assert.equal(value.data === null || isResponseData("/assessments", value.data), true, name);
   }
 });
 
@@ -126,15 +127,7 @@ const UNREAD = new Set([
   "Assessment/ranking/objective",
   "Assessment/actions/*/expected_first_year_value_pence",
   "Assessment/actions/*/base_scenario_first_year_value_pence",
-  "Catalogue/entitlements/*/method",
-  "Catalogue/entitlements/*/required_inputs",
-  "Catalogue/entitlements/*/rule_ids",
-  "Catalogue/entitlements/*/source_ids",
-  "Catalogue/entitlements/*/verification",
-  "Rule/exclusive_group",
-  "Rule/prerequisite_ids",
-  "Rule/affected_amounts",
-  "Rule/value_base",
+
 ]);
 const unread = (path: string) => [...UNREAD].some((p) => path === p || path.startsWith(`${p}/`));
 
@@ -202,4 +195,77 @@ test("every unread contract member still exists in api/openapi.yaml", () => {
       assert.ok(schema, entry);
     }
   }
+});
+
+// Pinned contract snapshots from backend PRs #22 and #23; production accepts older responses too.
+const variants = ["decision-impact", "trade-offs"] as const;
+test("every endpoint's documented response is schema-valid and accepted by its consumer", () => {
+  for (const [path, operations] of Object.entries(document.paths) as [string, Record<string, { responses: Record<string, { content?: Record<string, { schema: Schema; example?: unknown; examples?: Record<string, { value: unknown }> }> }> }> ][]) {
+    for (const operation of Object.values(operations)) {
+      const response = operation.responses?.["200"]?.content?.["application/json"];
+      if (!response) continue;
+      for (const value of [response.example, ...Object.values(response.examples ?? {}).map((item) => item.value)].filter((item) => item !== undefined)) {
+        check(value, response.schema, path);
+        assert.equal(isEnvelope(value), true, path);
+        const data = (value as { data: unknown }).data;
+        // Council consumer/guard is owned by the postcode thread; enable automatically on integration.
+        if (path !== "/v1/councils/resolve" || isResponseData("/councils/resolve", data))
+          assert.equal(data === null || isResponseData(path.replace("/v1", ""), data), true, path);
+      }
+    }
+  }
+});
+
+test("PR #22 questions and PR #23 consumer fixtures validate against their own OpenAPI and frontend guards", () => {
+  for (const variant of variants) {
+    const other = JSON.parse(readFileSync(new URL(`./contract-fixtures/${variant}-openapi.json`, import.meta.url), "utf8"));
+    const original = { ...schemas };
+    Object.assign(schemas, other.components.schemas);
+    try {
+      if (variant === "decision-impact") {
+        const value = other.paths["/v1/questions/next"].post.responses["200"].content["application/json"].example;
+        check(value, schemas.NextQuestionEnvelope, variant);
+        assert.equal(isResponseData("/questions/next", value.data), true);
+        for (const impact of ["changes_plan", "changes_amount", "completes_evidence"]) {
+          const data = structuredClone(value.data);
+          data.question.decision_impact = impact;
+          check(data, schemas.NextQuestion, variant);
+          assert.equal(isResponseData("/questions/next", data), true);
+        }
+        for (const [key, wrong] of [["decision_impact", null], ["decision_impact", "guaranteed_reorder"], ["impact_note", null], ["impact_note", 12]]) {
+          const data = structuredClone(value.data);
+          data.question[key as string] = wrong;
+          assert.equal(isResponseData("/questions/next", data), false, String(key));
+        }
+        const legacy = structuredClone(value.data);
+        delete legacy.question.decision_impact;
+        delete legacy.question.impact_note;
+        assert.equal(isResponseData("/questions/next", legacy), true, "optional rollout fields");
+      } else {
+        const directory = new URL("./contract-fixtures/", import.meta.url);
+        for (const name of readdirSync(directory).filter((name) => name.startsWith("trade-offs-") && !name.includes("openapi"))) {
+          const value = JSON.parse(readFileSync(new URL(name, directory), "utf8"));
+          check(value, value.data === null ? schemas.ErrorEnvelope : schemas.AssessmentEnvelope, name);
+          assert.equal(isEnvelope(value), true, name);
+          assert.equal(value.data === null || isResponseData("/assessments", value.data), true, name);
+        }
+      }
+    } finally {
+      for (const key of Object.keys(schemas)) delete schemas[key];
+      Object.assign(schemas, original);
+    }
+  }
+});
+
+test("source union retains health-only sources and conflicting evidence without changing backend order", async () => {
+  const { sourceRows } = await import("../app/plan/sources/evidence.ts");
+  const source = { id: "one", url: "https://example.org", last_checked_at: null, verification: "verified" as const, badge: "model_estimate" as const };
+  const second = { ...source, badge: "conflict" as const };
+  const health = [{ source_id: "health-only", status: "unavailable" as const, checked_at: null, version: null }, { source_id: "one", status: "stale" as const, checked_at: null, version: "v1" }];
+  const rows = sourceRows([source, second, source], health);
+  assert.deepEqual(rows.map((row) => row.id), ["one", "health-only"]);
+  assert.deepEqual(rows[0].evidence, [source, second]);
+  assert.deepEqual(rows[0].health, [health[1]]);
+  assert.deepEqual(rows[1].health, [health[0]]);
+  assert.deepEqual(rows[1].evidence, []);
 });

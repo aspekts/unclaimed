@@ -188,3 +188,27 @@ test("502 HTML and other non-envelope error bodies mean unavailable; malformed s
   globalThis.fetch = async () => new Response("<html>Unexpected success</html>", { status: 200 });
   assert.deepEqual(await assess("live", toFacts(emptyDraft(), [])), { network: true, invalid: true });
 });
+
+test("non-assessment clients keep the complete envelope, encode rule IDs and honour cancellation", async (t) => {
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  const calls: { url: string; init?: RequestInit }[] = [];
+  const controller = new AbortController();
+  globalThis.fetch = async (input, init) => {
+    calls.push({ url: String(input), init });
+    return new Response(JSON.stringify(envelope()), { status: 503 });
+  };
+  const results = await Promise.all([
+    entitlements(controller.signal), rule("a/b?c", controller.signal), sourcesHealth(controller.signal),
+    nextQuestion("live", toFacts(emptyDraft(), []), ["kept-in-order", "another"], controller.signal),
+  ]);
+  assert.deepEqual(calls.map((call) => call.url), ["/api/v1/entitlements", "/api/v1/rules/a%2Fb%3Fc", "/api/v1/sources/health", "/api/v1/questions/next"]);
+  for (const call of calls) {
+    assert.equal(call.init?.cache, "no-store");
+    assert.equal(call.init?.signal, controller.signal);
+  }
+  assert.deepEqual(JSON.parse(calls[3].init?.body as string).skipped_question_ids, ["kept-in-order", "another"]);
+  for (const result of results) assert.ok(!result.network && result.status === 503 && result.envelope.errors[0].code === "UNAVAILABLE");
+  globalThis.fetch = async () => { controller.abort(); throw new DOMException("Aborted", "AbortError"); };
+  await assert.rejects(sourcesHealth(controller.signal), { name: "AbortError" });
+});
