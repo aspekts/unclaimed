@@ -121,7 +121,7 @@ export default function CouncilStep() {
       say={
         draft.council === "GLASGOW_CITY" ? (
           <Fragment key="covered">
-            <strong>Fully covered.</strong> We&apos;ll check UK, Scottish and Glasgow City support.
+            <strong>Location found.</strong> We&apos;ll match the support to your household.
           </Fragment>
         ) : draft.council ? (
           <Fragment key="partial">
@@ -130,7 +130,7 @@ export default function CouncilStep() {
           </Fragment>
         ) : (
           <Fragment key="ask">
-            <strong>Glasgow City is fully covered.</strong> Elsewhere, some council tax help can&apos;t be checked.
+            <strong>Let&apos;s find your council.</strong> We&apos;ll use it to match the right local rules.
           </Fragment>
         )
       }

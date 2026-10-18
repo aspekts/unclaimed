@@ -44,7 +44,6 @@ import type {
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { EstimateFootnote, Header, SAMPLE_NAME, SampleBanner } from "./Header";
 import { Peek } from "./Capybara";
-import { EstimateNotice } from "./EstimateNotice";
 import { HalfCircle, Icon } from "./Icon";
 import s from "./plan.module.css";
 
@@ -431,10 +430,6 @@ function ActionCard({
             </h3>
             <div className={s.chips}>
               <EligibilityChip eligibility={action.eligibility} />
-              <span className={s.likelihood}>
-                {LIKELIHOOD_LABEL}:{" "}
-                <strong>{LIKELIHOOD[action.likelihood]}</strong>
-              </span>
             </div>
           </div>
           <div className={s.actionValue}>
@@ -524,6 +519,10 @@ function ActionCard({
         </Disclosure>
 
         <Disclosure label="Figures and their evidence">
+          <p>{LIKELIHOOD_LABEL}: {LIKELIHOOD[action.likelihood]}</p>
+          <p className={s.provenance}>
+            {tags.map((src) => <SourceTag key={sourceTag(src).label} src={src} />)}
+          </p>
           <p>
             Base scenario, first year:{" "}
             {moneyPoint(action.base_scenario_first_year_value_pence)}
@@ -544,9 +543,6 @@ function ActionCard({
         ))}
         <div className={s.actionFooter}>
           <p className={s.provenance}>
-            {tags.map((src) => (
-              <SourceTag key={sourceTag(src).label} src={src} />
-            ))}
             <span>
               {action.apply_url
                 ? `Opens ${host(action.apply_url).replace(/^www\./, "")}. `
@@ -632,36 +628,6 @@ function CouncilTaxPanel({
   );
 }
 
-/** Evidence and coverage, separate from operational errors: degraded can be true with errors: []. */
-function DegradedNotice({ sources }: { sources: Source[] }) {
-  const unverified = sources.filter(
-    (src) => src.verification !== "verified",
-  ).length;
-  return (
-    <p role="note" className="notice notice-caution">
-      <Icon name="warning" size={22} />
-      {unverified > 0 ? (
-        <span>
-          <strong>Our sources haven&apos;t all been re-checked yet.</strong>{" "}
-          {unverified === sources.length
-            ? `None of the ${sources.length} sources behind this plan has been re-checked yet`
-            : `${unverified} of the ${sources.length} sources behind this plan haven't been re-checked yet`}
-          , so treat these estimates as provisional. &ldquo;Why this?&rdquo;
-          shows which sources each step uses.
-        </span>
-      ) : (
-        <span>
-          <strong>
-            Some evidence or coverage behind this plan is limited.
-          </strong>{" "}
-          What&apos;s below still stands, but check with the awarding body
-          before relying on it.
-        </span>
-      )}
-    </p>
-  );
-}
-
 /** Title for the plan and its overlays (WCAG 2.4.2), set here because the layout outlives each overlay. */
 function planTitle(
   pathname: string,
@@ -691,7 +657,7 @@ export function PlanView({
     [...result.provenance, ...data.sources].map((src) => [src.id, src]),
   );
   const actions = [...data.actions].sort((a, b) => a.rank - b.rank);
-  const partial = result.degraded || result.errors.length > 0;
+  const partial = result.errors.length > 0 || data.omitted_entitlement_ids.length > 0;
   const headline = assessmentRange(data.headline);
   const n = actions.length;
   const reliefStep = actions.find(
@@ -729,8 +695,6 @@ export function PlanView({
       )}
       <Header variant="plan" />
       <main id="main" className={`container ${s.main}`}>
-        <EstimateNotice text={data.estimate_notice} />
-
         {partial && (
           <div role="status" className={`notice notice-caution ${s.partial}`}>
             <Icon name="warning" size={22} />
@@ -756,8 +720,6 @@ export function PlanView({
             </div>
           </div>
         )}
-
-        {result.degraded && <DegradedNotice sources={Object.values(sources)} />}
 
         <div className={s.heroRow}>
           <div className={s.heroMain}>

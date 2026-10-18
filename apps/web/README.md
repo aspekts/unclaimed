@@ -93,3 +93,7 @@ Contract gaps / integration questions:
 - Full OpenAPI format assertions and cross-field assessment invariants remain backend responsibilities; frontend structural guards are not a replacement for backend validation.
 
 Browser evidence and reproducible QA setup: [questions and sources verification](../../docs/qa/source-question-fidelity/README.md).
+
+## Demo API documentation
+
+`/api/docs` (Swagger), `/api/redoc` and `/api/openapi.json` proxy to the backend’s canonical contract documentation. The schema uses a relative server so Try it out stays on the same web origin. The plan leads with actions; source review details are available in the evidence disclosures instead of repeated banners. Sample labels, unknown values and genuine request failures remain visible.
