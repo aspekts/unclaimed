@@ -56,7 +56,7 @@
           "transport-scotland-ypfbt"
         ],
         "prerequisite_ids": [],
-        "apply_url": "https://www.transport.gov.scot/concessionary-travel/young-persons-free-bus-travel-scheme/",
+        "apply_url": "https://transport.gov.scot/concessionary-travel/under-22s-free-bus-travel",
         "expected_first_year_value_pence": null,
         "base_scenario_first_year_value_pence": null,
         "effort_minutes_range": {
@@ -98,7 +98,7 @@
       },
       {
         "id": "ctr-scotland-regulations-2021",
-        "url": "https://www.legislation.gov.uk/ssi/2021/249/contents",
+        "url": "https://www.legislation.gov.uk/ssi/2021/249/regulation/20",
         "last_checked_at": "2026-10-17T00:00:00+00:00",
         "verification": "unverified_check_before_build",
         "badge": "curated_official_rule",
@@ -131,7 +131,7 @@
       },
       {
         "id": "transport-scotland-ypfbt",
-        "url": "https://www.transport.gov.scot/concessionary-travel/young-persons-free-bus-travel-scheme/",
+        "url": "https://transport.gov.scot/concessionary-travel/under-22s-free-bus-travel",
         "last_checked_at": "2026-10-17T00:00:00+00:00",
         "verification": "unverified_check_before_build",
         "badge": "curated_official_rule",
@@ -231,7 +231,7 @@
     },
     {
       "id": "ctr-scotland-regulations-2021",
-      "url": "https://www.legislation.gov.uk/ssi/2021/249/contents",
+      "url": "https://www.legislation.gov.uk/ssi/2021/249/regulation/20",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
       "verification": "unverified_check_before_build",
       "badge": "curated_official_rule",
@@ -264,7 +264,7 @@
     },
     {
       "id": "transport-scotland-ypfbt",
-      "url": "https://www.transport.gov.scot/concessionary-travel/young-persons-free-bus-travel-scheme/",
+      "url": "https://transport.gov.scot/concessionary-travel/under-22s-free-bus-travel",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
       "verification": "unverified_check_before_build",
       "badge": "curated_official_rule",
