@@ -47,7 +47,7 @@ Entitlement names come from `GET /v1/entitlements`, with fallbacks in `lib/copy.
 
 ## Privacy
 
-Facts, answers and results live only in React state (`lib/store.tsx`). Nothing goes in the URL, localStorage or logs. Reloading or choosing Start again clears everything. Editing any fact invalidates the follow-up answers and the displayed plan.
+Facts, answers and results live only in React state (`lib/store.tsx`). Nothing goes in the URL, localStorage or logs. Reloading or choosing Start again clears everything. Editing facts invalidates the displayed plan and rechecks all follow-ups with the engine. Only answers reported as stale are dropped; independent answers survive. A dropped question is re-asked empty if it becomes relevant again. Back and unchanged Continue use the cached question path, and Review provides an Edit link for each answer.
 
 ## Not built yet
 

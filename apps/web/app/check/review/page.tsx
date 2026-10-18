@@ -123,7 +123,7 @@ export default function Review() {
       />
       {!pending && answers.length > 0 && (
         <section className={s.summary} aria-label="A few questions">
-          <h2>A few questions</h2>
+          <div className={s.summaryHead}><h2>A few questions</h2></div>
           <dl>{answers.map(a => <div key={a.question_id}>
             <dt>{a.prompt}</dt>
             <dd>{a.skipped ? <Unknown /> : a.display} <Link href="/check/questions" onClick={() => setFollowUps(f => ({ ...f, cursor: a.question_id }))}>Edit<span className="sr-only"> {a.prompt}</span></Link></dd>
