@@ -1,0 +1,223 @@
+.main {
+  flex: 1;
+  padding-block: clamp(24px, 5vw, 56px) 72px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(32px, 6vw, 56px);
+}
+.hero {
+  padding: clamp(20px, 5vw, 48px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+  gap: clamp(28px, 5vw, 48px);
+}
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.location {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-chip);
+  background: var(--tint);
+  color: var(--text-strong);
+  font-size: 15px;
+  font-weight: 600;
+}
+.title {
+  font-size: clamp(36px, 8vw, 52px);
+  line-height: 1.06;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.lede {
+  font-size: clamp(18px, 3vw, 20px);
+  line-height: 1.5;
+  color: var(--text-strong);
+  max-width: 34ch;
+  text-wrap: pretty;
+}
+.how {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.how li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.how .time {
+  gap: 6px;
+  font-weight: 400;
+  color: var(--text-muted);
+  padding-left: 6px;
+}
+.cta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+.small {
+  font-size: 16px;
+  color: var(--text-strong);
+}
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: clamp(20px, 4vw, 28px) clamp(20px, 4vw, 28px) 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-alt);
+  border: 1px solid var(--divider);
+  align-self: start;
+}
+.checksTitle {
+  font-size: 20px;
+  font-weight: 600;
+}
+.checks ul {
+  list-style: none;
+  padding: 0;
+  margin-top: 8px;
+}
+.checks li {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--divider);
+}
+.groupTile {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--blue-tint);
+  color: var(--blue);
+  display: grid;
+  place-items: center;
+}
+.groupText {
+  display: flex;
+  flex-direction: column;
+}
+.groupText strong {
+  font-weight: 600;
+}
+.groupText span {
+  font-size: 15px;
+  color: var(--text-strong);
+}
+.samples {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.samplesTitle {
+  font-size: clamp(22px, 4vw, 26px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 6px;
+}
+.muted {
+  color: var(--text-strong);
+}
+.fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.personas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 16px;
+}
+.persona {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 22px 24px;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  border: 2px solid var(--border-control);
+  background: var(--surface);
+}
+.persona:has(:checked) {
+  border-color: var(--blue);
+  background: var(--blue-tint);
+}
+/* 4px clear of the 2px selected border, so the ring never merges with it. */
+.persona:has(:focus-visible) {
+  outline: 3px solid var(--blue);
+  outline-offset: 4px;
+}
+.persona input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 4px 0 0;
+  cursor: pointer;
+}
+.persona input:focus-visible {
+  outline: none;
+}
+.avatar {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-full);
+  background: var(--blue);
+  color: var(--surface);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 600;
+}
+.avatar[data-alt] {
+  background: var(--text-strong);
+}
+.personaText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 16px;
+}
+.personaHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.personaHead strong {
+  font-size: 19px;
+  font-weight: 600;
+}
+.personaTag {
+  padding: 2px 10px;
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  border: 1px solid var(--border-control);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--blue-deep);
+}
