@@ -195,3 +195,12 @@ export interface SourceHealth {
     version: string | null;
   }[];
 }
+
+/** POST /councils/resolve. Never echoes the postcode. */
+export interface CouncilResolution {
+  council: Council;
+  /** True only for councils with reviewed rules (Glasgow City). */
+  supported: boolean;
+  /** Also true for OTHER: outside supported coverage, not a failed lookup. */
+  manual_selection_required: boolean;
+}

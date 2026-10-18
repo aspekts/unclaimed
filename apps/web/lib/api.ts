@@ -1,6 +1,6 @@
 // Own API only, through the same-origin /api/v1 rewrite (next.config.ts).
 import { isResponseData, isSource } from "./response-shapes.ts";
-import type { Assessment, Catalogue, Envelope, Facts, Mode, NextQuestion, Rule, SourceHealth } from "./types";
+import type { Assessment, Catalogue, CouncilResolution, Envelope, Facts, Mode, NextQuestion, Rule, SourceHealth } from "./types";
 
 export type Result<T> =
   | { network: false; status: number; envelope: Envelope<T>; retryAfterSeconds?: number }
@@ -47,7 +47,7 @@ export function parseRetryAfter(value: string | null): number | undefined {
 // one. So a 429 on any expensive POST pauses all of them, and a 429 on a GET (general bucket
 // empty) pauses everything. A POST's 429 can't say which bucket ran out, so GETs keep trying.
 type Bucket = "general" | "post";
-const EXPENSIVE_POSTS = new Set(["/assessments", "/questions/next"]);
+const EXPENSIVE_POSTS = new Set(["/assessments", "/questions/next", "/councils/resolve"]);
 type Limit = { until: number; result: Extract<Result<unknown>, { network: false }> };
 const rateLimits = new Map<Bucket, Limit>();
 const bucketsFor = (path: string, post: boolean): Bucket[] =>
@@ -110,3 +110,7 @@ export const assess = (mode: Mode, facts: Facts, signal?: AbortSignal) =>
 export const entitlements = () => call<Catalogue>("/entitlements");
 export const rule = (id: string) => call<Rule>(`/rules/${encodeURIComponent(id)}`);
 export const sourcesHealth = () => call<SourceHealth>("/sources/health");
+
+/** The postcode travels only in this request body: never a URL, log or store (PRODUCT.md). */
+export const resolveCouncil = (postcode: string, signal?: AbortSignal) =>
+  call<CouncilResolution>("/councils/resolve", { postcode }, signal);
