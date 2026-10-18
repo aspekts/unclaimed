@@ -132,8 +132,9 @@ export function TradeOffs() {
         </div>
         <div className={s.guideLayout}>
           <div className={s.guide} aria-hidden="true">
+            {/* One capybara, never remounted: a pose change swaps only his face, arms and props (see Capybara). */}
             <div className={s.guideStage}>
-              <Capybara key={STEPS[active].pose} pose={STEPS[active].pose} size={168} autoplay={9000} className={s.guideIn} />
+              <Capybara pose={STEPS[active].pose} size={168} idle />
             </div>
           </div>
           <ol className={s.steps}>

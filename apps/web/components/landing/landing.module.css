@@ -146,15 +146,7 @@
   display: grid;
   place-items: end center;
 }
-.guideIn {
-  animation: guide-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes guide-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
+
 .steps {
   list-style: none;
   padding: 0;
@@ -301,8 +293,4 @@
   font-weight: 600;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .guideIn {
-    animation: none;
-  }
-}
+

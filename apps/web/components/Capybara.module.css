@@ -237,6 +237,16 @@
   100% { opacity: 0; transform: scale(0.3) rotate(90deg); }
 }
 
+/* Pose change: face, arms and props fade out, the pose swaps, the new ones fade in. One set of
+   limbs at a time; the closed-eyes moment reads as a blink. */
+.parts {
+  transition: opacity 160ms ease;
+}
+.partsOut {
+  opacity: 0;
+  transition-duration: 120ms;
+}
+
 /* Easter egg: the yuzu drops onto his head, squashes and settles. Reduced motion: it is just there. */
 .yuzu {
   transform-box: fill-box;

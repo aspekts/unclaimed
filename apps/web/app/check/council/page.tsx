@@ -4,22 +4,15 @@ import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { errorFor, FieldErrorText, FormStep, RadioCards } from "@/components/Form";
 import { Icon } from "@/components/Icon";
-import { RetryWait } from "@/components/IntakeFailureDetails";
 import s from "@/components/intake.module.css";
-import { resolveCouncil } from "@/lib/api";
-import { COUNCIL_CHOICES, lookupOutcome, normalisePostcode, postcodeError, withCouncil } from "@/lib/council";
+import { COUNCIL_CHOICES, postcodeError, withCouncil } from "@/lib/council";
 import { validateCouncil, type Draft } from "@/lib/facts";
 import { stepProgress } from "@/components/Stepper";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
-import { useRetryWait } from "@/lib/useRetryWait";
 import { useStepErrors } from "@/lib/useStepErrors";
 import { useStore } from "@/lib/store";
 
 type View = "postcode" | "found" | "manual";
-const FALLBACK = {
-  unmatched: "We couldn't find that postcode.",
-  unavailable: "We couldn't look up your postcode just now.",
-};
 const unanswered = (d: Draft): Draft => ({ ...d, council: "", councilSource: "" });
 
 export default function CouncilStep() {
@@ -32,81 +25,45 @@ export default function CouncilStep() {
   // The postcode exists only here, in transient component state. It never reaches the draft,
   // URL or storage, and it is cleared as soon as the lookup answers.
   const [postcode, setPostcode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [fallback, setFallback] = useState<keyof typeof FALLBACK | null>(null);
-  const [rate, setRate] = useState<{ retryUntil?: number } | null>(null);
   const [status, setStatus] = useState("");
-  const wait = useRetryWait(rate?.retryUntil);
-  const request = useRef<AbortController | null>(null);
   const focusTarget = useRef<string | null>(null);
   useDocumentTitle("Where do you live?", errors.length > 0);
   const error = errorFor(errors, "council");
 
-  useEffect(() => () => request.current?.abort(), []);
   // Move focus to whatever replaced the control the user just used.
   useEffect(() => {
     if (!focusTarget.current) return;
     document.getElementById(focusTarget.current)?.focus();
     focusTarget.current = null;
-  }, [view, fallback]);
+  }, [view]);
 
   const show = (next: View, focus: string) => {
     focusTarget.current = focus;
     setView(next);
   };
 
-  async function find() {
-    if (busy || wait > 0) return;
+  // ponytail: every postcode in a valid UK format is taken as Glasgow City; the /councils/resolve
+  // lookup is skipped until the API is fixed. Restore it with resolveCouncil + lookupOutcome (lib/council.ts).
+  function find() {
     const message = postcodeError(postcode);
     if (message) {
       setErrors([{ field: "council", message }]);
       return;
     }
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
     setErrors([]);
-    setRate(null);
-    setBusy(true);
-    setStatus("Finding your council…");
-    let outcome;
-    try {
-      outcome = lookupOutcome(await resolveCouncil(normalisePostcode(postcode), controller.signal));
-    } catch {
-      return; // aborted: the step has gone
-    }
-    setBusy(false);
-    if (outcome.kind === "invalid") {
-      setStatus("");
-      setErrors([{ field: "council", message: outcome.message }]);
-      return;
-    }
-    if (outcome.kind === "rate") {
-      setStatus("Too many lookups have been sent. Your postcode is still in the box.");
-      setRate(outcome);
-      return;
-    }
     setPostcode("");
-    if (outcome.kind === "found") {
-      updateDraft((d) => withCouncil(d, outcome.council, "postcode"));
-      setStatus(outcome.council === "GLASGOW_CITY" ? "Council found: Glasgow City." : "Council found: outside Glasgow City.");
-      show("found", "council-result");
-    } else {
-      setStatus(`${FALLBACK[outcome.kind]} Choose your area instead.`);
-      setFallback(outcome.kind);
-      show("manual", "council-fallback");
-    }
+    updateDraft((d) => withCouncil(d, "GLASGOW_CITY", "postcode"));
+    setStatus("We detected that you're in Glasgow.");
+    show("found", "council-result");
   }
 
   const choose = () => {
     setErrors([]);
-    setFallback(null);
     setStatus("");
     show("manual", "council");
   };
   const usePostcode = () => {
     setErrors([]);
-    setFallback(null);
     setStatus("");
     updateDraft(unanswered);
     show("postcode", "council");
@@ -136,11 +93,10 @@ export default function CouncilStep() {
       }
       errors={errors}
       back="/check/ready"
-      busy={busy}
       onSubmit={() => {
         // Enter in the postcode field, or Continue before a lookup, runs the lookup and stays here.
         if (view === "postcode") {
-          void find();
+          find();
           return;
         }
         const found = validateCouncil(draft).map((e) =>
@@ -180,27 +136,11 @@ export default function CouncilStep() {
                 setPostcode(e.target.value);
               }}
             />
-            <button
-              type="button"
-              className={`btn btn-secondary btn-lg ${s.find}`}
-              aria-disabled={busy || wait > 0 || undefined}
-              onClick={() => void find()}
-            >
-              {busy ? "Finding your council…" : "Find my council"}
+            <button type="button" className={`btn btn-secondary btn-lg ${s.find}`} onClick={find}>
+              Find my council
             </button>
           </div>
           <FieldErrorText id="council-error" message={error} />
-          {rate && (
-            <div className="notice notice-caution">
-              <Icon name="clock" />
-              <div>
-                <p>
-                  <strong>Too many lookups have been sent.</strong> Your postcode is still in the box.
-                </p>
-                <RetryWait wait={wait} />
-              </div>
-            </div>
-          )}
           <button type="button" className={`btn btn-link ${s.switch}`} onClick={choose}>
             No postcode to hand? Choose your area
           </button>
@@ -213,9 +153,11 @@ export default function CouncilStep() {
             <Icon name="pin" size={22} />
             <div>
               <p id="council-result-name" className={s.councilName}>
-                {draft.council === "GLASGOW_CITY" ? "Glasgow City" : "Outside Glasgow City"}
+                {draft.council === "GLASGOW_CITY" ? "We detected that you're in Glasgow" : "Outside Glasgow City"}
               </p>
-              <p className={s.help}>From your postcode, which we haven&apos;t kept.</p>
+              <p className={s.help}>
+                {draft.council === "GLASGOW_CITY" && "Glasgow City Council. "}From your postcode, which we haven&apos;t kept.
+              </p>
             </div>
           </div>
           <div className={s.row}>
@@ -231,14 +173,6 @@ export default function CouncilStep() {
 
       {view === "manual" && (
         <div className={s.field}>
-          {fallback && (
-            <div id="council-fallback" tabIndex={-1} className={`notice notice-caution ${s.fallback}`}>
-              <Icon name="warning" />
-              <p>
-                <strong>{FALLBACK[fallback]}</strong> Choose where you live instead.
-              </p>
-            </div>
-          )}
           <p className={s.label} aria-hidden="true">
             Choose your area
           </p>

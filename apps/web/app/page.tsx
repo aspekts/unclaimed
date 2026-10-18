@@ -65,7 +65,7 @@ export default function Start() {
             <div className={s.cta}>
               <StartLink />
               <p className={s.small}>
-                About 10 minutes. No account needed. Every figure is an estimate, and the awarding body decides.{" "}
+                About 5 minutes. No account needed. Every figure is an estimate, and the awarding body decides.{" "}
                 <a href="#estimate-note">
                   Read the estimate notice<span aria-hidden="true">¹</span>
                 </a>

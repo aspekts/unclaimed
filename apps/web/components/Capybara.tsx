@@ -420,6 +420,9 @@ const EVERY_MS = 4000;
 const PET_MS = 700;
 let yuzuFound = false;
 
+/** A pose change fades the old face, arms and props out over this long before the new ones fade in. */
+const SWAP_MS = 120;
+
 /** The body below the neck, where merged arms lose their outline. */
 const TORSO =
   "M168 842 C125 885 82 965 80 1060 C80 1150 132 1215 160 1260 C180 1285 196 1312 206 1332 L520 1332 C528 1292 548 1258 574 1226 C612 1178 632 1112 630 1046 C628 970 604 892 560 842 Z";
@@ -442,7 +445,11 @@ export function Capybara({
   className?: string;
 }) {
   const id = useId().replace(/[^\w-]/g, "");
-  const p = POSES[pose];
+  // The pose being drawn lags the one asked for: while they differ, the pose-specific parts are faded
+  // out, so a change never shows two sets of limbs. The body, ears and tie stay put throughout.
+  const [shown, setShown] = useState(pose);
+  const swapping = pose !== shown;
+  const p = POSES[shown];
   const [hover, setHover] = useState(false);
   const [auto, setAuto] = useState(false);
   const [yuzu, setYuzu] = useState<"none" | "drop" | "rest">(() => (pettable && yuzuFound ? "rest" : "none"));
@@ -461,6 +468,12 @@ export function Capybara({
   };
 
   useEffect(() => {
+    if (!swapping) return;
+    const t = window.setTimeout(() => setShown(pose), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : SWAP_MS);
+    return () => clearTimeout(t);
+  }, [pose, swapping]);
+
+  useEffect(() => {
     if (!autoplay || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let stop = 0;
     const play = () => {
@@ -474,7 +487,7 @@ export function Capybara({
       clearInterval(every);
       clearTimeout(stop);
     };
-  }, [autoplay, pose, p.play]);
+  }, [autoplay, shown, p.play]);
 
   const armAt = (at: string, arm: Arm) =>
     arm.merge ? (
@@ -504,7 +517,7 @@ export function Capybara({
       height={Math.round((size * VIEW.h) / VIEW.w)}
       className={`${s.root} ${idle ? s.idle : ""} ${hover || auto ? s.play : ""} ${className ?? ""}`}
       style={{ "--tilt": `${p.tilt ?? 0}deg` } as CSSProperties}
-      data-pose={pose}
+      data-pose={shown}
       aria-hidden="true"
       focusable="false"
       onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)}
@@ -556,24 +569,27 @@ export function Capybara({
             <path d="M440 852 L470 855 M484 858 L498 860" fill="none" strokeWidth={9} />
           </g>
 
-          {p.hoverFace ? (
-            <>
-              <g className={s.faceRest}>
-                <FaceArt face={p.face} scan={pose === "reading"} />
-              </g>
-              <g className={s.faceHover} opacity={0}>
-                <FaceArt face={p.hoverFace} />
-              </g>
-            </>
-          ) : (
-            <FaceArt face={p.face} />
-          )}
+          {/* Always under the arms; tieFront poses draw a second, identical tie over them. */}
+          {tie}
 
-          {!p.tieFront && tie}
-          {p.prop}
-          {armAt(FAR, p.far)}
-          {p.near && armAt(NEAR, p.near)}
-          {p.tieFront && tie}
+          <g className={`${s.parts} ${swapping ? s.partsOut : ""}`}>
+            {p.hoverFace ? (
+              <>
+                <g className={s.faceRest}>
+                  <FaceArt face={p.face} scan={shown === "reading"} />
+                </g>
+                <g className={s.faceHover} opacity={0}>
+                  <FaceArt face={p.hoverFace} />
+                </g>
+              </>
+            ) : (
+              <FaceArt face={p.face} />
+            )}
+            {p.prop}
+            {armAt(FAR, p.far)}
+            {p.near && armAt(NEAR, p.near)}
+            {p.tieFront && tie}
+          </g>
           {yuzu !== "none" && <g className={`${s.yuzu} ${yuzu === "drop" ? s.drop : ""}`}>{YUZU}</g>}
         </g>
       </g>
