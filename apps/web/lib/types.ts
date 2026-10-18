@@ -1,4 +1,4 @@
-// Consumed subset of api/openapi.yaml (0.3.0). Money is integer GBP pence.
+// Consumed subset of api/openapi.yaml (0.5.0). Money is integer GBP pence.
 
 export type Council = "GLASGOW_CITY" | "OTHER" | "UNKNOWN";
 export type Mode = "live" | "offline_demo";
@@ -115,6 +115,7 @@ export interface CouncilTaxLiability {
   ctr_annual_pence: number | null;
 }
 
+/** A candidate left out of the selected plan, and why (ADR 0012). Explanation only. */
 export interface TradeOff {
   entitlement_id: string;
   reason: "exclusive_route" | "prerequisite_slot" | "lower_value" | "adds_nothing" | "unknown_value";
@@ -125,7 +126,6 @@ export interface TradeOff {
 }
 
 export interface Assessment {
-  trade_offs?: TradeOff[];
   earnings_scenarios: { employment_income_annual_pence: number; net_household_income_annual_pence: number | null; reconciled: boolean }[];
   headline: Range;
   actions: Action[];
@@ -137,15 +137,16 @@ export interface Assessment {
   financial_information: FinancialInformation[];
   ranking: {
     objective: "expected_first_year_incremental_value";
-    feasible_portfolio_count?: number;
     calibrated: boolean;
     assumptions: string[];
     sensitivity_note: string;
     quick_wins_max_minutes: number | null;
+    feasible_portfolio_count: number;
   };
   council_tax_liability: CouncilTaxLiability;
   estimate_notice: string;
   referral_urls: string[];
+  trade_offs: TradeOff[];
 }
 
 export interface Question {
@@ -158,6 +159,8 @@ export interface Question {
   unit?: "pence" | "count" | "hours" | null;
   minimum?: number | null;
   maximum?: number | null;
+  decision_impact: "changes_plan" | "changes_amount" | "completes_evidence";
+  impact_note: string;
 }
 
 export interface NextQuestion {
@@ -199,4 +202,13 @@ export interface SourceHealth {
     checked_at: string | null;
     version: string | null;
   }[];
+}
+
+/** POST /councils/resolve. Never echoes the postcode. */
+export interface CouncilResolution {
+  council: Council;
+  /** True only for councils with reviewed rules (Glasgow City). */
+  supported: boolean;
+  /** Also true for OTHER: outside supported coverage, not a failed lookup. */
+  manual_selection_required: boolean;
 }

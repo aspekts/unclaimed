@@ -10,6 +10,8 @@ const question: Question = {
   answer_type: "id",
   choices: ["known-id"],
   can_skip: false,
+  decision_impact: "completes_evidence",
+  impact_note: "Note",
 };
 
 test("ID and choice values must appear in choices; can_skip is enforced", () => {

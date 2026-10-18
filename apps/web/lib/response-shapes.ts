@@ -82,7 +82,6 @@ const tradeOff: Check = (value) => fields({
   explanation: text,
 })(value) && Object.keys(value as object).every((key) => ["entitlement_id", "reason", "versus_entitlement_ids", "best_plan_with_it", "base_difference_first_year_pence", "explanation"].includes(key));
 const assessment = fields({
-  trade_offs: optional(list(tradeOff)),
   earnings_scenarios: list(fields({ employment_income_annual_pence: nonNegativeInteger, net_household_income_annual_pence: nullable(integer), reconciled: bool })),
   headline: range,
   actions: list(action),
@@ -105,11 +104,11 @@ const assessment = fields({
   ),
   ranking: fields({
     objective: oneOf("expected_first_year_incremental_value"),
-    feasible_portfolio_count: optional(nonNegativeInteger),
     calibrated: bool,
     assumptions: strings,
     sensitivity_note: text,
     quick_wins_max_minutes: nullable(integer),
+    feasible_portfolio_count: nonNegativeInteger,
   }),
   council_tax_liability: fields({
     baseline_annual_pence: nullable(integer),
@@ -119,6 +118,7 @@ const assessment = fields({
   }),
   estimate_notice: oneOf("Estimate only — not an eligibility determination. Confirm with the awarding body before claiming."),
   referral_urls: strings,
+  trade_offs: list(tradeOff),
 });
 const question = fields({
   id: text,
@@ -130,6 +130,8 @@ const question = fields({
   unit: optional(oneOf("pence", "count", "hours", null)),
   minimum: optional(nullable(integer)),
   maximum: optional(nullable(integer)),
+  decision_impact: oneOf("changes_plan", "changes_amount", "completes_evidence"),
+  impact_note: text,
 });
 const nextQuestion: Check = (value) => {
   if (!fields({ complete: bool, question: nullable(question) })(value)) return false;
@@ -166,11 +168,18 @@ const health = fields({
   ),
 });
 
+const councilResolution = fields({
+  council: oneOf("GLASGOW_CITY", "OTHER", "UNKNOWN"),
+  supported: bool,
+  manual_selection_required: bool,
+});
+
 export function isResponseData(path: string, value: unknown): boolean {
   if (path === "/assessments") return assessment(value);
   if (path === "/questions/next") return nextQuestion(value);
   if (path === "/entitlements") return catalogue(value);
   if (path.startsWith("/rules/")) return rule(value);
   if (path === "/sources/health") return health(value);
+  if (path === "/councils/resolve") return councilResolution(value);
   return false;
 }
