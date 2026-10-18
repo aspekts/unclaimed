@@ -154,3 +154,25 @@ def test_partition_invariant_detects_missing_and_duplicate_disclosures():
     body["data"]["trade_offs"].append(row)
     body["data"]["omitted_entitlement_ids"].append(row["entitlement_id"])
     assert "/data/trade_offs" in {d.path for d in assessment_errors(body, candidate_ids)}
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("versus_entitlement_ids", ["council-tax-relief", "council-tax-relief"]),
+        ("best_plan_with_it", ["universal-credit", "universal-credit"]),
+        (
+            "best_plan_with_it",
+            [
+                "universal-credit",
+                "scottish-child-payment",
+                "council-tax-relief",
+                "broadband-social-tariff",
+            ],
+        ),
+    ],
+)
+def test_trade_off_schema_rejects_repeats_and_oversized_plans(field, value):
+    body = load("jamie-response-full.json")
+    body["data"]["trade_offs"][0][field] = value
+    assert contract.schema_errors("AssessmentEnvelope", body)
