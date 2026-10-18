@@ -65,7 +65,7 @@ Replay only reaches questions that appear in some evaluation's `missing`. A ques
 
 Replay evaluates the pre-calculation context once per reached question, plus once for the final choice: at most the length of the pack's question list plus one, currently eleven. PolicyEngine is never called.
 
-`scripts/measure_questions.py` adds an `alex_answered_replay` group (every exception and the broadband spend answered). On an M2 laptop under other load, every group stays in single-digit milliseconds at p50 (the pull request that added replay records before and after). That is far inside the 5 s request deadline.
+`scripts/measure_questions.py` adds an `alex_answered_replay` group (every exception and the broadband spend answered). On an M2 laptop under other load, every group stays in single-digit milliseconds at p50 (#63 records before and after). That is far inside the 5 s request deadline.
 
 ## Consequences
 
