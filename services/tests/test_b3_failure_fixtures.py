@@ -12,6 +12,8 @@ import asyncio
 import hashlib
 import json
 import shutil
+import subprocess
+import sys
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -42,6 +44,8 @@ from integration.sources.types import SourceError, SourceFailure
 DAY = date(2026, 10, 17)
 BAND_B = "jamie-band-b-2026-27"
 BROADBAND = "synthetic-broadband-offer"
+BAND_SOURCE = "gov-scot-council-tax-by-band-2026-27"
+HOUSEHOLD_BILL = 120_000  # the household's own figure, distinct from the band B charge
 UC_PAGE = "https://www.gov.uk/universal-credit/eligibility"
 
 
@@ -87,9 +91,12 @@ class EmptyOffers(DownOffers):
         return ()
 
 
-def run(band_bills=None, offers=None, name=BAND_B, day="2026-10-17", provider="fixture"):
+def run(
+    band_bills=None, offers=None, name=BAND_B, day="2026-10-17", provider="fixture", facts=None
+):
     request = profiles.request(name, mode="live")
     request["assessment_date"] = day
+    request["facts"].update(facts or {})
     deps = Dependencies(
         make_provider(provider),
         glasgow.load(),
@@ -107,6 +114,10 @@ def plan(body):
 
 def error_codes(body):
     return [e["code"] for e in body["errors"]]
+
+
+def cited(body):
+    return {s["id"] for s in body["data"]["sources"]}
 
 
 def broadband(facts: dict, offers=None):
@@ -175,9 +186,10 @@ def test_a_band_missing_from_the_snapshot_has_no_bill_and_falls_back_to_the_hous
     data_dir = edited_snapshot(tmp_path, BAND_BILLS, lambda d: d["council_tax_pence"].pop("B"))
     bills = SnapshotBandBills(data_dir)
     assert bills.lookup("GLASGOW_CITY", "B", DAY) is None
-    body = run(band_bills=bills)
+    body = run(band_bills=bills, facts={"council_tax_annual_pence": HOUSEHOLD_BILL})
     assert "SOURCE_UNAVAILABLE" not in error_codes(body)  # absent data, not an outage
-    assert body["data"]["council_tax_liability"]["baseline_annual_pence"] != 132_689
+    assert body["data"]["council_tax_liability"]["baseline_annual_pence"] == HOUSEHOLD_BILL
+    assert BAND_SOURCE not in cited(body)
     assert body["degraded"] is True
 
 
@@ -195,9 +207,18 @@ def test_a_bill_exists_only_inside_its_effective_period(on, has_bill):
     assert (bill is not None) is has_bill
 
 
-def test_an_assessment_after_the_period_never_uses_a_stale_band_charge():
-    body = run(day="2027-04-01")
-    assert body["data"]["council_tax_liability"]["baseline_annual_pence"] != 132_689
+def test_an_assessment_after_the_period_never_uses_a_stale_band_charge(tmp_path):
+    # The snapshot ends the day before; the rule pack is still in effect, so only the band
+    # period can keep the charge out.
+    data_dir = edited_snapshot(
+        tmp_path, BAND_BILLS, lambda d: d["period"].update(effective_to="2026-10-16")
+    )
+    facts = {"council_tax_annual_pence": HOUSEHOLD_BILL}
+    current, stale = run(facts=facts), run(band_bills=SnapshotBandBills(data_dir), facts=facts)
+    assert current["data"]["council_tax_liability"]["baseline_annual_pence"] == 132_689
+    assert BAND_SOURCE in cited(current)
+    assert stale["data"]["council_tax_liability"]["baseline_annual_pence"] == HOUSEHOLD_BILL
+    assert BAND_SOURCE not in cited(stale)
 
 
 # Offers: expired or absent catalogue, missing price, exit fee
@@ -356,6 +377,14 @@ def test_a_failed_freshness_check_is_marked_stale_but_never_a_decision_source():
 
 
 def test_the_decision_layer_does_not_import_freshness():
-    root = Path(__file__).resolve().parents[1] / "decision"
-    offenders = [p.name for p in root.rglob("*.py") if "gov_uk_freshness" in p.read_text()]
-    assert offenders == []
+    # Freshness is not wired into the API (ADR 0007 Q2), so the on/off parity above holds only
+    # while no decision module loads it, directly or through an integration module.
+    check = (
+        "import sys, decision.app, decision.wiring; "
+        "print([m for m in sys.modules if m.endswith('gov_uk_freshness')])"
+    )
+    root = Path(__file__).resolve().parents[1]
+    loaded = subprocess.run(
+        [sys.executable, "-c", check], cwd=root, capture_output=True, text=True, check=True
+    )
+    assert loaded.stdout.strip() == "[]"
