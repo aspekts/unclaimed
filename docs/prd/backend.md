@@ -54,6 +54,8 @@ Common error mapping: 400 `INVALID_REQUEST` for malformed requests; 413 `PAYLOAD
 - [ ] Reject any null requested PE response output, even `status:ok`; null request placeholders are valid. Check finite numeric values, scalar/series shape and requested length. Local/hosted version mismatch produces partial output, never silent mixing.
 - [ ] Marcus enumerates every feasible subset of ≤3 actions, including empty; rejects exclusive conflicts/cycles, counts a new prerequisite as a slot and models actual award branches. Recompute UC/CTR/SCP/tariff interactions and count each delta once. No fourth-action unlock value.
 - [ ] Rank expected first-year value only with defensible probabilities. Otherwise expected values are null, base scenarios are provisional and `ranking.calibrated=false`. Qualitative likelihood never becomes an arbitrary weight; effort only breaks value ties or filters quick wins. Follow evidence → effort → stable ID tie-breaks in the engine spec.
+- [ ] Explain trade-offs per [ADR 0012](../adr/0012-explain-trade-offs.md): keep scored portfolios; every left-out candidate appears exactly once in `trade_offs[]` (reason, actions it lost to, best plan with it, non-negative base difference or null, template explanation) or `omitted_entitlement_ids[]`; report `ranking.feasible_portfolio_count`. The selected plan and tie-breaks are unchanged.
+- [ ] Order next questions by decision impact (`changes_plan` > `changes_amount` > `completes_evidence`, rule-pack tie-break) without new PE calls in the common path; record the method and limits in an ADR.
 - [ ] Reconcile before totals/ranking; retain reasons/rule versions, never average conflicts. Omit disputed lower-bound amounts and unknown discretionary awards. Calendar-year PE outputs need a labelled, justified conversion to the next 12 months.
 
 ## Adapter and source specifications
@@ -89,7 +91,7 @@ All obligations extend the [testing strategy](../testing-strategy.md). CI must u
 | Level | Accountable owner | Acceptance evidence |
 | --- | --- | --- |
 | Rule/data unit | Kay, Marcus reviews | Boundaries, missing versus zero, jurisdiction/effective dates, student predicates, bill decomposition, offers, manifest/reference/graph validation |
-| Decision/ranking unit | Marcus, Kay reviews | Exhaustive-vs-greedy counterexample, all ≤3 feasible combinations, already-claimed deltas, conditional award branches, no duplicate/4th-slot value, scenarios, stable ties and 2× effort invariance except tie/filter |
+| Decision/ranking unit | Marcus, Kay reviews | Exhaustive-vs-greedy counterexample, all ≤3 feasible combinations, already-claimed deltas, conditional award branches, no duplicate/4th-slot value, scenarios, stable ties and 2× effort invariance except tie/filter; each trade-off reason, the omission partition and question-impact classes |
 | Adapter contracts | Marcus PE; Kay non-PE | Exact recorded wrappers normalise to typed results; reject invalid metadata mappings/nulls; failure/cache/expiry fixtures for each source above |
 | API/consumer contract | Marcus with Abdu/Sophina | Every declared success/error shape and synthetic example validates; unknown fields, bounds, IDs, 422/503, no-store, redaction and Retry-After; consumer renders nulls/empty results honestly |
 | Required offline integration | Marcus orchestrates; Kay supplies reviewed fixtures; Abdu/Sophina wire UI | Intake → own API → decision → local-model fixture + official band-bill snapshot + reviewed council-tax rules + Ofcom comparison → reconciled ranked plan with matching provenance |
