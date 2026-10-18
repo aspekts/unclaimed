@@ -54,6 +54,28 @@ export const PERIOD = "in the next 12 months";
 export const stepId = (id: string) => `step-${id}`;
 export const whyLinkId = (id: string) => `why-${id}`;
 
+/** The plan's heading, shared by the screen and the PDF. */
+export const planHeading = (n: number, partial: boolean) =>
+  n === 0
+    ? "We couldn't find something to claim yet"
+    : partial
+      ? `${COUNT[n]} to check first`
+      : n === 1
+        ? "One thing to claim"
+        : `${COUNT[n]} to claim, in this order`;
+
+export const totalLabel = (n: number, partial: boolean) =>
+  partial
+    ? `Estimated value of what we could check, ${PERIOD}`
+    : n > 1
+      ? `Estimated value of ${n === 2 ? "both" : "all three"} together, ${PERIOD}`
+      : `Estimated value ${PERIOD}`;
+
+export const totalNote = (n: number, items = "cards") =>
+  n > 1
+    ? `A range, not a promise. It isn't the ${items} added up: some support only starts once something else is awarded, and anything we couldn't value isn't counted.`
+    : "A range, not a promise. We won't guess an amount we couldn't work out.";
+
 export function EligibilityChip({
   eligibility,
 }: {
@@ -569,7 +591,7 @@ function ActionCard({
   );
 }
 
-const ROUTE = {
+export const ROUTE = {
   exempt: "Exempt",
   single_person_discount: "Single person discount",
   none: "No discount",
@@ -741,15 +763,7 @@ export function PlanView({
           <div className={s.heroMain}>
             <div>
               <p className={s.eyebrow}>Your plan for this week</p>
-              <h1 className={s.title}>
-                {n === 0
-                  ? "We couldn't find something to claim yet"
-                  : partial
-                    ? `${COUNT[n]} to check first`
-                    : n === 1
-                      ? "One thing to claim"
-                      : `${COUNT[n]} to claim, in this order`}
-              </h1>
+              <h1 className={s.title}>{planHeading(n, partial)}</h1>
               {n > 0 && (
                 <p className={s.startWith}>
                   <span>Start with:</span>
@@ -771,11 +785,7 @@ export function PlanView({
                 className={`card ${s.total}`}
               >
                 <p id="total-label" className={s.totalLabel}>
-                  {partial
-                    ? `Estimated value of what we could check, ${PERIOD}`
-                    : n > 1
-                      ? `Estimated value of ${n === 2 ? "both" : "all three"} together, ${PERIOD}`
-                      : `Estimated value ${PERIOD}`}
+                  {totalLabel(n, partial)}
                 </p>
                 {headline ? (
                   <p className={s.figure}>{headline}</p>
@@ -784,11 +794,7 @@ export function PlanView({
                     Not enough verified information to estimate
                   </p>
                 )}
-                <p className={s.totalNote}>
-                  {n > 1
-                    ? "A range, not a promise. It isn't the cards added up: some support only starts once something else is awarded, and anything we couldn't value isn't counted."
-                    : "A range, not a promise. We won't guess an amount we couldn't work out."}
-                </p>
+                <p className={s.totalNote}>{totalNote(n)}</p>
                 <div className={s.totalDetails}>
                   <Disclosure label="How we ordered these">
                     <div className={s.how}>
@@ -842,6 +848,10 @@ export function PlanView({
                 <Icon name="pulse" size={18} />
                 Source status
               </Link>
+              <button type="button" className="btn btn-link" onClick={() => window.print()}>
+                <Icon name="download" size={18} />
+                Save as PDF
+              </button>
             </div>
           </div>
           <CouncilTaxPanel

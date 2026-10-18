@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
+import { PlanPrint } from "@/components/PlanPrint";
 import { PlanView } from "@/components/PlanView";
 import { useStore } from "@/lib/store";
 
@@ -25,10 +26,14 @@ export default function PlanLayout({ children }: LayoutProps<"/plan">) {
   }, []);
 
   if (!result?.data) return null;
+  // The screen plan and its overlays never print; PlanPrint is the A4 document "Save as PDF" prints instead.
   return (
     <>
-      <PlanView result={result} onExit={exit} />
-      {children}
+      <div className="no-print">
+        <PlanView result={result} onExit={exit} />
+        {children}
+      </div>
+      <PlanPrint result={result} />
     </>
   );
 }
