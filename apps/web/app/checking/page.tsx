@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Capybara } from "@/components/Capybara";
 import { Header } from "@/components/Header";
 import { Icon } from "@/components/Icon";
 import { assess } from "@/lib/api";
@@ -96,7 +97,7 @@ export default function Checking() {
         </div>}
         {!incomplete && phase.name === "loading" && (
           <div role="status" aria-live="polite" className={s.status}>
-            <span className={s.spinner} aria-hidden="true" />
+            <Capybara pose="reading" size={132} idle />
             <h1 className={s.title}>{title}</h1>
             <p className={s.text}>
               {sample
@@ -110,9 +111,7 @@ export default function Checking() {
         )}
         {!incomplete && phase.name === "ready" && (
           <div role="status" aria-live="polite" className={s.status}>
-            <span className={s.done} aria-hidden="true">
-              <Icon name="check" size={28} stroke={3} />
-            </span>
+            <Capybara pose="cheer" size={148} idle autoplay={3000} />
             <h1 className={s.title}>{title}</h1>
             <p className={s.text}>
               {sample
@@ -127,9 +126,7 @@ export default function Checking() {
         )}
         {!incomplete && failure && (
           <div className={`card ${s.problem}`}>
-            <span className={s.problemIcon} aria-hidden="true">
-              <Icon name="warning" size={32} />
-            </span>
+            <Capybara pose="sorry" size={112} />
             <h1 ref={problemRef} tabIndex={-1} aria-describedby="assessment-failure-message" className={s.title}>
               {title}
             </h1>

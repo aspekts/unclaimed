@@ -25,33 +25,6 @@
   font-size: 18px;
   color: var(--text-strong);
 }
-.spinner {
-  width: 56px;
-  height: 56px;
-  border-radius: 999px;
-  border: 5px solid var(--blue-tint);
-  border-top-color: var(--blue);
-  animation: spin 0.9s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation: none;
-  }
-}
-.done {
-  width: 56px;
-  height: 56px;
-  border-radius: 999px;
-  background: var(--blue);
-  color: var(--surface);
-  display: grid;
-  place-items: center;
-}
 .problem {
   width: 100%;
   max-width: 600px;
@@ -61,16 +34,6 @@
   align-items: center;
   gap: 16px;
   text-align: center;
-}
-.problemIcon {
-  width: 72px;
-  height: 72px;
-  border-radius: 999px;
-  background: var(--caution-bg);
-  border: 1px solid var(--caution-border);
-  color: var(--caution-icon);
-  display: grid;
-  place-items: center;
 }
 .messages {
   text-align: left;

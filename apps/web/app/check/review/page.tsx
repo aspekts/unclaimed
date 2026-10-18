@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { hasUncommittedFacts } from "@/lib/draft-update";
 import { useEffect, useRef, type ReactNode } from "react";
+import { Peek } from "@/components/Capybara";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
 import { ENTITLEMENTS } from "@/lib/copy";
@@ -88,7 +89,9 @@ export default function Review() {
       </div>
 
       <MissingAnswers issues={missing} />
-      <Summary title="Council" edit="council" unknown={draft.councilUnknown} rows={[["Council area", draft.councilUnknown ? <Unknown key="u" /> : draft.council || <Unanswered step="council" />]]} />
+      <Peek pose="review" autoplay>
+        <Summary title="Council" edit="council" unknown={draft.councilUnknown} rows={[["Council area", draft.councilUnknown ? <Unknown key="u" /> : draft.council || <Unanswered step="council" />]]} />
+      </Peek>
       <Summary
         title="Household"
         edit="household"

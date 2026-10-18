@@ -13,6 +13,7 @@ import {
   RadioCards,
 } from "@/components/Form";
 import { stepProgress } from "@/components/Stepper";
+import { Capybara, poseFor } from "@/components/Capybara";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
 import { nextQuestion } from "@/lib/api";
@@ -104,6 +105,7 @@ function QuestionStatus({ failure, retry }: { failure?: IntakeFailure; retry: ()
   return (
     <section className={s.formStep}>
       <div className={s.heading}>
+        {failure ? <Capybara pose="sorry" size={104} /> : <Capybara pose="reading" size={104} className={s.spotLate} />}
         <p className={s.eyebrow}><span className={s.stepCount}>{stepProgress(5)} · </span>A few questions</p>
         <h1 ref={problemRef} tabIndex={-1} aria-describedby={failure ? "question-failure-message" : undefined} className={s.title}>{failure ? "We can't load the next question" : "Finding the next question…"}</h1>
         {failure && <p id="question-failure-message" className={s.lede}>{failure.message}</p>}
@@ -170,6 +172,7 @@ function QuestionForm({ question: q, index, saved }: { question: Question; index
 
   return (
     <FormStep
+      mascot={poseFor(q)}
       eyebrow={`${stepProgress(5)} · Question ${index + 1}`}
       title={q.prompt}
       lede={q.why}

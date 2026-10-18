@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { annualPence, formatPence, type FieldError, type Period } from "@/lib/facts";
+import { Peek, type Pose } from "./Capybara";
 import { Icon } from "./Icon";
 import s from "./intake.module.css";
 
@@ -51,6 +52,8 @@ export function FormStep({
   submitLabel = "Continue",
   onSubmit,
   busy,
+  mascot,
+  say,
   children,
 }: {
   eyebrow: string;
@@ -61,6 +64,10 @@ export function FormStep({
   submitLabel?: string;
   onSubmit: () => void;
   busy?: boolean;
+  /** Pose for the capybara peeking over the card. It turns to "oops" while there are errors. */
+  mascot?: Pose;
+  /** A clarification the capybara says in a speech bubble (see Peek). */
+  say?: ReactNode;
   children: ReactNode;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -74,6 +81,15 @@ export function FormStep({
       requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[role="alert"]')?.focus());
     }
   };
+  const card = (
+    <div className={`card ${s.formCard}`}>
+      <p className={s.cardHead} data-detail={eyebrow.includes(" · ") || undefined}>
+        <span className={s.stepCount}>{eyebrow.split(" · ")[0]}</span>
+        {eyebrow.includes(" · ") && <><span className={s.stepCount}> · </span>{eyebrow.split(" · ").slice(1).join(" · ")}</>}
+      </p>
+      <div className={s.cardBody}>{children}</div>
+    </div>
+  );
   return (
     <form ref={formRef} className={s.formStep} onSubmit={handle} noValidate>
       <ErrorSummary errors={errors} />
@@ -81,13 +97,13 @@ export function FormStep({
         <h1 className={s.title}>{title}</h1>
         {lede && <p className={s.lede}>{lede}</p>}
       </div>
-      <div className={`card ${s.formCard}`}>
-        <p className={s.cardHead} data-detail={eyebrow.includes(" · ") || undefined}>
-          <span className={s.stepCount}>{eyebrow.split(" · ")[0]}</span>
-          {eyebrow.includes(" · ") && <><span className={s.stepCount}> · </span>{eyebrow.split(" · ").slice(1).join(" · ")}</>}
-        </p>
-        <div className={s.cardBody}>{children}</div>
-      </div>
+      {mascot ? (
+        <Peek pose={errors.length ? "oops" : mascot} autoplay say={say}>
+          {card}
+        </Peek>
+      ) : (
+        card
+      )}
       <div className={s.formFooter}>
         {typeof back === "string" ? (
           <Link href={back} className="btn btn-secondary btn-lg">
