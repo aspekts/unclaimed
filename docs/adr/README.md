@@ -15,3 +15,7 @@ Status: documentation only; implementation and datasets are not present.
 [ADR 0010](0010-shared-engine-split.md) records the agreed shared-engine split between Marcus and Kay and the hybrid rule pack (hashed JSON data plus reviewed Python predicates).
 
 [ADR 0011](0011-q3-trace-contract.md) records which existing response fields carry the Q3 explanation for the frontend; no public trace API is added.
+
+| ADR | Decision |
+| --- | --- |
+| [0013](0013-question-decision-impact.md) | Order missing questions by structural decision impact without additional PolicyEngine calculations; complements the parallel ADR 0012. |

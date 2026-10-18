@@ -478,7 +478,9 @@
                       "why": "An actual award and other conditions can change Scottish Child Payment and provider-specific tariff eligibility.",
                       "answer_type": "boolean",
                       "choices": [],
-                      "can_skip": true
+                      "can_skip": true,
+                      "decision_impact": "changes_plan",
+                      "impact_note": "Your answer could change which three we recommend."
                     }
                   },
                   "errors": [],
@@ -755,7 +757,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Returns the highest-impact missing question: changes_plan before changes_amount before completes_evidence, with rule-pack order breaking ties. Answered and skipped questions are excluded. When complete is true, question is null."
       }
     },
     "/v1/entitlements": {
@@ -2509,6 +2512,19 @@
               "integer",
               "null"
             ]
+          },
+          "decision_impact": {
+            "type": "string",
+            "enum": [
+              "changes_plan",
+              "changes_amount",
+              "completes_evidence"
+            ],
+            "description": "changes_plan: an answer could change the selected plan set or order. changes_amount: only a headline range or action value is known to be affected. completes_evidence: settles a gate or evidence label only. Structural classification uses existing candidate gates and liability routes without extra PolicyEngine calculations; possible plan changes are not proven top-three reorders (ADR 0013)."
+          },
+          "impact_note": {
+            "type": "string",
+            "description": "Short deterministic explanation of the potential decision impact."
           }
         },
         "required": [
@@ -2517,7 +2533,9 @@
           "why",
           "answer_type",
           "choices",
-          "can_skip"
+          "can_skip",
+          "decision_impact",
+          "impact_note"
         ]
       },
       "NextQuestion": {

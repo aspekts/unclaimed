@@ -1,0 +1,25 @@
+# 0013: Order missing questions by decision impact
+
+Status: accepted implementation, 18 October 2026. Complements ADR 0012 in the parallel `docs/explain-trade-offs` PR; supersedes ADR 0009 decision 6's unconditional student-question priority.
+
+## Decision
+
+`Question` requires `decision_impact` and a short deterministic `impact_note`. Ask `changes_plan` before `changes_amount` before `completes_evidence`; preserve rule-pack order for ties. Answered and skipped questions, and the complete/null envelope, keep their existing semantics.
+
+Reuse the assessment's pre-calculation context, including candidate eligibility, prerequisite graph and adverse/favourable liability routes. Never calculate PolicyEngine values for question selection. Assessment outcomes and its calculation budget are unchanged.
+
+- An unanswered eligibility gate on an available candidate is structurally `changes_plan`: it can remove that action or prevent a dependent action. An open liability bracket with different routes also has plan impact. This includes Alex's student exceptions even when his all-student home already rules out CTR: UC remains a candidate.
+- Missing amounts for a passing candidate, student funding on an active disputed action, and an unknown bill are `changes_amount`.
+- A gate on an action already claimed, excluded by another known condition, or disabled by its rule's dates only `completes_evidence`. When several evaluations name the same question, take the highest supported impact.
+
+## Exactness and limits
+
+The context's candidate membership, gate status and liability brackets are exact outputs of the existing dated rules. The impact labels are a **structural approximation**, not an exact comparison of selected portfolios for each individual answer. An open candidate gate supplies a concrete route to a plan change, but other unanswered facts, zero awards or stronger competing actions can leave the final three unchanged. Notes therefore say “could”, never promise a reorder.
+
+The existing assessment worlds and sensitivity comparison resolve several gates together and also vary waits. They cannot attribute a reorder to one question. The questions endpoint has no model outcomes, and offline fixtures reject unrecorded households. We therefore do not invoke assessment sensitivity or invent counterfactual amounts. An amount refinement might in fact reorder the plan; without calculated evidence it keeps the conservative `changes_amount` label. Unknown future rule effects without a candidate gate or differing route do not justify `changes_plan`.
+
+No additional PE calls or portfolio enumeration enter this route. Its extra work is a scan of the six core evaluations and a stable sort of the question list, within the existing 5 s request deadline and 2 s local calculation budget. A focused HTTP timing script records latency with PE forbidden.
+
+## Alternatives
+
+Running an assessment for every possible answer could establish exact changes, but would require unrecorded offline calculations, multiply latency and conflate several open gates. A hand-maintained priority list would preserve today's irrelevant-question problem and drift from the rules.

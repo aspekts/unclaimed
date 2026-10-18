@@ -1,6 +1,6 @@
-"""Next-question selection: ask the gate that blocks a conclusion before any amount.
+"""Next-question selection: ask the highest-impact open question first.
 
-Questions come from the rule pack in its priority order (student exceptions first), and
+Rule-pack order breaks ties between questions with the same decision impact, and
 only those that would resolve an open gate or amount are asked. Skipped questions stay
 unknown and are never asked again in this flow; skipping never implies an exclusion.
 """
@@ -11,8 +11,15 @@ from typing import Any
 
 from decision import evidence
 from decision.answers import REGISTRY, AnswerType
-from decision.assessment import Dependencies, missing_questions
+from decision.assessment import Dependencies, question_impacts
 from decision.envelope import envelope
+
+IMPACT_NOTES = {
+    "changes_plan": "Your answer could change which three we recommend.",
+    "changes_amount": "Your answer could change the amounts we show.",
+    "completes_evidence": "Your answer would help settle the evidence for this plan.",
+}
+IMPACT_ORDER = {impact: index for index, impact in enumerate(IMPACT_NOTES)}
 
 UNITS = {"-pence": "pence", "-hours-weekly": "hours"}
 
@@ -35,8 +42,12 @@ def next_question(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]
     facts = request["facts"]
     settled = {a["question_id"] for a in facts.get("answers", []) if a["value"] is not None}
     settled |= set(request.get("skipped_question_ids", []))
-    missing = missing_questions(request, deps)
-    for spec in deps.rules.questions():
+    missing = question_impacts(request, deps)
+    questions = sorted(
+        deps.rules.questions(),
+        key=lambda spec: IMPACT_ORDER.get(missing.get(spec.id), len(IMPACT_ORDER)),
+    )
+    for spec in questions:
         if spec.id not in missing or spec.id in settled or spec.id not in REGISTRY:
             continue
         answer_type, choices, unit, minimum, maximum = _answer_type(
@@ -48,6 +59,8 @@ def next_question(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]
             "id": spec.id,
             "prompt": spec.prompt,
             "why": spec.why,
+            "decision_impact": missing[spec.id],
+            "impact_note": IMPACT_NOTES[missing[spec.id]],
             "answer_type": answer_type,
             "choices": choices,
             "can_skip": spec.can_skip,

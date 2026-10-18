@@ -886,12 +886,41 @@ def _headline(ctx: _Context, selection: Selection | None) -> dict[str, Any]:
 
 def missing_questions(request: dict[str, Any], deps: Dependencies) -> set[str]:
     """Registry questions whose answers would resolve an open gate or amount. No PE run."""
+    return set(question_impacts(request, deps))
+
+
+def question_impacts(request: dict[str, Any], deps: Dependencies) -> dict[str, str]:
+    """Structural impact of open questions, using the pre-calculation context only.
+
+    Unknown candidate gates can remove an action or its dependants; liability brackets
+    can change the relief route. Amount-only refinements have no proven plan effect
+    without another calculation, so keep the conservative amount label (ADR 0013).
+    """
     ctx = _context(request, deps)
-    missing: set[str] = set()
+    impacts: dict[str, str] = {}
+    priority = {"completes_evidence": 0, "changes_amount": 1, "changes_plan": 2}
+
+    def record(question: str, impact: str) -> None:
+        previous = impacts.get(question, "completes_evidence")
+        impacts[question] = max((previous, impact), key=priority.__getitem__)
+
     for entitlement in set(ctx.candidates) | {UC, CTR}:
-        missing |= set(ctx.evaluations[entitlement].missing)
+        evaluation = ctx.evaluations[entitlement]
+        impact = "completes_evidence"
+        if entitlement in ctx.candidates and entitlement not in ctx.disabled:
+            if entitlement == RELIEF:
+                if ctx.route.adverse != ctx.route.favourable:
+                    impact = "changes_plan"
+            elif evaluation.status == "unknown":
+                impact = "changes_plan"
+            elif entitlement not in ctx.unvalued and evaluation.status == "pass":
+                impact = "changes_amount"
+        for question in evaluation.missing:
+            record(question, impact)
     if ctx.disputed and not ctx.household.answered("student-funding-annual-pence"):
-        missing.add("student-funding-annual-pence")
+        active = (ctx.disputed & set(ctx.candidates)) - ctx.unvalued
+        record("student-funding-annual-pence", "changes_amount" if active else "completes_evidence")
     if ctx.gross_pence is None and {RELIEF, CTR} & set(ctx.candidates):
-        missing.add("council-tax-band")
-    return missing
+        active = ({RELIEF, CTR} & set(ctx.candidates)) - ctx.unvalued
+        record("council-tax-band", "changes_amount" if active else "completes_evidence")
+    return impacts
