@@ -21,6 +21,8 @@ Two related gaps undermine the same story:
 4. **Ask the question that matters most.** Add `Question.decision_impact` (`changes_plan`, `changes_amount`, `completes_evidence`) and `Question.impact_note`; return the highest-impact missing question, with rule-pack order as the tie-break. The classification method and its limits are recorded in a follow-up ADR with the implementation.
 5. **Why three.** Three is a deliberate product constraint, not an engine limit: a working single parent's realistic capacity for new claims in a week, and a limit that forces prioritisation instead of a list. This rationale is a design assumption until Pedro's proxy sessions test it.
 
+Contract: OpenAPI 0.5.0 adds `Assessment.trade_offs[]` and `ranking.feasible_portfolio_count` as required, and `TradeOff` bounds its lists (`uniqueItems`; `best_plan_with_it` at most three). Requests are unchanged, but `Assessment` and `ranking` reject unknown properties, so this is a breaking response change for any consumer that validates them strictly and the minor version is bumped, as for 0.4.0 ([ADR 0013](0013-question-decision-impact.md)).
+
 ## Consequences
 
 - OpenAPI, invariants, consumer fixtures and golden tests change. Backend work is split across `feat/trade-off-explanations` (items 2–3) and `feat/decision-impact-questions` (item 4).
