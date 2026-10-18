@@ -2,7 +2,8 @@
 
 Official sources and every number live in the JSON; these functions hold only logic, keyed by
 rule ID, and share nothing with the synthetic stand-in. Each docstring cites the provision it
-encodes. The pack stays unverified until both reviewers sign off (docs/rule-review-glasgow-2026-27.md),
+encodes. The pack stays unverified until both reviewers sign off
+(docs/rule-review-glasgow-2026-27.md),
 so assessments using it remain degraded.
 """
 
@@ -151,7 +152,11 @@ def council_tax_route(household: Household, rule: RuleData) -> LiabilityRoute:
     if counted is not None:
         if counted == 0 and students < len(adults):
             return result(
-                "none", "exempt", "unknown", "No adult is counted but not all are students.", missing
+                "none",
+                "exempt",
+                "unknown",
+                "No adult is counted but not all are students.",
+                missing,
             )
         confirmed = by_count(counted) if adults else "none"
         return result(confirmed, confirmed, "pass", "Counted adults were confirmed.")
@@ -161,7 +166,9 @@ def council_tax_route(household: Household, rule: RuleData) -> LiabilityRoute:
     adverse, favourable = by_count(known_counted + unknown), by_count(known_counted)
     if adverse == favourable:
         return result(adverse, favourable, "pass", _ROUTE_REASONS[adverse])
-    return result(adverse, favourable, "unknown", "Some adults' student status is unknown.", missing)
+    return result(
+        adverse, favourable, "unknown", "Some adults' student status is unknown.", missing
+    )
 
 
 _ROUTE_REASONS: dict[str, str] = {
