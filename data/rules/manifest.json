@@ -9,10 +9,10 @@
       "sha256": "c4f433f6c39112c4581c28456bd87f05d2c12132f4167153925222cb5629a6e0"
     },
     {
-      "version": "glasgow-2026-27-draft",
-      "path": "glasgow-2026-27-draft/pack.json",
-      "label": "draft",
-      "sha256": "3fc50dac08ce2b5cde08e1795afd77526a9fadc719ee9ad62af6f43f12ef3504"
+      "version": "glasgow-2026-27",
+      "path": "glasgow-2026-27/pack.json",
+      "label": "reviewed",
+      "sha256": "8ec7ed938f6bce1092796df52a35ca2d68a770ff67073c6331020d2af1416ace"
     }
   ]
 }

@@ -4,7 +4,7 @@ One deployable, two logical layers ([ADR 0001](../docs/adr/0001-three-layer-arch
 
 All backend code is Python ([ADR 0008](../docs/adr/0008-python-backend.md)). `integration/manifest.py` defines the public `Source` and internal `SourceManifestEntry` types (Kay's design); tests keep `Source` identical to the OpenAPI schema. `integration/adapters/gov_uk_freshness.py` is Kay's GOV.UK freshness adapter. It is tested offline but not wired in, because ADR 0007 Q2 omits the badge from this slice. The PolicyEngine manifest emits a `source` entry in the `SourceManifestEntry` shape.
 
-Status: B2 orchestration ([ADR 0009](../docs/adr/0009-b2-orchestration-decisions.md)). All six routes are implemented against [`api/openapi.yaml`](../api/openapi.yaml) 0.3.0. Assessments and questions run the real pipeline; the catalogue and rule routes serve the loaded rule pack. By default they use the Glasgow 2026/27 draft pack and committed official snapshots ([wiring](#sources-and-wiring)); the labelled synthetic stand-ins remain for tests and CI. The draft pack awaits Kay's review and the decision data is unverified, so every assessment is still `degraded=true`.
+Status: B2 orchestration ([ADR 0009](../docs/adr/0009-b2-orchestration-decisions.md)). All six routes are implemented against [`api/openapi.yaml`](../api/openapi.yaml) 0.5.0. Assessments and questions run the real pipeline; the catalogue and rule routes serve the loaded rule pack. By default they use the Glasgow 2026/27 pack and committed official snapshots ([wiring](#sources-and-wiring)); the labelled synthetic stand-ins remain for tests and CI. Kay and Marcus signed off the pack on 2026-10-18 ([review record](../docs/rule-review-glasgow-2026-27.md)). The sources behind three items open at sign-off (#34–#36) and the band-charge and offer snapshots (issue #12) are still unverified, so assessments stay `degraded=true`.
 
 ## Assessment pipeline
 
@@ -12,7 +12,7 @@ Status: B2 orchestration ([ADR 0009](../docs/adr/0009-b2-orchestration-decisions
 
 1. `household.py` gives a read-only view of validated facts, where missing means unknown.
 2. A `RulePack` (`rules/types.py`: the shared interface) decides the student UC/CTR gates and the council-tax route **before** any calculation. A confirmed exclusion sends `is_uc_eligible=false`. A CTR exclusion or zero liability sends CTR take-up false and requests no CTR output, because PE 2.135.3 has no CTR eligibility input.
-   The pack is hybrid ([ADR 0010](../docs/adr/0010-shared-engine-split.md)). Hashed JSON in `data/rules/<version>/pack.json` holds metadata, questions, sources, dated rule definitions and every rule number. Python predicates keyed by rule ID (`rules/glasgow.py` for the default draft pack, `rules/standin.py` for the synthetic stand-in) hold the logic. `rules/loader.py` binds the two and refuses broken packs, and rules outside their dates yield unknown.
+   The pack is hybrid ([ADR 0010](../docs/adr/0010-shared-engine-split.md)). Hashed JSON in `data/rules/<version>/pack.json` holds metadata, questions, sources, dated rule definitions and every rule number. Python predicates keyed by rule ID (`rules/glasgow.py` for the default Glasgow pack, `rules/standin.py` for the synthetic stand-in) hold the logic. `rules/loader.py` binds the two and refuses broken packs, and rules outside their dates yield unknown.
 3. Exemption or SPD is applied first; PE sees only the residual as `council_tax`. The gross baseline prefers a band-bill snapshot when the band is known (`integration/sources/types.py`).
 4. `integration/policyengine/household.py` batches every take-up/route combination, in each "world" (unknown facts resolved against or for the household), into one PE request per input signature, so at most two. PE defaults a formula variable on every entity that leaves it unset once any entity sets it, so scenarios that set different inputs never share a situation. Pence ↔ GBP conversion happens only there.
 5. `portfolio.py` values every feasible subset of at most three actions jointly, including the empty set. It applies slots, prerequisites and exclusive groups, then selects and orders the plan. The value objective, scenario bounds and tie-breaks are in its docstring and ADR 0009.
@@ -26,11 +26,11 @@ Status: B2 orchestration ([ADR 0009](../docs/adr/0009-b2-orchestration-decisions
 
 | Variable | Default | Alternative |
 | --- | --- | --- |
-| `UNCLAIMED_RULE_PACK` | `glasgow-2026-27-draft`: official sources, real parameters, pending Kay's review | `synthetic-b2-standin` |
+| `UNCLAIMED_RULE_PACK` | `glasgow-2026-27`: official sources, real parameters, signed off 2026-10-18 with open items #34–#36 | `synthetic-b2-standin` |
 | `UNCLAIMED_DECISION_DATA` | `snapshot`: Scottish Government band charges and Ofcom tariffs in [`data/sources`](../data/sources) | `synthetic` |
 | `UNCLAIMED_GEOGRAPHY` | `postcodes_io`: live lookup by GSS code, one retry, falls back to manual selection | `synthetic` (CI) |
 
-Unverified decision data keeps every response `degraded=true` (`decision/evidence.py`). Scottish CTR amounts from the model are withheld after failing the [independent validation check](../docs/validation/ctr-independent-check.md). CTR shows as an unknown-valued action with an `unresolved` reconciliation. UC and SCP agreed with the check for Jamie. Every PE request sets `brma=GREATER_GLASGOW`, because the model's default is LOTHIAN.
+Any unverified decision data in a response keeps it `degraded=true` (`decision/evidence.py`). Scottish CTR amounts from the model are withheld after failing the [independent validation check](../docs/validation/ctr-independent-check.md). CTR shows as an unknown-valued action with an `unresolved` reconciliation. UC and SCP agreed with the check for Jamie. Every PE request sets `brma=GREATER_GLASGOW`, because the model's default is LOTHIAN.
 
 Shared frontend fixtures are generated from the pipeline: `uv run python scripts/build_consumer_fixtures.py`. CI fails if they are stale.
 
@@ -45,7 +45,7 @@ uv run pytest                                             # what CI runs
 uv run ruff check . && uv run ruff format --check .
 ```
 
-`scripts/serve.py` is the one-command offline start. It binds `127.0.0.1` with no access log and sets `UNCLAIMED_GEOGRAPHY=synthetic` when unset, so a postcode never leaves the machine: only the bundled synthetic postcodes are recognised (`G12 8QQ` is Glasgow), and any other falls back to manual council selection. Everything else keeps the app's defaults: the Glasgow draft pack, committed snapshots and recorded PolicyEngine fixtures, so an unrecorded household's calculation fails as `UNAVAILABLE`. For any other household, start it with `UNCLAIMED_PE_PROVIDER=local uv run --extra policyengine python scripts/serve.py`; startup then preloads the model. Any variable set in the environment wins, and the app's own defaults are unchanged.
+`scripts/serve.py` is the one-command offline start. It binds `127.0.0.1` with no access log and sets `UNCLAIMED_GEOGRAPHY=synthetic` when unset, so a postcode never leaves the machine: only the bundled synthetic postcodes are recognised (`G12 8QQ` is Glasgow), and any other falls back to manual council selection. Everything else keeps the app's defaults: the Glasgow pack, committed snapshots and recorded PolicyEngine fixtures, so an unrecorded household's calculation fails as `UNAVAILABLE`. For any other household, start it with `UNCLAIMED_PE_PROVIDER=local uv run --extra policyengine python scripts/serve.py`; startup then preloads the model. Any variable set in the environment wins, and the app's own defaults are unchanged.
 
 To run uvicorn directly, keep `--no-access-log` (`uv run uvicorn decision.app:app --port 8000 --no-access-log`): access logs record URLs, and the API must not log anything a client puts there.
 

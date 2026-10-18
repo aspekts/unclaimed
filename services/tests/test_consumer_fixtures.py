@@ -26,7 +26,7 @@ SCHEMAS = {
 
 
 def load(name: str):
-    return json.loads((FIXTURES / name).read_text())
+    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
 def test_every_fixture_has_a_declared_schema():
@@ -57,11 +57,13 @@ def test_failure_fixtures_are_the_contract_examples():
 def test_generated_fixtures_match_the_pipeline():
     # Regenerate with: uv run python scripts/build_consumer_fixtures.py
     for name, body in build().items():
-        assert (FIXTURES / name).read_text() == render(body), name
+        assert (FIXTURES / name).read_text(encoding="utf-8") == render(body), name
 
 
-def test_full_fixture_is_honestly_degraded():
-    # Official sources, but unverified until two-person review (ADR 0010).
+def test_full_fixture_is_degraded_only_by_the_open_sign_off_items():
+    # Official sources signed off by two reviewers (ADR 0010). The ones behind the items
+    # left open at sign-off (#34-#36) stay unverified, so the response is degraded; the
+    # model estimate is disclosed by its badge and does not degrade on its own.
     body = load("jamie-response-full.json")
     assert body["degraded"] is True
     assert {s["badge"] for s in body["data"]["sources"]} == {
@@ -69,7 +71,13 @@ def test_full_fixture_is_honestly_degraded():
         "model_estimate",
     }
     decision_data = [s for s in body["data"]["sources"] if s["role"] == "decision_data"]
-    assert decision_data and all(s["verification"] != "verified" for s in decision_data)
+    unverified = {s["id"] for s in decision_data if s["verification"] != "verified"}
+    assert unverified == {
+        "mygov-council-tax-discounts",
+        "mygov-scottish-child-payment",
+        "transport-scotland-ypfbt",
+    }
+    assert any(s["verification"] == "verified" for s in decision_data)
     assert body["data"]["ranking"]["calibrated"] is False
     assert len(body["data"]["actions"]) == 3
 
@@ -84,6 +92,7 @@ def test_pe_off_fixture_keeps_independent_results():
 @pytest.mark.parametrize(
     ("edit", "path"),
     [
+        # Degraded only by its unverified decision sources, so clearing the flag is caught.
         (lambda b: b.update(degraded=False), "/degraded"),
         (
             lambda b: b["data"]["actions"][0]["source_ids"].append("ghost"),
@@ -105,6 +114,12 @@ def test_invariant_violations_are_detected(edit, path):
     body = load("jamie-response-full.json")
     edit(body)
     assert path in {d.path for d in assessment_errors(body)}
+
+
+def test_served_estimate_notice_keeps_its_em_dash():
+    # The contract is UTF-8; reading it with the platform default mangled this on Windows.
+    notice = build()["alex-response.json"]["data"]["estimate_notice"]
+    assert "\u2014" in notice
 
 
 @pytest.mark.parametrize(
@@ -129,7 +144,7 @@ def test_action_graph_is_the_rule_pack_entitlements(pack):
 
 
 def test_an_entitlement_added_to_a_pack_joins_the_action_graph(tmp_path):
-    pack = json.loads((RULES_DIR / "glasgow-2026-27-draft" / "pack.json").read_text())
+    pack = json.loads((RULES_DIR / "glasgow-2026-27" / "pack.json").read_text())
     pack["entitlements"].append({**pack["entitlements"][-1], "id": "new-entitlement"})
     (tmp_path / "pack.json").write_text(json.dumps(pack))
     manifest = {"packs": [{"version": "extended", "path": "pack.json"}]}

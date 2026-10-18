@@ -1,0 +1,73 @@
+{
+  "data": {
+    "headline": {
+      "lower_pence": null,
+      "upper_pence": null,
+      "value_basis": "unknown"
+    },
+    "actions": [],
+    "sources": [
+      {
+        "id": "gcc-council-tax",
+        "url": "https://www.glasgow.gov.uk/",
+        "last_checked_at": null,
+        "verification": "unverified_check_before_build",
+        "badge": "synthetic"
+      }
+    ],
+    "reconciliations": [],
+    "earnings_scenarios": [],
+    "omitted_entitlement_ids": [
+      "universal-credit",
+      "scottish-child-payment",
+      "council-tax-reduction",
+      "council-tax-relief",
+      "broadband-social-tariff",
+      "young-persons-free-bus"
+    ],
+    "rule_pack_version": "design-only",
+    "model_version": null,
+    "financial_information": [],
+    "ranking": {
+      "objective": "expected_first_year_incremental_value",
+      "calibrated": false,
+      "assumptions": [
+        "Synthetic partial-response illustration; independent rules may survive a model failure."
+      ],
+      "sensitivity_note": "No ordered actions until sources and facts are verified. Compare qualification, value and timing scenarios; effort only changes ties/quick-wins filtering.",
+      "quick_wins_max_minutes": null,
+      "feasible_portfolio_count": 0
+    },
+    "council_tax_liability": {
+      "baseline_annual_pence": 140000,
+      "route": "unknown",
+      "residual_before_ctr_annual_pence": null,
+      "ctr_annual_pence": null
+    },
+    "estimate_notice": "Estimate only — not an eligibility determination. Confirm with the awarding body before claiming.",
+    "referral_urls": [
+      "https://www.cas.org.uk/",
+      "https://www.gla.ac.uk/myglasgow/registry/finance/funds/financial%20advice/"
+    ],
+    "trade_offs": []
+  },
+  "errors": [
+    {
+      "code": "ADAPTER_ERROR",
+      "message": "A requested PolicyEngine output was null; model amounts omitted.",
+      "details": []
+    }
+  ],
+  "degraded": true,
+  "provenance": [
+    {
+      "id": "gcc-council-tax",
+      "url": "https://www.glasgow.gov.uk/",
+      "last_checked_at": null,
+      "verification": "unverified_check_before_build",
+      "badge": "synthetic"
+    }
+  ],
+  "engine_version": null,
+  "snapshot_id": null
+}

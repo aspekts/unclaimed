@@ -11,6 +11,7 @@ import copy
 from typing import Any
 
 from decision import contract
+from decision.answers import NO_CTR_EXCEPTION
 
 BILL = 140_000  # illustrative band B, council-tax component only
 
@@ -42,8 +43,11 @@ PROFILES: dict[str, dict[str, Any]] = {
         "rent_annual_pence": 540_000,
         "council_tax_annual_pence": BILL,
         "answers": _no(
-            "student-dependent-child", "student-disability-exception", "other-student-uc-exception"
-        ),
+            "student-dependent-child",
+            "student-disability-exception",
+            "other-student-uc-exception",
+        )
+        + [{"question_id": "student-ctr-other-exception", "value": NO_CTR_EXCEPTION}],
     },
     # Jamie with the official 2026/27 Glasgow band B charge instead of the illustrative bill.
     "jamie-band-b-2026-27": {

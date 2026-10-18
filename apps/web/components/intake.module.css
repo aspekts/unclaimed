@@ -696,3 +696,51 @@
     display: none;
   }
 }
+
+/* Council step (S1): postcode lookup, its result, and the three-way fallback */
+.text.postcode {
+  max-width: 180px;
+  text-transform: uppercase;
+}
+.text.postcode::placeholder {
+  text-transform: none;
+}
+/* Stays focusable while busy or rate-limited, so focus isn't dropped mid-lookup. */
+.find[aria-disabled="true"] {
+  border-color: var(--border-control);
+  color: var(--text-muted);
+  background: var(--surface);
+  cursor: default;
+}
+.switch {
+  align-self: flex-start;
+}
+.councilResult {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-alt);
+}
+.councilResult:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.councilResult > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-strong);
+}
+.councilName {
+  font-size: 20px;
+  font-weight: 600;
+}
+.fallback {
+  margin-bottom: 8px;
+}
+.fallback:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}

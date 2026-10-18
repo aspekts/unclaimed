@@ -5,15 +5,26 @@ import { CloseButton, Dialog } from "@/components/Dialog";
 import { EstimateNotice } from "@/components/EstimateNotice";
 import { SAMPLE_NAME, SampleTag } from "@/components/Header";
 import { Icon } from "@/components/Icon";
-import { EligibilityChip, PERIOD, SourceTag, whyLinkId } from "@/components/PlanView";
+import {
+  EligibilityChip,
+  EvidenceCitations,
+  TradeOffs,
+  PERIOD,
+  whyLinkId,
+} from "@/components/PlanView";
 import s from "@/components/plan.module.css";
-import { actionName, adviserCta, host, referralsFor, sourceTitle } from "@/lib/copy";
-import { formatRange } from "@/lib/facts";
+import {
+  actionName,
+  adviserCta,
+  host,
+  referralsFor,
+  LIKELIHOOD,
+  VALUE_BASIS,
+} from "@/lib/copy";
+import { assessmentRange, moneyPoint } from "@/lib/citations";
 import { relevantFacts } from "@/lib/plan-facts";
 import { useRules } from "@/lib/plan-rules";
 import { useStore } from "@/lib/store";
-
-const date = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "not available");
 
 // S10: evidence for one action. Conditions are the rule's template, not a pass/fail
 // verdict for this household (contract Q3: no evaluated predicate trace exists).
@@ -29,13 +40,18 @@ export default function Why() {
   const close = () => router.push("/plan", { scroll: false });
   const route = data.council_tax_liability.route;
   const name = actionName(id, catalogue, route);
-  const sources = Object.fromEntries([...result!.provenance, ...data.sources].map((src) => [src.id, src]));
   const loaded = action.rule_ids.map((r) => rules[r]).filter(Boolean);
-  const value = formatRange(action.value);
+  const value = assessmentRange(action.value);
   const adviceUrl = referralsFor(data.referral_urls, facts)[0];
 
   return (
-    <Dialog open onClose={close} variant="drawer" labelledBy="why-title" returnFocus={() => document.getElementById(whyLinkId(id))}>
+    <Dialog
+      open
+      onClose={close}
+      variant="drawer"
+      labelledBy="why-title"
+      returnFocus={() => document.getElementById(whyLinkId(id))}
+    >
       <div className={s.drawerInner}>
         <div className={s.drawerHead}>
           <div>
@@ -54,7 +70,11 @@ export default function Why() {
         <div className={s.drawerBody}>
           {/* The exact notice comes before any amount, because the drawer covers the plan's own notice. */}
           <section className={s.drawerSection} aria-label="Estimate">
-            <EstimateNotice text={data.estimate_notice} iconSize={20} className={s.drawerNotice} />
+            <EstimateNotice
+              text={data.estimate_notice}
+              iconSize={20}
+              className={s.drawerNotice}
+            />
             <div className={s.drawerSummary}>
               <EligibilityChip eligibility={action.eligibility} />
               {value ? (
@@ -68,9 +88,13 @@ export default function Why() {
           </section>
 
           <section className={s.drawerSection} aria-labelledby="told-title">
-            <h3 id="told-title">{sample ? "Sample household" : "What you told us"}</h3>
+            <h3 id="told-title">
+              {sample ? "Sample household" : "What you told us"}
+            </h3>
             <p className={s.small}>
-              {sample ? `Made-up answers for ${SAMPLE_NAME[sample]} that matter for this step.` : "Only the answers that matter for this step."}
+              {sample
+                ? `Made-up answers for ${SAMPLE_NAME[sample]} that matter for this step.`
+                : "Only the answers that matter for this step."}
             </p>
             <dl className={s.facts}>
               {relevantFacts(id, facts).map(([k, v]) => (
@@ -82,23 +106,59 @@ export default function Why() {
             </dl>
           </section>
 
-          <section className={s.drawerSection} aria-labelledby="rule-title" aria-busy={loaded.length < action.rule_ids.length}>
+          <section
+            className={s.drawerSection}
+            aria-labelledby="rule-title"
+            aria-busy={loaded.length < action.rule_ids.length}
+          >
             <h3 id="rule-title">The rule&apos;s conditions</h3>
-            <p className={s.muted}>These are the conditions in the rule. The awarding body checks whether you meet them.</p>
-            {loaded.length < action.rule_ids.length && <p className={s.small}>Loading the rule…</p>}
+            <p className={s.muted}>
+              These are the conditions in the rule. The awarding body checks
+              whether you meet them.
+            </p>
+            {loaded.length < action.rule_ids.length && (
+              <p className={s.small}>Loading the rule…</p>
+            )}
             {loaded.map((r, i) =>
               r === "unavailable" ? (
                 <p key={i} className={s.small}>
                   We couldn&apos;t load this rule right now.
                 </p>
               ) : (
-                <div key={r.id} className={s.drawerSection} style={{ padding: 0, border: 0 }}>
+                <div
+                  key={r.id}
+                  className={s.drawerSection}
+                  style={{ padding: 0, border: 0 }}
+                >
                   <ol className={s.conditions}>
                     {r.predicates.map((p) => (
                       <li key={p}>{p}</li>
                     ))}
                   </ol>
                   {r.explanation_template && <p>{r.explanation_template}</p>}
+                  <p>
+                    Rule {r.id}, version {r.version}. Jurisdiction:{" "}
+                    {r.jurisdiction}. Effective:{" "}
+                    {r.effective_from ?? "not supplied"} to{" "}
+                    {r.effective_to ?? "not supplied"}. Verification:{" "}
+                    {r.verification === "verified"
+                      ? "verified"
+                      : "not yet verified"}
+                    .
+                  </p>
+                  <p>
+                    Value basis: {r.value_base}. Affected amounts:{" "}
+                    {r.affected_amounts.join(", ") || "none specified"}.
+                    Prerequisites:{" "}
+                    {r.prerequisite_ids
+                      .map((key) => actionName(key, catalogue, route))
+                      .join(", ") || "none"}
+                    . Exclusive group: {r.exclusive_group ?? "none"}.
+                  </p>
+                  <EvidenceCitations
+                    ids={r.sources.map((source) => source.id)}
+                    data={data}
+                  />
                 </div>
               ),
             )}
@@ -107,7 +167,8 @@ export default function Why() {
           <section className={s.drawerSection} aria-labelledby="step-title">
             <h3 id="step-title">Why it&apos;s step {action.rank}</h3>
             <p>
-              We put what&apos;s worth most over the next 12 months first, and anything another step depends on before it.
+              We put what&apos;s worth most over the next 12 months first, and
+              anything another step depends on before it.
               {action.prerequisite_ids.length > 0 &&
                 ` This step depends on ${action.prerequisite_ids.map((p) => actionName(p, catalogue, route)).join(" and ")}.`}
             </p>
@@ -125,36 +186,64 @@ export default function Why() {
 
           <section className={s.drawerSection} aria-labelledby="sources-title">
             <h3 id="sources-title">Sources</h3>
-            {action.source_ids.map((sid, i) => {
-              const src = sources[sid];
-              if (!src) return null;
-              return (
-                <div key={sid} className={s.sourceCard}>
-                  <a href={src.url}>
-                    <span>
-                      {i + 1}. {sourceTitle(sid)}
-                    </span>
-                    <Icon name="external" size={14} stroke={2.4} />
-                    <span className="sr-only"> (opens another website)</span>
-                  </a>
-                  {sourceTitle(sid) !== sid && <span className={s.sourceId}>Source ID: {sid}</span>}
-                  <span>
-                    {host(src.url)}
-                    {src.licence ? ` · licence ${src.licence}` : ""}
-                  </span>
-                  <span className={s.provenance}>
-                    <SourceTag src={src} />
-                  </span>
-                  <span>
-                    Last checked: {date(src.last_checked_at)} · In force from: {date(src.effective_from)}
-                  </span>
-                </div>
-              );
-            })}
+            <EvidenceCitations ids={action.source_ids} data={data} />
           </section>
 
+          <section className={s.drawerSection}>
+            <h3>Figures and comparisons</h3>
+            <p>
+              Value basis: {VALUE_BASIS[action.value.value_basis]}. Evidence
+              from your answers: {LIKELIHOOD[action.likelihood]}.
+            </p>
+            <p>
+              Active time to apply: {action.effort_minutes_range.lower}–
+              {action.effort_minutes_range.upper} minutes.{" "}
+              {action.effort_minutes_range.basis}
+            </p>
+            <p>{action.waiting_time_note}</p>
+            <h4>Ongoing duties</h4>
+            <ul className={s.bullets}>
+              {action.ongoing_obligations.map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+            </ul>
+            <h4>Risks</h4>
+            <ul className={s.bullets}>
+              {action.risks.map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+            </ul>
+            <p>
+              Base scenario, first year:{" "}
+              {moneyPoint(action.base_scenario_first_year_value_pence)}
+            </p>
+            <p>
+              Expected first-year value:{" "}
+              {moneyPoint(action.expected_first_year_value_pence)}
+            </p>
+            {data.reconciliations
+              .filter((r) => r.entitlement_id === id)
+              .map((r, i) => (
+                <div key={i}>
+                  <p>{r.reason}</p>
+                  <p>
+                    Model annual diagnostic: {moneyPoint(r.model_annual_pence)}.
+                    Adjusted annual diagnostic:{" "}
+                    {moneyPoint(r.adjusted_annual_pence)}.
+                  </p>
+                </div>
+              ))}
+            <TradeOffs
+              data={data}
+              name={(key) => actionName(key, catalogue, route)}
+              actionId={id}
+            />
+          </section>
           <section className={s.drawerSection} aria-labelledby="version-title">
-            <h3 id="version-title" style={{ fontSize: 15, color: "var(--text-strong)" }}>
+            <h3
+              id="version-title"
+              style={{ fontSize: 15, color: "var(--text-strong)" }}
+            >
               Version details
             </h3>
             <dl className={s.versions}>
@@ -163,7 +252,10 @@ export default function Why() {
                 return [
                   <dt key={`${r}-k`}>Rule</dt>,
                   <dd key={`${r}-v`}>
-                    {r} · {loadedRule && loadedRule !== "unavailable" ? `version ${loadedRule.version}` : "version not available"}
+                    {r} ·{" "}
+                    {loadedRule && loadedRule !== "unavailable"
+                      ? `version ${loadedRule.version}`
+                      : "version not available"}
                   </dd>,
                 ];
               })}

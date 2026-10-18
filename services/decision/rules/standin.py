@@ -99,7 +99,7 @@ def council_tax_route(household: Household, rule: RuleData) -> LiabilityRoute:
     def result(adverse, favourable, status, reason, missing=()):
         return LiabilityRoute(adverse, favourable, _ev(rule, status, reason, missing), discounts)
 
-    if household.council_tax.get("liable") is False:
+    if household.not_liable:
         return result("none", "none", "pass", "The household is not liable.")
     adults = [p for p in household.people if p.age >= rule.params["adult_age"]]
     students = sum(p.full_time_student is True for p in adults)

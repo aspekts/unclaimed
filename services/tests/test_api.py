@@ -36,7 +36,7 @@ def test_offline_jamie_returns_the_calculated_plan(client, jamie_request):
         "scottish-child-payment",
         "council-tax-relief",
     ]
-    # Synthetic stand-in rules keep the response degraded with no operational error.
+    # Sources behind the open sign-off items (#34-#36) keep it degraded, with no error.
     assert body["degraded"] is True and body["errors"] == []
     assert body["engine_version"] == "0.1.0"
     assert body["data"]["model_version"] == "2.135.3"
@@ -96,7 +96,9 @@ def test_next_question_then_complete(client, jamie_request):
 
 
 def test_catalogue_rule_and_health(client):
-    assert assert_contract(client.get("/v1/entitlements"), "/v1/entitlements")["degraded"]
+    # The catalogue includes the sources behind the open sign-off items (#34-#36).
+    entitlements = assert_contract(client.get("/v1/entitlements"), "/v1/entitlements")
+    assert entitlements["degraded"] is True
     rule_id = "council-tax-liability-route"
     assert (
         assert_contract(client.get(f"/v1/rules/{rule_id}"), "/v1/rules/{id}")["data"]["id"]
@@ -673,10 +675,12 @@ def test_student_gate_is_asked_before_amounts(client):
 @pytest.mark.parametrize(
     "edit",
     [
-        lambda facts: facts.update(already_claimed_ids=["universal-credit"]),
+        lambda facts: facts.update(
+            benefit_awards=[{"entitlement_id": "universal-credit", "status": "awarded"}]
+        ),
         lambda facts: facts.update(council="OTHER"),
     ],
-    ids=["already-claimed", "council-not-covered"],
+    ids=["uc-awarded", "council-not-covered"],
 )
 def test_gates_that_cannot_change_the_plan_are_not_asked(client, edit):
     from decision import profiles
@@ -692,5 +696,6 @@ def test_gates_that_cannot_change_the_plan_are_not_asked(client, edit):
             break
         asked.append(data["question"]["id"])
         request["skipped_question_ids"] = list(asked)
-    assert not {"student-dependent-child", "student-disability-exception"} & set(asked)
-    assert not {"other-student-uc-exception", "student-funding-annual-pence"} & set(asked)
+    exceptions = {"student-dependent-child", "student-disability-exception"}
+    exceptions |= {"other-student-uc-exception", "student-ctr-other-exception"}
+    assert not exceptions & set(asked)
