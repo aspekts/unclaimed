@@ -2,7 +2,7 @@
 
 Accepted architectural decisions for the planned build. Change decisions through a new superseding ADR.
 
-Status: the backend implementation of these decisions is in [`services/`](../../services/README.md), with unreviewed draft datasets in [`data/`](../../data/README.md); the frontend is not implemented. Older ADRs' "implementation pending" status lines record their state when accepted.
+Status: the backend implementation of these decisions is in [`services/`](../../services/README.md), with its datasets in [`data/`](../../data/README.md), and the frontend is in [`apps/web/`](../../apps/web/README.md). Older ADRs' "implementation pending" status lines record their state when accepted.
 
 [ADR 0006](0006-review-correctness-and-scope.md) records the review corrections and refines earlier decisions.
 
