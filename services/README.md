@@ -61,6 +61,24 @@ Each assessment's model calls share one deadline: `UNCLAIMED_PE_BUDGET_SECONDS` 
 
 Hosted PolicyEngine is deliberately not implemented: [ADR 0007](../docs/adr/0007-hackathon-contract-decisions.md) keeps it disabled until the hosted model matches the local pin.
 
+### Hosted manual assessments
+
+`services/Dockerfile` installs the pinned PolicyEngine extra and defaults to
+`UNCLAIMED_PE_PROVIDER=local`. Manual onboarding sends `mode=live`, so the local
+model calculates the supplied facts, including frontend-generated person IDs,
+entered savings and changed income. No household data is sent to a hosted model.
+Bundled `offline_demo` assessments still use the recorded fixture provider when
+the local provider is selected, keeping their displayed sample-data description
+accurate. An unavailable local model leaves independent results available; it
+never substitutes a sample household's calculation.
+
+The command-line default remains `fixture`; `compose.yaml` explicitly selects
+it for the offline demo. To calculate arbitrary manual inputs with Compose,
+set the API service's `UNCLAIMED_PE_PROVIDER` environment value to `local`.
+On Railway, remove any old `UNCLAIMED_PE_PROVIDER=fixture` override or set it to
+`local` before deploying this image. The local model increases image size and
+startup time; it is preloaded before serving requests.
+
 ## Contract and validation
 
 The OpenAPI document is the only schema. Requests and tests validate against it directly; there are no parallel Pydantic models. Swagger UI at `/docs`, ReDoc at `/redoc`, and `/openapi.json` serve this same contract, with a relative server URL so requests work both directly and through the web app's `/api` proxy. On Railway, open the web app at `/api/docs` to explore and call the API. Order: media type (415) → size ≤64 KiB, including chunked bodies (413) → strict JSON with no duplicate keys or NaN (400) → schema (422) → cross-field rules (422). Cross-field rules cover exactly one self, unique people, the typed answer registry, duplicates, skipped-and-answered questions and contradictions. Error details carry a JSON path and fixed text; they never echo request values or property names. GET routes reject any query string. Every API operation response, including unknown routes and 500s, uses the six-field envelope. API responses and documentation use `Cache-Control: no-store`.
