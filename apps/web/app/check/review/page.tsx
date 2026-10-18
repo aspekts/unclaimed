@@ -1,21 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
 import { ENTITLEMENTS } from "@/lib/copy";
-import { formatPence, parsePounds, periodLabel, type Period, type PersonDraft } from "@/lib/facts";
+import { formatPence, parsePounds, periodLabel, validateDraft, type Period, type PersonDraft } from "@/lib/facts";
 import { stepProgress } from "@/components/Stepper";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
-import { useKeepDocumentTitle } from "@/lib/useKeepDocumentTitle";
+import { MissingAnswers } from "@/components/IntakeFailureDetails";
 import { useStore } from "@/lib/store";
 
+const Unanswered = ({ step }: { step: string }) => <Link href={`/check/${step}`}>Not answered</Link>;
 const Unknown = () => <span className={s.unknownTag}>Not sure</span>;
 
 function amount(value: string, unknown: boolean, period: Period | "bill" | "total"): ReactNode {
   const pence = unknown ? null : parsePounds(value);
-  if (pence === null) return <Unknown />;
+  if (pence === null) return unknown ? <Unknown /> : <Unanswered step="money" />;
   const money = formatPence(pence, pence % 100 !== 0);
   if (period === "bill") return `${money} a year before discounts or reductions, excluding water and sewerage`;
   if (period === "total") return money;
@@ -25,13 +26,17 @@ function amount(value: string, unknown: boolean, period: Period | "bill" | "tota
 const RELATION = { self: "You", partner: "Your partner", child: "Your child", other: "Someone else" } as const;
 
 function describe(p: PersonDraft): ReactNode {
-  const parts = [p.relationship === "self" ? `Aged ${p.age}` : `${p.relationship ? RELATION[p.relationship] : "Relationship not sure"}, aged ${p.age}`];
-  if (p.relationship !== "child") {
-    parts.push(p.student === "yes" ? "a full-time student" : p.student === "no" ? "not a full-time student" : "student status not sure");
-    const pence = p.earningsUnknown ? null : parsePounds(p.earnings);
-    parts.push(pence === null ? "earnings not sure" : `earning ${formatPence(pence)} ${periodLabel(p.earningsPeriod)}`);
-  }
-  return parts.join(", ");
+  const age: ReactNode = p.age.trim() ? p.age : <Unanswered step="household" />;
+  const relationship: ReactNode = p.relationship ? RELATION[p.relationship] : <Unanswered step="household" />;
+  const student: ReactNode = p.student === "yes" ? "a full-time student" : p.student === "no" ? "not a full-time student"
+    : p.student === "unknown" ? "student status Not sure" : <>student status <Unanswered step="household" /></>;
+  const pence = p.earningsUnknown ? null : parsePounds(p.earnings);
+  const earnings: ReactNode = p.earningsUnknown ? "earnings Not sure" : pence === null
+    ? <>earnings <Unanswered step="household" /></>
+    : `earning ${formatPence(pence, pence % 100 !== 0)} ${periodLabel(p.earningsPeriod)}`;
+  return <>{p.relationship === "self" ? "Aged " : <>{relationship}, aged </>}{age}
+    {p.relationship !== "child" && <>, {student}, {earnings}</>}
+  </>;
 }
 
 function Summary({ title, edit, rows, onEdit, unknown }: { title: string; edit: string; rows: [string, ReactNode][]; onEdit?: () => void; unknown?: boolean }) {
@@ -57,23 +62,25 @@ function Summary({ title, edit, rows, onEdit, unknown }: { title: string; edit: 
 }
 
 export default function Review() {
-  const { draft, answers, setQuestionIndex } = useStore();
-  useDocumentTitle("Check your answers", false);
-  useKeepDocumentTitle("Check your answers", false);
+  const { draft, answers, setQuestionIndex, clearAnswersNotice } = useStore();
+  const missing = validateDraft(draft);
+  useDocumentTitle("Check your answers", missing.length > 0);
+  useEffect(() => { clearAnswersNotice(); }, [clearAnswersNotice]);
 
   return (
     <>
       <div className={s.heading}>
-        <p className={s.eyebrow}>{stepProgress(6)}</p>
+        <p className={`${s.eyebrow} ${s.stepCount}`}>{stepProgress(6)}</p>
         <h1 className={s.title}>Check your answers</h1>
         <p className={s.lede}>Change anything that&apos;s wrong. &ldquo;Not sure&rdquo; is fine: we&apos;ll show a range where it matters.</p>
       </div>
 
-      <Summary title="Council" edit="council" unknown={draft.councilUnknown || !draft.council} rows={[["Council area", draft.councilUnknown ? <Unknown key="u" /> : draft.council]]} />
+      <MissingAnswers issues={missing} />
+      <Summary title="Council" edit="council" unknown={draft.councilUnknown} rows={[["Council area", draft.councilUnknown ? <Unknown key="u" /> : draft.council || <Unanswered step="council" />]]} />
       <Summary
         title="Household"
         edit="household"
-        unknown={draft.people.some((p) => !p.relationship || (p.relationship !== "child" && (p.student === "unknown" || !p.student || p.earningsUnknown)))}
+        unknown={draft.people.some((p) => p.relationship !== "child" && (p.student === "unknown" || p.earningsUnknown))}
         rows={draft.people.map((p, i) => [p.relationship === "self" ? "You" : `Person ${i + 1}`, describe(p)])}
       />
       <Summary
@@ -115,7 +122,17 @@ export default function Review() {
           <Icon name="arrowLeft" size={18} stroke={2.4} />
           Back
         </Link>
-        <Link href="/checking" className="btn btn-primary btn-xl">
+        <Link
+          href="/checking"
+          aria-disabled={missing.length > 0 || undefined}
+          onClick={(event) => {
+            if (missing.length) {
+              event.preventDefault();
+              document.getElementById("missing-answers")?.focus();
+            }
+          }}
+          className="btn btn-primary btn-xl"
+        >
           See my plan
           <Icon name="arrowRight" stroke={2.4} />
         </Link>

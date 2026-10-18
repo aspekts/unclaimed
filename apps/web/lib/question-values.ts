@@ -1,15 +1,19 @@
-import { formatPence, parsePounds } from "./facts.ts";
+import { formatPence, parsePounds, poundsText } from "./facts.ts";
+import { ENTITLEMENTS } from "./copy.ts";
 import type { AnswerValue, Question } from "./types";
 
 export const SKIP = "__not_sure";
 
-export function questionValue(q: Question, raw: string): { value: AnswerValue; display: string } | { error: string } {
+export const entitlementLabel = (id: string, catalogue: Record<string, string> = {}) => catalogue[id] ?? ENTITLEMENTS[id]?.name ?? id;
+
+export function questionValue(q: Question, raw: string, catalogue: Record<string, string> = {}): { value: AnswerValue; display: string } | { error: string } {
   if (raw === SKIP)
     return q.can_skip
       ? { value: null, display: "Not sure" }
       : { error: "Choose an answer; this question cannot be skipped" };
   const min = q.minimum ?? 0;
   const max = q.maximum ?? Number.MAX_SAFE_INTEGER;
+  const moneyMax = Math.min(max, 100_000_000);
   switch (q.answer_type) {
     case "boolean":
       return raw === "yes" || raw === "no"
@@ -17,24 +21,24 @@ export function questionValue(q: Question, raw: string): { value: AnswerValue; d
         : { error: "Choose an answer" };
     case "choice":
     case "id":
-      return q.choices.includes(raw) ? { value: raw, display: raw } : { error: "Choose an answer from the list" };
+      return q.choices.includes(raw) ? { value: raw, display: q.answer_type === "id" ? entitlementLabel(raw, catalogue) : raw } : { error: "Choose an answer from the list" };
     case "integer":
     case "number": {
       if (q.unit === "pence") {
         if (!raw.trim()) return { error: "Enter an amount in pounds" };
-        if (!/^\d+(\.\d{1,2})?$/.test(raw.trim().replace(/^£/, "").replace(/,/g, "")))
+        if (!/^-?\d+(\.\d{1,2})?$/.test(poundsText(raw)))
           return { error: "Enter an amount in pounds, like 30" };
         const pence = parsePounds(raw);
         if (pence === null || pence < min || pence > max)
           return {
-            error: `Enter an amount from ${formatPence(min, true)} to ${formatPence(Math.min(max, 100_000_000), true)}`,
+            error: `${q.prompt}: enter an amount from ${formatPence(min, min % 100 !== 0)} to ${formatPence(moneyMax, moneyMax % 100 !== 0)}${questionPeriod(q)}`,
           };
-        return { value: pence, display: formatPence(pence, pence % 100 !== 0) };
+        return { value: pence, display: `${formatPence(pence, pence % 100 !== 0)}${questionPeriod(q)}` };
       }
       const n = Number(raw.trim());
       const whole = q.answer_type === "integer";
       if (raw.trim() === "" || !Number.isFinite(n) || (whole && !Number.isSafeInteger(n)) || n < min || n > max) {
-        return { error: `Enter a ${whole ? "whole number" : "number"} from ${min} to ${max}` };
+        return { error: `${q.prompt}: enter a ${whole ? "whole number" : "number"} from ${min} to ${max}` };
       }
       return { value: n, display: q.unit === "hours" ? `${n} hours a week` : String(n) };
     }
@@ -58,4 +62,9 @@ export function questionSuffix(q: Question): string | undefined {
   if (/weekly|(?:per|a|each|every) week/i.test(q.prompt)) return "/week";
   if (/yearly|annual|(?:per|a|each|every) year/i.test(q.prompt)) return "/year";
   return undefined;
+}
+
+export function questionPeriod(q: Question): string {
+  const suffix = questionSuffix(q);
+  return suffix === "/4 weeks" ? " every 4 weeks" : suffix ? ` a ${suffix.slice(1)}` : "";
 }

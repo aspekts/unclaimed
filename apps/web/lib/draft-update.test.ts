@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyDraftEdit, type IntakeState } from "./draft-update.ts";
+import { applyDraftEdit, commitDraftEdit, commitAnswer, factsSnapshot, type IntakeState } from "./draft-update.ts";
 import { emptyDraft } from "./facts.ts";
 
 function answered(): IntakeState {
   const draft = emptyDraft();
   draft.council = "Glasgow City";
+  draft.people[0].age = "24";
   return {
     draft,
     answers: [{ question_id: "broadband-cost", value: 3000, prompt: "Monthly cost", display: "£30", skipped: false }],
@@ -13,6 +14,7 @@ function answered(): IntakeState {
     result: null,
     answersCleared: false,
     questionIndex: 0,
+    committedFacts: factsSnapshot(draft),
   };
 }
 
@@ -25,13 +27,41 @@ test("revisiting or normalising the same facts retains committed follow-up answe
   assert.equal(updated.answersCleared, false);
 });
 
-test("changed facts clear follow-ups and keep the explanatory notice through further edits", () => {
+test("edit then revert retains answers on Continue and never announces while typing", () => {
   const state = answered();
-  const updated = applyDraftEdit(state, { ...state.draft, rent: "600" });
+  for (const edit of [
+    { ...state.draft, people: [{ ...state.draft.people[0], age: "2" }] },
+    { ...state.draft, council: "" },
+    { ...state.draft, rent: "600" },
+  ]) {
+    const typing = applyDraftEdit(state, edit);
+    assert.equal(typing.answers, state.answers);
+    assert.equal(typing.answersCleared, false);
+    const reverted = applyDraftEdit(typing, state.draft);
+    assert.equal(commitDraftEdit(reverted).answers, state.answers);
+    assert.equal(commitDraftEdit(reverted).answersCleared, false);
+  }
+});
+
+test("only changed committed facts clear follow-ups, including an edit left via browser Back", () => {
+  const state = answered();
+  const typing = applyDraftEdit(state, { ...state.draft, rent: "600" });
+  const updated = commitDraftEdit(typing);
   assert.deepEqual(updated.answers, []);
   assert.equal(updated.questionIndex, null);
   assert.equal(updated.answersCleared, true);
-  assert.equal(state.answers.length, 1, "the committed state is not mutated");
-  const next = applyDraftEdit(updated, { ...updated.draft, rent: "650" });
-  assert.equal(next.answersCleared, true);
+  assert.equal(state.answers.length, 1);
+  assert.equal(updated.committedFacts, factsSnapshot(typing.draft));
+});
+
+test("an unchanged follow-up retains its suffix; a changed value or skip truncates dependent answers", () => {
+  const first = { question_id: "all-occupants-full-time-students", value: true, prompt: "All students?", display: "Yes", skipped: false };
+  const later = { question_id: "council-tax-band", value: "A", prompt: "Band?", display: "A", skipped: false };
+  const answers = [first, later, answered().answers[0]];
+  assert.deepEqual(commitAnswer(answers, 0, { ...first, raw: "yes" }).slice(1), answers.slice(1));
+  assert.deepEqual(commitAnswer(answers, 0, { ...first, value: false, display: "No" }).map((a) => a.question_id), [first.question_id]);
+  assert.equal(commitAnswer(answers, 1, { ...later, value: "B" }).length, 2);
+  assert.equal(commitAnswer(answers, 0, { ...first, value: null, skipped: true }).length, 1);
+  assert.equal(commitAnswer(answers, 0, { ...first, question_id: "different-question" }).length, 1);
+  assert.equal(answers.length, 3, "saved records are not mutated");
 });
