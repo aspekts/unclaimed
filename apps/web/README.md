@@ -1,6 +1,6 @@
 # apps/web
 
-Experience layer: accessible intake, ranked action plan and evidence views. It calls only the Unclaimed API and has no provider or eligibility logic. It is a Next.js App Router app using CSS Modules, with [DESIGN.md](../../DESIGN.md) tokens in `app/globals.css`. The layout follows `docs/Unclaimed prototype.html`.
+Experience layer: accessible intake, ranked action plan and evidence views. It calls only the Unclaimed API and has no provider or eligibility logic. It is a Next.js App Router app using CSS Modules, with [DESIGN.md](../../DESIGN.md) tokens in `app/globals.css`. The layout follows `docs/Unclaimed prototype.html`, except the landing page (`/`), which was released from it on 18 October 2026 (see DESIGN.md › Landing).
 
 ## Run
 
@@ -20,13 +20,13 @@ The API rate-limits each client address. Behind this proxy, every browser shares
 
 ## Checks
 
-`npm run lint`, `npx tsc --noEmit`, `npm run build` and `npm test`. The tests use `node --test` with native type stripping. They cover:
+`npm run lint`, `npx tsc --noEmit`, `npm run build` and `npm test`. The tests run `.ts` files through `node --test` with Node's built-in type stripping, so they need Node 22.18 or later (`engines`). CI uses the version in `.nvmrc` (24). On a fresh checkout, run `npx next typegen` (or a build) before `tsc`, because `next-env.d.ts` and the route types are generated. `.github/workflows/web.yml` runs all of these on changes to `apps/web`, `api/openapi.yaml` or `data/fixtures`. They cover:
 
 - the fact mapping and money bounds
 - the envelope guard, `Retry-After` handling and request-error mapping
 - follow-up answer invalidation
 - plan copy and the "what you told us" playback
-- a contract test that checks every `data/fixtures` response against the response guards and `api/openapi.yaml`
+- a contract test that checks every `data/fixtures` response against the response guards and `api/openapi.yaml`, and breaks each contract member in turn to check that the guards reject it
 
 ## Screens and API wiring
 
@@ -52,7 +52,6 @@ Facts, answers and results live only in React state (`lib/store.tsx`). Nothing g
 
 - **Hosted-calculator consent (prototype S14):** the backend keeps hosted PolicyEngine disabled (ADR 0007).
 - **Postcode lookup:** `POST /v1/councils/resolve` exists, but the prototype asks for the council only.
-- **Web CI workflow.**
 
 
 ## Non-assessment contract audit (18 October 2026)
@@ -68,7 +67,7 @@ Compared `origin/main` OpenAPI 0.3.0 with PR #22 (`feat/decision-impact-question
 | Question: `id`, `prompt`, `why` | Checked and displayed/stored | Same; why remains visible |
 | Question: `answer_type`, `choices`, `can_skip` | Checked and controls answer/skip | Same; no sorting or impact calculation |
 | Question: `unit`, `minimum`, `maximum` | Optional, checked; input bounds and unit conversion | Same; absent/null remains unknown |
-| Question (#22): `decision_impact`, `impact_note` | Unchecked, silently undisplayed | Optional for rollout; strict enum/string when present. Quiet text label and verbatim note below why |
+| Question (#22): `decision_impact`, `impact_note` | Unchecked, silently undisplayed | Required since contract 0.5.0; strict enum/string. Quiet text label and verbatim note below why |
 | `/sources/health`: `sources[].source_id` | Checked, health rows only | Checked; union of assessment sources/provenance, health IDs/provenance and catalogue sources/provenance; unknown IDs appear verbatim |
 | Health: `status`, `checked_at`, `version` | Checked and displayed | Same; plain availability labels, missing values explicitly stated; every observation retained |
 | Shared Source: `id`, `url` | Checked; sources view dropped metadata | Checked; identity and safe external link/reference shown |
@@ -90,7 +89,7 @@ Contract gaps / integration questions:
 - Neither Source nor SourceHealth supplies `retrieved_at` or a per-source failure reason. Check timestamps are labelled as checks. Envelope errors are shown verbatim without assigning them speculatively to individual sources.
 - A response can be `degraded: true` with `errors: []` (the current real backend does this for unverified data). We explicitly state that no reason was supplied. No reason or zero amount is invented.
 - `/sources/health` can report a source without evidence metadata. Such entries remain visible with unavailable metadata stated plainly.
-- #22 makes both impact fields required server-side; the frontend intentionally accepts their absence for deployment compatibility. #23 assessment validation/rendering belongs to the assessment thread.
+- #22 impact fields are required since contract 0.5.0, and the frontend now rejects their absence. #23 assessment validation/rendering belongs to the assessment thread.
 - Full OpenAPI format assertions and cross-field assessment invariants remain backend responsibilities; frontend structural guards are not a replacement for backend validation.
 
 Browser evidence and reproducible QA setup: [questions and sources verification](../../docs/qa/source-question-fidelity/README.md).

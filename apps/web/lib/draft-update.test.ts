@@ -5,7 +5,8 @@ import { emptyDraft } from "./facts.ts";
 
 function answered(): IntakeState {
   const draft = emptyDraft();
-  draft.council = "Glasgow City";
+  draft.council = "GLASGOW_CITY";
+  draft.councilSource = "postcode";
   draft.people[0].age = "24";
   draft.people[0].student = "unknown";
   draft.people[0].earningsUnknown = true;
@@ -23,10 +24,10 @@ function answered(): IntakeState {
   };
 }
 
-test("revisiting or normalising the same facts retains committed follow-up answers", () => {
+test("revisiting the same facts, or re-choosing the same council by hand, retains committed follow-up answers", () => {
   const state = answered();
   assert.equal(applyDraftEdit(state, { ...state.draft }), state);
-  const updated = applyDraftEdit(state, { ...state.draft, council: " glasgow  city " });
+  const updated = applyDraftEdit(state, { ...state.draft, councilSource: "manual" as const });
   assert.equal(updated.answers, state.answers);
   assert.equal(updated.questionIndex, 0);
   assert.equal(updated.answersCleared, false);
@@ -36,7 +37,7 @@ test("edit then revert retains answers on Continue and never announces while typ
   const state = answered();
   for (const edit of [
     { ...state.draft, people: [{ ...state.draft.people[0], age: "2" }] },
-    { ...state.draft, council: "" },
+    { ...state.draft, council: "" as const, councilSource: "" as const },
     { ...state.draft, rent: "600", rentUnknown: false },
   ]) {
     const typing = applyDraftEdit(state, edit);
@@ -79,7 +80,7 @@ test("uncommitted fact edits never send the old answers or skips, even without C
   assert.equal(intakeRequest(state).facts.answers?.length, 1);
   assert.deepEqual(intakeRequest(state).skipped, ["exit-cost"]);
   for (const draft of [
-    { ...state.draft, council: "City of Edinburgh" },
+    { ...state.draft, council: "OTHER" as const },
     { ...state.draft, people: [{ ...state.draft.people[0], student: "no" as const }] },
     { ...state.draft, people: [{ ...state.draft.people[0], age: "67" }] },
     { ...state.draft, rentUnknown: false, rent: "600" },

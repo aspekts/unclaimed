@@ -240,7 +240,7 @@ test("PR #22 questions and PR #23 consumer fixtures validate against their own O
         const legacy = structuredClone(value.data);
         delete legacy.question.decision_impact;
         delete legacy.question.impact_note;
-        assert.equal(isResponseData("/questions/next", legacy), true, "optional rollout fields");
+        assert.equal(isResponseData("/questions/next", legacy), false, "required since contract 0.5.0");
       } else {
         const directory = new URL("./contract-fixtures/", import.meta.url);
         for (const name of readdirSync(directory).filter((name) => name.startsWith("trade-offs-") && !name.includes("openapi"))) {

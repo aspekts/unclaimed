@@ -1,6 +1,6 @@
 // Own API only, through the same-origin /api/v1 rewrite (next.config.ts).
 import { isResponseData, isSource } from "./response-shapes.ts";
-import type { Assessment, Catalogue, Envelope, Facts, Mode, NextQuestion, Rule, SourceHealth } from "./types";
+import type { Assessment, Catalogue, CouncilResolution, Envelope, Facts, Mode, NextQuestion, Rule, SourceHealth } from "./types";
 
 export type Result<T> =
   | { network: false; status: number; envelope: Envelope<T>; retryAfterSeconds?: number }
@@ -113,3 +113,7 @@ export const assess = (mode: Mode, facts: Facts, signal?: AbortSignal) =>
 export const entitlements = (signal?: AbortSignal) => call<Catalogue>("/entitlements", undefined, signal);
 export const rule = (id: string, signal?: AbortSignal) => call<Rule>(`/rules/${encodeURIComponent(id)}`, undefined, signal);
 export const sourcesHealth = (signal?: AbortSignal) => call<SourceHealth>("/sources/health", undefined, signal);
+
+/** The postcode travels only in this request body: never a URL, log or store (PRODUCT.md). */
+export const resolveCouncil = (postcode: string, signal?: AbortSignal) =>
+  call<CouncilResolution>("/councils/resolve", { postcode }, signal);

@@ -58,6 +58,8 @@ const range = fields({
 const strings = list(text);
 const action = fields({
   entitlement_id: text,
+  expected_first_year_value_pence: nullable(integer),
+  base_scenario_first_year_value_pence: nullable(integer),
   rank: integer,
   eligibility: oneOf("eligible", "conditional", "unknown"),
   value: range,
@@ -73,7 +75,17 @@ const action = fields({
   waiting_time_note: text,
   risks: strings,
 });
+const nonNegativeInteger: Check = (value) => integer(value) && (value as number) >= 0;
+const tradeOff: Check = (value) => fields({
+  entitlement_id: text,
+  reason: oneOf("exclusive_route", "prerequisite_slot", "lower_value", "adds_nothing", "unknown_value"),
+  versus_entitlement_ids: strings,
+  best_plan_with_it: nullable(strings),
+  base_difference_first_year_pence: nullable(nonNegativeInteger),
+  explanation: text,
+})(value) && Object.keys(value as object).every((key) => ["entitlement_id", "reason", "versus_entitlement_ids", "best_plan_with_it", "base_difference_first_year_pence", "explanation"].includes(key));
 const assessment = fields({
+  earnings_scenarios: list(fields({ employment_income_annual_pence: nonNegativeInteger, net_household_income_annual_pence: nullable(integer), reconciled: bool })),
   headline: range,
   actions: list(action),
   sources: list(isSource),
@@ -94,10 +106,12 @@ const assessment = fields({
     fields({ id: text, information: text, required_contribution_note: text, risks: strings, source_ids: strings }),
   ),
   ranking: fields({
+    objective: oneOf("expected_first_year_incremental_value"),
     calibrated: bool,
     assumptions: strings,
     sensitivity_note: text,
     quick_wins_max_minutes: nullable(integer),
+    feasible_portfolio_count: nonNegativeInteger,
   }),
   council_tax_liability: fields({
     baseline_annual_pence: nullable(integer),
@@ -105,8 +119,9 @@ const assessment = fields({
     residual_before_ctr_annual_pence: nullable(integer),
     ctr_annual_pence: nullable(integer),
   }),
-  estimate_notice: text,
+  estimate_notice: oneOf("Estimate only — not an eligibility determination. Confirm with the awarding body before claiming."),
   referral_urls: strings,
+  trade_offs: list(tradeOff),
 });
 const question = exact({
   id: text,
@@ -118,8 +133,8 @@ const question = exact({
   unit: optional(oneOf("pence", "count", "hours", null)),
   minimum: optional(nullable(integer)),
   maximum: optional(nullable(integer)),
-  decision_impact: optional(oneOf("changes_plan", "changes_amount", "completes_evidence")),
-  impact_note: optional(text),
+  decision_impact: oneOf("changes_plan", "changes_amount", "completes_evidence"),
+  impact_note: text,
 });
 const nextQuestion: Check = (value) => {
   if (!exact({ complete: bool, question: nullable(question) })(value)) return false;
@@ -160,11 +175,18 @@ const health = exact({
   ),
 });
 
+const councilResolution = fields({
+  council: oneOf("GLASGOW_CITY", "OTHER", "UNKNOWN"),
+  supported: bool,
+  manual_selection_required: bool,
+});
+
 export function isResponseData(path: string, value: unknown): boolean {
   if (path === "/assessments") return assessment(value);
   if (path === "/questions/next") return nextQuestion(value);
   if (path === "/entitlements") return catalogue(value);
   if (path.startsWith("/rules/")) return rule(value);
   if (path === "/sources/health") return health(value);
+  if (path === "/councils/resolve") return councilResolution(value);
   return false;
 }
