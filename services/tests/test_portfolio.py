@@ -385,3 +385,31 @@ def test_six_independent_actions_with_three_slots_value_each_subset_once_per_sce
     # subset, valued only in the low scenario because it already adds value there.
     assert len(calls) == 3 * 42 + 3
     assert valuation_bound(6) == 162
+
+
+@pytest.mark.parametrize(
+    ("max_actions", "plan", "reason"),
+    [
+        (3, ("x", "a", "b"), "prerequisite_slot"),  # the chain needs four slots
+        (4, ("a", "b", "c", "d"), "lower_value"),  # x now loses on value alone
+    ],
+)
+def test_slot_limit_changes_the_plan_and_the_reason(max_actions, plan, reason):
+    candidates = [
+        Candidate("a"),
+        Candidate("b", ("a",)),
+        Candidate("c", ("b",)),
+        Candidate("d", ("c",)),
+        Candidate("x"),
+    ]
+    value = additive(
+        {"a": 1, "b": 1, "c": 1, "d": 100, "x": 50},
+        needs={"b": {"a"}, "c": {"b"}, "d": {"c"}},
+    )
+    selection = select(candidates, NONE, value, max_actions)
+    assert selection.plan == plan
+    left_out = "d" if max_actions == 3 else "x"
+    alternative = selection.alternatives[left_out]
+    assert alternative.reason == reason
+    if alternative.plan is not None:
+        assert len(alternative.plan) <= max_actions
