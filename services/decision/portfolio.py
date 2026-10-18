@@ -26,6 +26,9 @@ SCENARIOS: tuple[Scenario, ...] = ("low", "base", "high")
 Reason = Literal[
     "exclusive_route", "prerequisite_slot", "lower_value", "adds_nothing", "unknown_value"
 ]
+# The rank component that settled an exact base-value tie, in rank order.
+TieBreak = Literal["more_actions", "evidence", "effort", "id_order"]
+TIE_BREAKS: tuple[TieBreak, ...] = ("more_actions", "evidence", "effort", "id_order")
 
 
 class GraphError(ValueError):
@@ -65,6 +68,7 @@ class Alternative:
     versus: tuple[str, ...]  # selected actions it conflicts with or lost to
     plan: tuple[str, ...] | None  # best contributing feasible plan containing it
     difference: int | None  # selected minus `plan` in the base scenario; None if unknown
+    tie_break: TieBreak | None = None  # set when `plan` ties the selected plan on value
 
 
 Option = tuple[frozenset[str], tuple[str, ...], Mapping[str, Mapping[Scenario, int]]]
@@ -209,8 +213,14 @@ def _classify_alternative(
     containing = [o for o in options if action in o[0]]
     runner = min(containing, key=rank) if containing else None
     difference: int | None = None
+    tie_break: TieBreak | None = None
     if runner and not (valued(subset, "base").unknown or valued(runner[0], "base").unknown):
         difference = valued(subset, "base").pence - valued(runner[0], "base").pence
+        if difference == 0:
+            settled = next(
+                i for i, (a, b) in enumerate(zip(rank(best), rank(runner), strict=True)) if a != b
+            )
+            tie_break = TIE_BREAKS[settled - 1]
     conflicts = tuple(
         a
         for a in plan
@@ -256,7 +266,7 @@ def _classify_alternative(
         versus: tuple[str, ...] = ()
     else:
         versus = conflicts or tuple(a for a in plan if runner is None or a not in runner[0])
-    return Alternative(reason, versus, runner[1] if runner else None, difference)
+    return Alternative(reason, versus, runner[1] if runner else None, difference, tie_break)
 
 
 def _order(subset, by_id, satisfied, valued):

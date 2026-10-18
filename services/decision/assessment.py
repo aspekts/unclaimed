@@ -38,10 +38,10 @@ from functools import cache, partial
 from itertools import combinations
 from typing import Any
 
-from decision import contract, evidence
+from decision import contract, evidence, trade_offs
 from decision.envelope import ApiError, Code, envelope, error
 from decision.household import AWARDED, PENDING, Household
-from decision.portfolio import Candidate, Scenario, Selection, Valuation, select
+from decision.portfolio import Alternative, Candidate, Scenario, Selection, Valuation, select
 from decision.rules.types import EntitlementRule, Evaluation, LiabilityRoute, OwnRuleValue, RulePack
 from integration.manifest import Source, public_source
 from integration.policyengine import AdapterError, CalculationProvider, CalculationRequest
@@ -871,79 +871,39 @@ def assess(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]:
 
 
 def _trade_offs(ctx: _Context, selection: Selection) -> list[dict[str, Any]]:
-    rows = []
-    for entitlement, alternative in selection.alternatives.items():
-        if entitlement in ctx.omitted:
-            continue
-        name = ctx.entitlements[entitlement].name
-        versus = ", ".join(ctx.entitlements[e].name for e in alternative.versus)
-        difference = alternative.difference
-        money = f"£{difference // 100:,}.{difference % 100:02d}" if difference is not None else None
-        comparison = (
-            f" The selected plan is estimated to be worth {money} more in the first year."
-            if money
-            else " The first-year difference cannot be estimated."
+    rows = [
+        _trade_off(
+            entitlement,
+            alternative,
+            trade_offs.explanation(
+                alternative,
+                ctx.entitlements[entitlement].name,
+                [ctx.entitlements[e].name for e in alternative.versus],
+            ),
         )
-        if alternative.reason == "exclusive_route":
-            explanation = f"{name} can't be combined with {versus}." + comparison
-        elif alternative.reason == "prerequisite_slot":
-            explanation = f"{name} needs a prerequisite action first." + (
-                " No feasible prerequisite sequence fits in the three-action plan."
-                if alternative.plan is None
-                else f" Fitting both would displace {versus}." + comparison
-            )
-        elif alternative.reason == "unknown_value":
-            explanation = f"{name} has an unknown value and did not get a slot in this plan."
-        elif alternative.reason == "adds_nothing":
-            explanation = (
-                f"{name} adds no estimated saving in any scenario and unlocks no further action."
-            )
-        elif difference == 0:
-            explanation = (
-                f"The best plan including {name} has the same estimated base value. "
-                "The selected plan wins on contributing actions, evidence, effort "
-                "or stable ID order."
-            )
-        else:
-            explanation = f"The best plan including {name} loses out to {versus}." + comparison
-        rows.append(
-            {
-                "entitlement_id": entitlement,
-                "reason": alternative.reason,
-                "versus_entitlement_ids": list(alternative.versus),
-                "best_plan_with_it": list(alternative.plan)
-                if alternative.plan is not None
-                else None,
-                "base_difference_first_year_pence": difference,
-                "explanation": explanation,
-            }
-        )
+        for entitlement, alternative in selection.alternatives.items()
+        if entitlement not in ctx.omitted
+    ]
     # The liability gate removes CTR before selection; still explain the zero-bill case.
     if (
         ctx.route.adverse == ctx.route.favourable == "exempt"
         and CTR not in ctx.in_baseline | ctx.omitted | set(selection.plan)
     ):
-        rows.append(
-            {
-                "entitlement_id": CTR,
-                "reason": "adds_nothing",
-                "versus_entitlement_ids": [],
-                "best_plan_with_it": None,
-                "base_difference_first_year_pence": None,
-                "explanation": (
-                    "Council Tax Reduction adds no estimated saving because the exemption "
-                    "leaves no council tax payable."
-                ),
-            }
-        )
-    return sorted(
-        rows,
-        key=lambda r: (
-            r["base_difference_first_year_pence"] is None,
-            r["base_difference_first_year_pence"] or 0,
-            r["entitlement_id"],
-        ),
-    )
+        name = ctx.entitlements[CTR].name
+        nothing = Alternative("adds_nothing", (), None, None)
+        rows.append(_trade_off(CTR, nothing, trade_offs.ZERO_LIABILITY.format(name=name)))
+    return sorted(rows, key=trade_offs.order)
+
+
+def _trade_off(entitlement: str, alternative: Alternative, explanation: str) -> dict[str, Any]:
+    return {
+        "entitlement_id": entitlement,
+        "reason": alternative.reason,
+        "versus_entitlement_ids": list(alternative.versus),
+        "best_plan_with_it": list(alternative.plan) if alternative.plan is not None else None,
+        "base_difference_first_year_pence": alternative.difference,
+        "explanation": explanation,
+    }
 
 
 def _headline(ctx: _Context, selection: Selection | None) -> dict[str, Any]:
