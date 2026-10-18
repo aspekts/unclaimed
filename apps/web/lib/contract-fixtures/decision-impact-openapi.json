@@ -1,0 +1,138 @@
+{
+  "description": "Contract delta against api/openapi.yaml at 853bdda; captured from backend PR #22",
+  "components": {
+    "schemas": {
+      "Question": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "answer_type": {
+            "type": "string",
+            "enum": [
+              "boolean",
+              "number",
+              "integer",
+              "choice",
+              "date",
+              "id"
+            ],
+            "description": "integer answers are whole numbers in `unit`; date answers are ISO calendar dates; id answers are one of `choices` (reviewed catalogue IDs)."
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "can_skip": {
+            "type": "boolean"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pence",
+              "count",
+              "hours",
+              null
+            ],
+            "description": "Unit of an integer answer; null otherwise. Money is integer GBP pence."
+          },
+          "minimum": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "maximum": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "decision_impact": {
+            "type": "string",
+            "enum": [
+              "changes_plan",
+              "changes_amount",
+              "completes_evidence"
+            ],
+            "description": "changes_plan: an answer could change the selected plan set or order. changes_amount: only a headline range or action value is known to be affected. completes_evidence: settles a gate or evidence label only. Structural classification uses existing candidate gates and liability routes without extra PolicyEngine calculations; possible plan changes are not proven top-three reorders (ADR 0013)."
+          },
+          "impact_note": {
+            "type": "string",
+            "description": "Short deterministic explanation of the potential decision impact."
+          }
+        },
+        "required": [
+          "id",
+          "prompt",
+          "why",
+          "answer_type",
+          "choices",
+          "can_skip",
+          "decision_impact",
+          "impact_note"
+        ]
+      }
+    }
+  },
+  "paths": {
+    "/v1/questions/next": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Successful response; may contain partial results.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Must be no-store for all responses."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextQuestionEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "complete": false,
+                    "question": {
+                      "id": "qualifying-benefit-awarded",
+                      "prompt": "Do you already receive a qualifying benefit?",
+                      "why": "An actual award and other conditions can change Scottish Child Payment and provider-specific tariff eligibility.",
+                      "answer_type": "boolean",
+                      "choices": [],
+                      "can_skip": true,
+                      "decision_impact": "changes_plan",
+                      "impact_note": "Your answer could change which three we recommend."
+                    }
+                  },
+                  "errors": [],
+                  "degraded": true,
+                  "provenance": [],
+                  "engine_version": null,
+                  "snapshot_id": null
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "revision": "20763019f3b086dde3ee40192f6418b5844924ae"
+}
