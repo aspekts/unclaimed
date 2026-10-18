@@ -193,7 +193,7 @@
         "badge": "curated_official_rule",
         "effective_from": null,
         "effective_to": null,
-        "licence": "Ofcom copyright",
+        "licence": "Ofcom copyright (not OGL): free reproduction if accurate, not misleading, acknowledged as Ofcom copyright",
         "role": "decision_data"
       },
       {
@@ -334,7 +334,7 @@
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
-      "licence": "Ofcom copyright",
+      "licence": "Ofcom copyright (not OGL): free reproduction if accurate, not misleading, acknowledged as Ofcom copyright",
       "role": "decision_data"
     },
     {
