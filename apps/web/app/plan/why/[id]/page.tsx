@@ -68,11 +68,9 @@ export default function Why() {
         </div>
 
         <div className={s.drawerBody}>
-          {/* The exact notice comes before any amount, because the drawer covers the plan's own notice. */}
+          {/* The drawer carries its own concise estimate note. */}
           <section className={s.drawerSection} aria-label="Estimate">
             <EstimateNotice
-              text={data.estimate_notice}
-              iconSize={20}
               className={s.drawerNotice}
             />
             <div className={s.drawerSummary}>

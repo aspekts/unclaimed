@@ -51,10 +51,6 @@ export default function Start() {
       <main id="main" className={s.main}>
         <section aria-labelledby="hero-title" className={`container ${s.hero}`}>
           <div className={s.heroCopy}>
-            <span className={s.location}>
-              <Icon name="pin" size={14} stroke={2.4} />
-              Glasgow City first
-            </span>
             <h1 id="hero-title" className={s.title}>
               Which three should I claim first?
             </h1>
@@ -65,10 +61,7 @@ export default function Start() {
             <div className={s.cta}>
               <StartLink />
               <p className={s.small}>
-                About 10 minutes. No account needed. Every figure is an estimate, and the awarding body decides.{" "}
-                <a href="#estimate-note">
-                  Read the estimate notice<span aria-hidden="true">¹</span>
-                </a>
+                About 10 minutes. No account needed. <a href="#estimate-note">About these estimates</a>
               </p>
             </div>
           </div>
@@ -138,13 +131,6 @@ export default function Start() {
                   </li>
                 ))}
               </ul>
-              <div className="notice notice-info">
-                <Icon name="info" size={22} />
-                <p>
-                  <strong>Glasgow City is fully covered.</strong> Elsewhere in Scotland we show UK and Scotland-wide support
-                  only, and tell you what we couldn&apos;t check.
-                </p>
-              </div>
               <div>
                 <StartLink />
               </div>

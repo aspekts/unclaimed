@@ -496,3 +496,7 @@ These are defects the build carries. They are not rules. They are outside this r
 - **S2 error, 390px:** the rent and council-tax inputs with "£" prefix overflow the viewport on mobile. This is pre-existing.
 - **Mobile header crowding:** at 390px, the location chip and "Start again" wrap under the wordmark, and the header feels cramped below the sample banner.
 - **Soft control edges:** the drawer close button (1.5px) and the unselected sample card (2px) use Mid Rule (1.97:1) as their edge. They are identified by their icon and radio respectively, but new controls should not repeat this.
+
+## Demo showcase (18 October 2026)
+
+For the judges’ demo, remove the landing and header location chips and the generic coverage promotion. Show coverage gaps when a selected council is unsupported. Use a concise estimate footnote rather than repeated warning panels. Source verification and evidence strength remain in Figures and their evidence, Why this and Source status. Operational failures and omitted results still show the partial-result state; routine source review status alone does not trigger it. The API keeps its canonical notice and flags. The landing header links to interactive API docs at `/api/docs`.

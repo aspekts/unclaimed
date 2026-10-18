@@ -1,4 +1,3 @@
-import { EstimateNotice } from "@/components/EstimateNotice";
 import { SampleTag } from "@/components/Header";
 import { ENTITLEMENTS } from "@/lib/copy";
 import { formatRange } from "@/lib/facts";
@@ -19,7 +18,6 @@ export function ExamplePlan() {
         </h2>
         <p className={s.exampleWho}>A made-up single parent in Glasgow, working about 20 hours a week.</p>
       </div>
-      <EstimateNotice text={J.estimateNotice} iconSize={20} className={s.exampleNotice} />
       <ol className={s.rows}>
         {J.actions.map((a, i) => (
           <li key={a.id}>

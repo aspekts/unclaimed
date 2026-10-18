@@ -262,3 +262,9 @@
     padding-inline: 16px;
   }
 }
+
+@media (max-width: 479px) {
+  .headerTools { gap: 8px; }
+  .advice { font-size: 14px; }
+  .headerTools[aria-label="Explore"] .advice:last-child { display: none; }
+}

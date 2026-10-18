@@ -42,7 +42,7 @@ Journey: coverage intro → intake (council, household, home and money, existing
 
 ## Capabilities and Constraints
 
-- **Every result, headline and copied plan carries the exact notice:** “Estimate only — not an eligibility determination. Confirm with the awarding body before claiming.”
+- **Demo presentation:** use a concise estimate footnote: “Demo estimates. Final awards are confirmed by the relevant provider.” Keep sample labels and actual failures visible; verification detail belongs in evidence disclosures and Sources. The API retains its canonical estimate notice.
 - **Values:**
   - Money is GBP shown as ranges.
   - Missing is unknown, never zero.

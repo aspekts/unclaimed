@@ -38,6 +38,8 @@ docker compose up --build    # http://localhost:3000
 
 [`compose.yaml`](compose.yaml) builds [`services/Dockerfile`](services/Dockerfile) (recorded PolicyEngine fixtures, committed snapshots, synthetic postcode resolver) and [`apps/web/Dockerfile`](apps/web/Dockerfile), which proxies `/api/v1` to the API container. Only port 3000 is published. Both images build from the repository root.
 
+Interactive [API docs](https://web-production-82b74.up.railway.app/api/docs), [ReDoc](https://web-production-82b74.up.railway.app/api/redoc) and the [OpenAPI schema](https://web-production-82b74.up.railway.app/api/openapi.json) are served through the same web origin. Swagger’s **Try it out** calls the running demo API.
+
 The [judges’ demo script](docs/demo-script.md) includes five- and three-minute runs, checked sample walkthroughs and recorded-failure fallbacks.
 
 ## Evidence and status

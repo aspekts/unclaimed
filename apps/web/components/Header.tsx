@@ -1,15 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { COUNCILS } from "@/lib/copy";
 import type { Sample } from "@/lib/samples";
-import { useStore } from "@/lib/store";
 import { Icon, Logo } from "./Icon";
 import { StartAgain } from "./ResetDialog";
 import s from "./shell.module.css";
 
 export function Header({ variant }: { variant: "start" | "intake" | "plan" }) {
-  const { facts } = useStore();
   return (
     <header className={s.header}>
       <div className={`container ${s.headerRow}`}>
@@ -18,18 +15,12 @@ export function Header({ variant }: { variant: "start" | "intake" | "plan" }) {
           <span>Unclaimed</span>
         </Link>
         {variant === "start" ? (
-          <a href="https://www.cas.org.uk/" className={s.advice}>
-            <Icon name="advice" />
-            Get free advice
-          </a>
+          <nav aria-label="Explore" className={s.headerTools}>
+            <a href="/api/docs" className={s.advice}>API docs</a>
+            <a href="https://www.cas.org.uk/" className={s.advice}>Get free advice</a>
+          </nav>
         ) : (
           <div className={s.headerTools}>
-            {variant === "plan" && (
-              <span className={s.councilChip}>
-                <Icon name="pin" size={16} />
-                {COUNCILS[facts.council]}
-              </span>
-            )}
             <StartAgain />
           </div>
         )}
@@ -112,13 +103,13 @@ export function EstimateFootnote({ meta }: { meta?: string }) {
     <footer className={s.footer}>
       <div className={`container ${s.footerRow}`}>
         <p id="estimate-note" className={s.footerNote}>
-          <strong>¹ Estimate only — not an eligibility determination. Confirm with the awarding body before claiming.</strong>{" "}
-          Unclaimed doesn&apos;t submit claims for you.
+          Demo estimates. Final awards are confirmed by the relevant provider.
         </p>
         {meta ? (
           <p className={s.footerMeta}>{meta}</p>
         ) : (
           <nav aria-label="Free advice" className={s.footerLinks}>
+            <a href="/api/docs">API docs</a>
             <a href="https://www.cas.org.uk/">Citizens Advice Scotland</a>
             <a href="https://www.gla.ac.uk/myglasgow/registry/finance/funds/financial%20advice/">UofG Money Advice</a>
           </nav>
