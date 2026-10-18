@@ -24,8 +24,9 @@ from fastapi.testclient import TestClient
 
 from decision import profiles
 from decision.app import create_app
-from decision.assessment import UNVALIDATED_CTR_REASON, Dependencies
+from decision.assessment import UNVALIDATED_CTR_REASON, Dependencies, _context
 from decision.household import Household
+from decision.invariants import assessment_errors
 from decision.rate_limit import RateLimitConfig, RateLimiter
 from decision.rules import glasgow, standin
 from decision.rules.loader import NOT_IN_EFFECT, RULES_DIR, load_pack
@@ -86,10 +87,14 @@ def request_for(name, edit=None):
 
 
 def assess(api, pack, name, edit=None):
-    response = api.post(ASSESS, json=request_for(name, edit))
+    request = request_for(name, edit)
+    response = api.post(ASSESS, json=request)
     body = assert_contract(response, ASSESS)
     assert response.status_code == 200
     assert_coherent(api, pack, body)
+    deps = Dependencies(make_provider("fixture"), pack, SnapshotBandBills(), SnapshotOffers())
+    candidates = set(_context(request, deps).candidates)
+    assert assessment_errors(body, candidates) == []
     return body
 
 
