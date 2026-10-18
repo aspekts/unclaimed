@@ -51,7 +51,7 @@ test("validation", () => {
   d.rent = "six hundred";
   assert.deepEqual(validateMoney(d).map((e) => e.message), [
     "Enter your rent in numbers, like 600",
-    "Enter your yearly council tax bill, or tick Not sure",
+    "Enter your full yearly council tax charge, or tick Not sure",
     "Enter your savings, or tick Not sure",
   ]);
 });
@@ -73,4 +73,66 @@ test("formatRange keeps null distinct from zero", () => {
   assert.equal(formatRange({ lower_pence: null, upper_pence: null, value_basis: "unknown" }), null);
   assert.equal(formatRange({ lower_pence: 0, upper_pence: 0, value_basis: "first_year_cash" }), "£0");
   assert.equal(formatRange({ lower_pence: 1022870, upper_pence: 1087510, value_basis: "first_year_portfolio" }), "£10,229 – £10,875");
+});
+
+test("annual bounds apply after converting every adult's earnings and rent", () => {
+  const d = emptyDraft();
+  Object.assign(d.people[0], { age: "24", student: "no", earnings: "83333.33", earningsPeriod: "month" });
+  Object.assign(d, { rent: "83333.33", rentPeriod: "month", councilTaxUnknown: true, savingsUnknown: true });
+  assert.deepEqual(validateHousehold(d), []);
+  assert.deepEqual(validateMoney(d), []);
+  assert.equal(toFacts(d, []).rent_annual_pence, 99_999_996);
+  assert.equal(toFacts(d, []).people[0].employment_income_annual_pence, 99_999_996);
+  d.rent = "83333.34";
+  d.people[0].earnings = "83333.34";
+  assert.deepEqual(validateMoney(d).map((e) => e.field), ["rent"]);
+  assert.deepEqual(validateHousehold(d).map((e) => e.field), ["earnings-1"]);
+  assert.equal(toFacts(d, []).rent_annual_pence, undefined);
+  assert.equal(toFacts(d, []).people[0].employment_income_annual_pence, undefined);
+  d.people.push({ ...newPerson(2, "other"), age: "40", student: "no", earnings: "1000000", earningsPeriod: "week" });
+  assert.ok(validateHousehold(d).some((e) => e.field === "earnings-2"));
+});
+
+test("weekly and four-weekly periods convert to annual integer pence", () => {
+  for (const [period, multiplier] of [["week", 52], ["four-weeks", 13]] as const) {
+    const d = emptyDraft();
+    Object.assign(d, { rent: "100.25", rentPeriod: period, councilTaxUnknown: true, savingsUnknown: true });
+    Object.assign(d.people[0], { age: "24", student: "no", earnings: "200.25", earningsPeriod: period });
+    assert.deepEqual(validateMoney(d), []);
+    assert.deepEqual(validateHousehold(d), []);
+    assert.equal(toFacts(d, []).rent_annual_pence, 10025 * multiplier);
+    assert.equal(toFacts(d, []).people[0].employment_income_annual_pence, 20025 * multiplier);
+    d.rent = "1000000";
+    assert.ok(validateMoney(d).length);
+  }
+});
+
+test("student unknown is null and new household members have no default relationship", () => {
+  const d = emptyDraft();
+  Object.assign(d.people[0], { age: "24", student: "unknown", earningsUnknown: true });
+  assert.deepEqual(validateHousehold(d), []);
+  assert.equal(toFacts(d, []).people[0].full_time_student, null);
+  d.people.push(newPerson(2));
+  assert.equal(d.people[1].relationship, "");
+  assert.ok(validateHousehold(d).some((e) => e.field === "rel-2"));
+});
+
+test("council tax maps the supplied full yearly charge directly without deriving gross from net", () => {
+  const d = emptyDraft();
+  d.councilTax = "1400.50";
+  d.claimed = ["council-tax-relief", "council-tax-reduction"];
+  assert.equal(toFacts(d, []).council_tax_annual_pence, 140050);
+  d.councilTaxUnknown = true;
+  assert.equal(toFacts(d, []).council_tax_annual_pence, undefined);
+});
+
+test("missing, malformed and out-of-range money have distinct error messages", () => {
+  const d = emptyDraft();
+  d.councilTaxUnknown = d.savingsUnknown = true;
+  const missing = validateMoney(d)[0].message;
+  d.rent = "six hundred";
+  const malformed = validateMoney(d)[0].message;
+  d.rent = "1000000";
+  const range = validateMoney(d)[0].message;
+  assert.equal(new Set([missing, malformed, range]).size, 3);
 });

@@ -14,7 +14,7 @@ export const STEPS = [
   { href: "/check/review", label: "Check answers" },
 ] as const;
 
-const NUMBERED = 4; // the last two steps vary per household, so they have no number
+export const stepProgress = (step: number) => `Step ${step} of ${STEPS.length}`;
 
 export function Stepper() {
   const path = usePathname();
@@ -25,7 +25,7 @@ export function Stepper() {
       {/* Phones: one compact line instead of a six-row list above the form. */}
       <div className={s.compactStep}>
         <p>
-          Your answers: <strong>{STEPS[current]?.label}</strong>
+          {stepProgress(current + 1)}: <strong>{STEPS[current]?.label}</strong>
         </p>
         <div className={s.progress} aria-hidden="true">
           <span style={{ width: `${((current + 1) / STEPS.length) * 100}%` }} />
@@ -52,7 +52,6 @@ export function Stepper() {
                 </li>
               );
             }
-            const numbered = i < NUMBERED;
             return (
               <li key={step.href}>
                 <span
@@ -61,19 +60,9 @@ export function Stepper() {
                 >
                   <span
                     aria-hidden="true"
-                    className={
-                      i === current
-                        ? s.markerCurrent
-                        : numbered
-                          ? s.marker
-                          : s.markerDashed
-                    }
+                    className={i === current ? s.markerCurrent : s.marker}
                   >
-                    {numbered ? (
-                      i + 1
-                    ) : i === current ? (
-                      <Icon name="list" size={14} stroke={3} />
-                    ) : null}
+                    {i + 1}
                   </span>
                   {step.label}
                 </span>
