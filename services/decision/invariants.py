@@ -1,7 +1,11 @@
 """Assessment invariants the OpenAPI schema cannot express (see info.description).
 
-Run on every assessment envelope we emit or publish as a consumer fixture. Messages are
-fixed text with JSON paths, so they are safe to surface in tests and logs.
+A test-time gate, not a request-time check: the golden cases, the six persona groups and
+every consumer fixture must pass it, and no route calls it. The engine builds responses to
+satisfy these rules (every unselected candidate gets an alternative from
+`decision.portfolio.select`), so a violation is an engine defect caught in CI, never a
+household outcome to degrade at runtime. Messages are fixed text with JSON paths, so they
+are safe to surface in tests and logs.
 """
 
 from __future__ import annotations
@@ -33,6 +37,11 @@ def action_graph_ids(rule_pack_version: str, rules_dir: Path = RULES_DIR) -> fro
 
 
 def assessment_errors(body: dict[str, Any], candidate_ids: set[str] | None = None) -> list[Detail]:
+    """Invariant violations in an assessment envelope.
+
+    `candidate_ids` are the pre-selection candidates, which the response does not carry;
+    tests pass them to check that every unselected candidate is disclosed exactly once.
+    """
     data = body.get("data")
     if data is None:
         return []
