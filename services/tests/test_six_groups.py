@@ -3,7 +3,7 @@
 Every group (UC, SCP, CTR, council-tax relief by exemption or SPD, young persons' free bus
 and broadband social tariff) is driven through the public API for an eligible, an
 ineligible and an unknown path, against both the synthetic stand-in pack and the Glasgow
-2026/27 draft pack. Households reuse recorded PE fixtures or need no model at all; an
+2026/27 pack. Households reuse recorded PE fixtures or need no model at all; an
 unknown path caused by the provider uses the disabled provider.
 
 Every response is also checked for coherence: action rule IDs are the pack's, resolve on

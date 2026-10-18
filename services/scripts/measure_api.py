@@ -7,7 +7,7 @@ app construction, startup (which preloads the local PolicyEngine model) and one 
 It excludes interpreter boot and `uv run` start-up, and there is no socket or server
 process. Then `--runs` distinct synthetic 10-person households go through
 `POST /v1/assessments` one at a time via the in-process ASGI app (Starlette TestClient).
-Default wiring otherwise (Glasgow draft pack, committed snapshots), with the synthetic
+Default wiring otherwise (Glasgow pack, committed snapshots), with the synthetic
 council resolver and network access disabled. Recorded
 fixtures hold no 10-person households, so this needs the local provider and its extra.
 

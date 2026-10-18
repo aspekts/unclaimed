@@ -70,7 +70,7 @@ Each rule declares a `role`, the `RulePack` slot it fills. Each role needs exact
 
 The migration left every PE request and every consumer fixture unchanged.
 
-**Glasgow 2026/27 draft pack.** For time, Marcus added `data/rules/glasgow-2026-27-draft/` with predicates in `decision/rules/glasgow.py`. It is now the default (`UNCLAIMED_RULE_PACK`). It carries official source URLs (gov.uk, legislation.gov.uk, mygov.scot, Transport Scotland, Ofcom), effective dates for 2026/27 and the real parameters, and it reuses the stand-in's logic. The real adapters arrived at the same time:
+**Glasgow 2026/27 draft pack.** For time, Marcus added `data/rules/glasgow-2026-27-draft/` (renamed `glasgow-2026-27/` at sign-off) with predicates in `decision/rules/glasgow.py`. It is now the default (`UNCLAIMED_RULE_PACK`). It carries official source URLs (gov.uk, legislation.gov.uk, mygov.scot, Transport Scotland, Ofcom), effective dates for 2026/27 and the real parameters, and it reuses the stand-in's logic. The real adapters arrived at the same time:
 - the Scottish Government band charges and Ofcom tariffs as hashed snapshots in `data/sources/`;
 - the postcodes.io resolver.
 
@@ -101,8 +101,8 @@ Orchestration interpretation of "disabled for numbers" (Marcus; **needs Kay's co
 
 ## Update, 18 October 2026: Glasgow pack signed off
 
-Kay and Marcus signed off every rule in the Glasgow 2026/27 pack (issue #11, [review record](../rule-review-glasgow-2026-27.md)). Each rule carries both dated sign-offs and is `verified`; its entitlements and sources followed once every rule using them was verified. The pack and manifest label changed from `draft` to `reviewed`. Four open items were accepted as-is rather than resolved; the review record lists them.
+Kay and Marcus signed off every rule in the Glasgow 2026/27 pack (issue #11, [review record](../rule-review-glasgow-2026-27.md)). Each rule carries both dated sign-offs. A rule is `verified` only when no item was left open against it or its sources: three items open at sign-off (#34–#36) keep their sources, four rules and four entitlements unverified, and the placeholder effective dates (#37) were accepted as a known limit. An entitlement follows all of its rules; a source needs at least one verified rule citing it. The pack and manifest label changed from `draft` to `reviewed`.
 
-- Assessments that rest only on the pack's sources are no longer degraded. Those that use the band-charge or offer snapshots in `data/sources/` stay degraded until issue #12 verifies them.
-- The version ID stays `glasgow-2026-27-draft`. It names the data directory, every rule's `version`, the `UNCLAIMED_RULE_PACK` value and the `rule_pack_version` in assessments and consumer fixtures, so a rename is a follow-up that touches the API output and the frontend fixtures together.
+- Responses that rest on an unverified source stay degraded, which today includes every assessment, because the pack's sources are all in its provenance; those that use the band-charge or offer snapshots in `data/sources/` also wait on issue #12.
+- The version ID changed from `glasgow-2026-27-draft` to `glasgow-2026-27`: the data directory, every rule's `version`, the `UNCLAIMED_RULE_PACK` default and the `rule_pack_version` in assessments and consumer fixtures. The manifest hash pins the signed-off content.
 - The "Glasgow 2026/27 draft pack" paragraph above describes how the pack arrived; this update supersedes its statement that every source stays unverified.

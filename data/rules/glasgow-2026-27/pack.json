@@ -1,8 +1,8 @@
 {
   "schema": "unclaimed.rule-pack/1",
-  "version": "glasgow-2026-27-draft",
+  "version": "glasgow-2026-27",
   "label": "reviewed",
-  "description": "Glasgow City 2026/27 rule pack: official sources and parameters, with its own predicates in decision/rules/glasgow.py. Every rule signed off by Kay and Marcus on 2026-10-18 (ADR 0010, docs/rule-review-glasgow-2026-27.md); the version keeps its original -draft ID so existing references resolve.",
+  "description": "Glasgow City 2026/27 rule pack: official sources and parameters, with its own predicates in decision/rules/glasgow.py. Every rule signed off by Kay and Marcus on 2026-10-18 (ADR 0010, docs/rule-review-glasgow-2026-27.md); rules, sources and entitlements behind the items left open at sign-off (#34-#36) stay unverified.",
   "jurisdiction": "Glasgow City, Scotland",
   "sources": [
     {
@@ -419,7 +419,7 @@
     {
       "id": "uc-student-exclusion",
       "role": "uc_student_gate",
-      "version": "glasgow-2026-27-draft",
+      "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
       "verification": "verified",
@@ -467,7 +467,7 @@
     {
       "id": "ctr-student-exclusion",
       "role": "ctr_student_gate",
-      "version": "glasgow-2026-27-draft",
+      "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
       "verification": "unverified_check_before_build",
@@ -519,7 +519,7 @@
     {
       "id": "student-income-unmodelled",
       "role": "student_income",
-      "version": "glasgow-2026-27-draft",
+      "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
       "verification": "verified",
@@ -570,7 +570,7 @@
     {
       "id": "council-tax-liability-route",
       "role": "council_tax_route",
-      "version": "glasgow-2026-27-draft",
+      "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
       "verification": "unverified_check_before_build",
@@ -628,7 +628,7 @@
     {
       "id": "scp-eligible-child",
       "role": "scp_child",
-      "version": "glasgow-2026-27-draft",
+      "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
       "verification": "unverified_check_before_build",
@@ -672,7 +672,7 @@
     {
       "id": "ypfbt-age-range",
       "role": "bus_travel",
-      "version": "glasgow-2026-27-draft",
+      "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
       "verification": "unverified_check_before_build",
@@ -715,7 +715,7 @@
     {
       "id": "broadband-social-tariff-offer",
       "role": "broadband_offer",
-      "version": "glasgow-2026-27-draft",
+      "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
       "verification": "verified",
