@@ -19,3 +19,5 @@ Status: the backend implementation of these decisions is in [`services/`](../../
 [ADR 0012](0012-explain-trade-offs.md) keeps the single value objective but makes the engine show its working: runner-up plans with reasons (`trade_offs[]`), the number of portfolios compared, no silent omissions and questions ordered by decision impact.
 
 [ADR 0013](0013-question-decision-impact.md) orders missing questions by structural decision impact (`changes_plan`, `changes_amount`, `completes_evidence`) without additional PolicyEngine calculations, implementing ADR 0012's question ordering; it supersedes ADR 0009 decision 6's unconditional student-question priority.
+
+[ADR 0014](0014-engine-pruned-follow-up-dialogue.md) makes the engine the judge of which follow-up answers still apply: each request replays the dialogue, and `NextQuestion` reports `settled_question_ids` and `stale_question_ids` (OpenAPI 0.6.0), retiring the frontend's clear-and-truncate pruning.
