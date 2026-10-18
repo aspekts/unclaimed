@@ -30,7 +30,7 @@ test("known JSON pointers link to the corresponding draft control without values
   );
   assert.equal(linked[6].questionId, "broadband-cost");
   assert.deepEqual(stepErrors(linked, "household").map((e) => e.field), ["age-7", "earnings-7", "student-7"]);
-  assert.deepEqual(stepErrors(linked, "questions", "broadband-cost"), [{ field: "broadband-cost", message: "Follow-up answer: Check this answer" }]);
+  assert.deepEqual(stepErrors(linked, "questions", "broadband-cost"), [{ field: "broadband-cost", message: "Check this answer", summaryMessage: "Follow-up answer: Check this answer" }]);
   assert.deepEqual(
     linked.map((e) => e.path),
     paths,
@@ -65,4 +65,25 @@ test("request errors, rate limits, invalid responses and unavailable service rem
   const rate = intakeFailure({ network: false, status: 429, envelope }, draft, []);
   assert.equal(rate.kind, "rate");
   assert.equal(rate.retryUntil, undefined, "missing header must not invent a wait");
+});
+
+test("seeded inline messages omit labels and applicant summary labels say Your", () => {
+  const linked = linkErrors([{
+    code: "INVALID_REQUEST", message: "Check", details: [
+      { path: "/facts/people/0/age", message: "Has the wrong type or range" },
+      { path: "/facts/people/0/full_time_student", message: "Choose an answer" },
+    ],
+  }], emptyDraft(), []);
+  assert.deepEqual(linked.map((e) => e.label), ["Your age", "Your student status"]);
+  assert.deepEqual(stepErrors(linked, "household"), [
+    { field: "age-1", message: "Has the wrong type or range", summaryMessage: "Your age: Has the wrong type or range" },
+    { field: "student-1", message: "Choose an answer", summaryMessage: "Your student status: Choose an answer" },
+  ]);
+});
+
+test("rate-limit lede stays time-free while RetryWait owns the countdown", () => {
+  const envelope = { data: null, errors: [], degraded: false, provenance: [], engine_version: null, snapshot_id: null };
+  const rate = intakeFailure({ network: false, status: 429, retryAfterSeconds: 3, envelope }, emptyDraft(), []);
+  assert.equal(rate.message, "Too many requests have been sent.");
+  assert.ok(rate.retryUntil && rate.retryUntil > Date.now());
 });

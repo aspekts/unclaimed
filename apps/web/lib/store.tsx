@@ -2,9 +2,9 @@
 
 // Transient household state. In memory only: no localStorage, URL, logs or analytics.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { applyDraftEdit, commitDraftEdit, factsSnapshot, type IntakeState } from "./draft-update";
+import { applyDraftEdit, commitDraftEdit, factsSnapshot, intakeRequest, type IntakeState } from "./draft-update";
 import { entitlements } from "./api";
-import { emptyDraft, toFacts, type Draft } from "./facts";
+import { emptyDraft, type Draft } from "./facts";
 import { SAMPLES, type Sample } from "./samples";
 import type { LinkedError } from "./request-errors";
 import type { Answer, Assessment, Envelope, Facts, Mode, Question } from "./types";
@@ -28,7 +28,7 @@ interface Store extends IntakeState {
   facts: Facts;
   skipped: string[];
   mode: Mode;
-  /** Typing updates the draft; successful Continue commits facts and invalidates follow-ups. */
+  /** Typing retains records; committing changed facts invalidates follow-ups. */
   updateDraft: (fn: (d: Draft) => Draft) => void;
   commitDraft: () => void;
   clearAnswersNotice: () => void;
@@ -71,7 +71,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const reset = useCallback(() => { setLinkedErrors([]); setState(initial()); }, []);
 
   const value = useMemo<Store>(() => {
-    const answers = state.answers.filter((a) => !a.skipped).map(({ question_id, value }) => ({ question_id, value }));
+    const request = intakeRequest(state);
     return {
       ...state,
       catalogue,
@@ -79,8 +79,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setLinkedErrors,
       commitDraft,
       clearAnswersNotice,
-      facts: state.sample ? SAMPLES[state.sample] : toFacts(state.draft, answers),
-      skipped: state.answers.filter((a) => a.skipped).map((a) => a.question_id),
+      facts: state.sample ? SAMPLES[state.sample] : request.facts,
+      skipped: request.skipped,
       mode: state.sample ? "offline_demo" : "live",
       updateDraft,
       setAnswers,
