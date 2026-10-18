@@ -224,23 +224,26 @@ test("PR #22 questions and PR #23 consumer fixtures validate against their own O
     try {
       if (variant === "decision-impact") {
         const value = other.paths["/v1/questions/next"].post.responses["200"].content["application/json"].example;
-        check(value, schemas.NextQuestionEnvelope, variant);
-        assert.equal(isResponseData("/questions/next", value.data), true);
+        // The snapshot pins only Question; contract 0.6.0 (ADR 0014) adds the replay lists beside it.
+        const current = (data: object) => ({ ...data, settled_question_ids: [], stale_question_ids: [] });
+        check({ ...value, data: current(value.data) }, schemas.NextQuestionEnvelope, variant);
+        assert.equal(isResponseData("/questions/next", current(value.data)), true);
         for (const impact of ["changes_plan", "changes_amount", "completes_evidence"]) {
           const data = structuredClone(value.data);
           data.question.decision_impact = impact;
-          check(data, schemas.NextQuestion, variant);
-          assert.equal(isResponseData("/questions/next", data), true);
+          check(current(data), schemas.NextQuestion, variant);
+          assert.equal(isResponseData("/questions/next", current(data)), true);
         }
         for (const [key, wrong] of [["decision_impact", null], ["decision_impact", "guaranteed_reorder"], ["impact_note", null], ["impact_note", 12]]) {
           const data = structuredClone(value.data);
           data.question[key as string] = wrong;
-          assert.equal(isResponseData("/questions/next", data), false, String(key));
+          assert.equal(isResponseData("/questions/next", current(data)), false, String(key));
         }
         const legacy = structuredClone(value.data);
         delete legacy.question.decision_impact;
         delete legacy.question.impact_note;
-        assert.equal(isResponseData("/questions/next", legacy), false, "required since contract 0.5.0");
+        assert.equal(isResponseData("/questions/next", current(legacy)), false, "required since contract 0.5.0");
+        assert.equal(isResponseData("/questions/next", value.data), false, "replay lists required since contract 0.6.0");
       } else {
         const directory = new URL("./contract-fixtures/", import.meta.url);
         for (const name of readdirSync(directory).filter((name) => name.startsWith("trade-offs-") && !name.includes("openapi"))) {

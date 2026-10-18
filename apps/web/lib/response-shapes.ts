@@ -137,7 +137,8 @@ const question = exact({
   impact_note: text,
 });
 const nextQuestion: Check = (value) => {
-  if (!exact({ complete: bool, question: nullable(question) })(value)) return false;
+  const members = { complete: bool, question: nullable(question), settled_question_ids: strings, stale_question_ids: strings };
+  if (!exact(members)(value)) return false;
   const next = value as { complete: boolean; question: unknown };
   return next.complete === (next.question === null);
 };
