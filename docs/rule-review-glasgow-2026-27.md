@@ -55,3 +55,44 @@ The pack and manifest label is `reviewed`, and the version ID is `glasgow-2026-2
 ## Proposed registry question IDs (for a separate `decision/answers.py` PR)
 
 `student-ctr-other-exception` (reg 20(3)(c)-(j)) is now in the registry and the pack. Issue #38 registers three booleans for Marcus to review under Q4: `student-limited-capability-before-course` (splits the UC disability test), `scp-income-based-jsa-held` (you or your partner get income-based JSA) and `scp-claimant-sole-named-benefit` (you alone are named on Pension Credit, Income Support or income-related ESA). No rule asks them yet; they back the #35 pack questions. `student-lone-parent` is not added because the household facts derive it, and `scp-qualifying-benefit-held` was dropped as ambiguous about the sole-named condition.
+
+## Jamie residual CTR: independent comparison (issue #39)
+
+**Status: manual comparison reported by Kay; evidence incomplete; adviser review pending.** Manual comparison with the Glasgow council tax reduction calculator performed by Kay (naykakashima), 2026-10-18, reported as consistent with PolicyEngine's £0 residual CTR for Jamie. Calculator inputs and the exact figure were not recorded. This entry records Kay's report only; it has not been checked against the calculator by anyone else, and without the inputs and figure it cannot be reproduced. Pedro's money-adviser review is still pending. Glasgow City Council pages block automated access: the calculator run is manual and must not be scripted or bypassed.
+
+### Input sheet for Kay (synthetic Jamie, 2026-27)
+
+Sources: `data/policyengine/fixtures/jamie-2026.json`, `services/decision/profiles.py` (`jamie-band-b-2026-27`), `data/sources/source-provenance.json`.
+
+| Input | Value | Note |
+| --- | --- | --- |
+| Council area | Glasgow City | |
+| Period | 2026-27 (2026-04-01 to 2027-03-31) | Use the calculator's 2026-27 scheme if offered; record the year it applies |
+| Household | Jamie (24, applicant) and one child (3), single parent | Not a student; no partner |
+| Earnings | £14,000 a year, about 20h/week | Employment income, gross. Record how the calculator asks for it (weekly or monthly, net or gross) and the conversion used |
+| Rent | £7,200 a year | £600 a month; rent is not an input to CTR itself, enter only if asked |
+| Council tax band | B | |
+| Band B annual charge | £1,326.89 (council tax only, excludes water and sewerage) | Band D £1,706.00 x 280/360, Scottish Government workbook, checked 2026-10-18. The PE fixture used an illustrative £1,400, so compare against the official figure and note the difference |
+| Universal Credit | Claiming (PE estimate about £10,241 a year) | Rounded model estimate, not an entitlement. Enter only if the calculator asks for benefits received |
+| Child Benefit | Claiming (about £1,407 a year) | As above |
+| Scottish Child Payment | Claiming (about £1,466 a year) | As above |
+| Savings, other income, other adults | None assumed | Record every default the calculator applies |
+
+### Results template
+
+| Field | Entry |
+| --- | --- |
+| Calculator URL and scheme year | not recorded |
+| Date run | 2026-10-18 (per Kay's report) |
+| Reviewer | Kay (naykakashima) |
+| Inputs as entered, including defaults | not recorded |
+| Calculator result (CTR per week and per year) | not recorded |
+| PolicyEngine result being compared | £0 a year (`jamie-2026.json`, 2.135.3, £1,400 illustrative bill) |
+| Matches PE? | Reported consistent with £0 by Kay; exact figure not recorded |
+| Adviser review (Pedro): requested on / outcome | pending / pending |
+
+### Outcome rules
+
+- Never claim validation beyond what is recorded here: Kay's report, with no inputs or figure. Re-run and record the inputs and figure if CTR is to rest on this check. Leave the adviser review as pending until Pedro responds.
+- On a mismatch, raise an issue with Marcus. Draft: *"Jamie residual CTR differs from the Glasgow calculator: PE £0 a year vs calculator £X. Inputs: [as entered]. Date and reviewer: [..]. Suspect: [income disregards, child element, UC treatment, bill basis]. Blocks enabling CTR; affects #11 and #14."*
+- Update #11 and #14 with the outcome either way.
