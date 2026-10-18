@@ -155,6 +155,7 @@ export function toFacts(draft: Draft, answers: Answer[]): Facts {
 }
 
 export interface FieldError {
+  summaryMessage?: string;
   field: string;
   message: string;
 }

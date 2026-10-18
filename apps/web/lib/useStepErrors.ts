@@ -1,19 +1,20 @@
 "use client";
 
-import { useState, type SetStateAction } from "react";
-import type { FieldError } from "./facts";
+import { useEffect, useRef, useState } from "react";
 import { stepErrors } from "./request-errors";
 import { useStore } from "./store";
 
-/** Seed once on arrival; changing a control clears its transient API error too. */
+/** Consume linked errors once; the mounted step owns its inline messages. */
 export function useStepErrors(step: string, field?: string) {
   const { linkedErrors, setLinkedErrors } = useStore();
-  const [errors, setLocalErrors] = useState(() => stepErrors(linkedErrors, step, field));
-  const setErrors = (action: SetStateAction<FieldError[]>) => {
-    const next = typeof action === "function" ? action(errors) : action;
-    setLocalErrors(next);
-    setLinkedErrors(linkedErrors.filter((e) => e.step !== step || (field && e.field !== field)
-      || next.some((n) => n.field === e.field)));
-  };
+  const [errors, setErrors] = useState(() => stepErrors(linkedErrors, step, field));
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (seeded.current) return;
+    seeded.current = true;
+    if (linkedErrors.some((e) => e.step === step && (!field || e.field === field))) {
+      setLinkedErrors(linkedErrors.filter((e) => e.step !== step || (field && e.field !== field)));
+    }
+  }, [linkedErrors, setLinkedErrors, step, field]);
   return [errors, setErrors] as const;
 }
