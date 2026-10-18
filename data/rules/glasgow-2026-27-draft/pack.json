@@ -2,7 +2,7 @@
   "schema": "unclaimed.rule-pack/1",
   "version": "glasgow-2026-27-draft",
   "label": "draft",
-  "description": "Glasgow City 2026/27 draft rule pack: official sources and parameters, reusing the stand-in predicate logic. Pending Kay's two-person review (ADR 0010); every source stays unverified_check_before_build until then.",
+  "description": "Glasgow City 2026/27 draft rule pack: official sources and parameters, with its own predicates in decision/rules/glasgow.py. Pending Kay's two-person review (ADR 0010, docs/rule-review-glasgow-2026-27.md); every source stays unverified_check_before_build until then.",
   "jurisdiction": "Glasgow City, Scotland",
   "sources": [
     {
@@ -29,7 +29,7 @@
     },
     {
       "id": "ctr-scotland-regulations-2021",
-      "url": "https://www.legislation.gov.uk/ssi/2021/249/contents",
+      "url": "https://www.legislation.gov.uk/ssi/2021/249/regulation/20",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
       "verification": "unverified_check_before_build",
       "badge": "curated_official_rule",
@@ -62,7 +62,7 @@
     },
     {
       "id": "transport-scotland-ypfbt",
-      "url": "https://www.transport.gov.scot/concessionary-travel/young-persons-free-bus-travel-scheme/",
+      "url": "https://transport.gov.scot/concessionary-travel/under-22s-free-bus-travel",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
       "verification": "unverified_check_before_build",
       "badge": "curated_official_rule",
@@ -79,7 +79,7 @@
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
-      "licence": "OGL-UK-3.0",
+      "licence": "Ofcom copyright (not OGL): free reproduction if accurate, not misleading, acknowledged as Ofcom copyright",
       "role": "decision_data"
     }
   ],
@@ -316,7 +316,7 @@
         6
       ],
       "waiting_time_note": "Travel is free once the card arrives.",
-      "apply_url": "https://www.transport.gov.scot/concessionary-travel/young-persons-free-bus-travel-scheme/",
+      "apply_url": "https://transport.gov.scot/concessionary-travel/under-22s-free-bus-travel",
       "exclusive_group": null,
       "prerequisite_ids": [],
       "assumptions": [],
@@ -334,8 +334,8 @@
     },
     {
       "id": "student-disability-exception",
-      "prompt": "Do you get a disability benefit, or have limited capability for work?",
-      "why": "Some disabled students can still get Universal Credit and Council Tax Reduction.",
+      "prompt": "Were you assessed as having limited capability for work before your course, and do you get PIP, DLA, Adult Disability Payment or a similar disability benefit?",
+      "why": "Disabled students who meet both conditions can still get Universal Credit and Council Tax Reduction.",
       "can_skip": true,
       "choices": []
     },
@@ -428,6 +428,13 @@
           "student-disability-exception",
           "other-student-uc-exception"
         ]
+      },
+      "review": {
+        "drafted": "2026-10-18",
+        "evidence": [
+          "GOV.UK 'Universal Credit and students' exceptions list checked 2026-10-18: child, disability (LCW before course plus PIP/DLA/ADP/CDP/AA/PADP/AFIP), partner eligible for UC, other listed"
+        ],
+        "sign_offs": []
       }
     },
     {
@@ -444,7 +451,7 @@
       "exclusive_group": null,
       "prerequisite_ids": [],
       "predicates": [
-        "Full-time students are generally excluded from Council Tax Reduction unless an exception applies, such as responsibility for a child or disability.",
+        "Full-time students are generally excluded from Council Tax Reduction unless an exception applies, such as a Universal Credit award, being a lone parent, responsibility for a child or disability.",
         "Enforced in the input plan: the model has no CTR eligibility input."
       ],
       "explanation_template": "Your student status is compared with the Scottish Council Tax Reduction student rule.",
@@ -456,7 +463,15 @@
         "exception_question_ids": [
           "student-dependent-child",
           "student-disability-exception"
-        ]
+        ],
+        "lone_parent_max_child_age": 15
+      },
+      "review": {
+        "drafted": "2026-10-18",
+        "evidence": [
+          "SSI 2021/249 reg 20(2)-(3) checked 2026-10-18: exceptions also include a UC award and lone parents; paragraphs 3(f),(h),(j) amended 2022-23"
+        ],
+        "sign_offs": []
       }
     },
     {
@@ -487,7 +502,15 @@
           "other-student-uc-exception",
           "student-dependent-child",
           "student-disability-exception"
-        ]
+        ],
+        "lone_parent_max_child_age": 15
+      },
+      "review": {
+        "drafted": "2026-10-18",
+        "evidence": [
+          "Student funding counts as income in the UC and CTR means tests; no model input exists"
+        ],
+        "sign_offs": []
       }
     },
     {
@@ -528,6 +551,13 @@
           "all-occupants-full-time-students",
           "non-disregarded-adult-count"
         ]
+      },
+      "review": {
+        "drafted": "2026-10-18",
+        "evidence": [
+          "mygov.scot discounts page checked 2026-10-18: all-student homes exempt; student, apprentice, carer and other disregards when counting adults. The page states no SPD percentage: 25% (1/4) rests on the Council Tax (Discounts) (Scotland) Order 1993 and must be confirmed against legislation.gov.uk"
+        ],
+        "sign_offs": []
       }
     },
     {
@@ -554,6 +584,13 @@
       "value_base": "Annual rate per eligible child, after a qualifying award.",
       "params": {
         "max_child_age": 15
+      },
+      "review": {
+        "drafted": "2026-10-18",
+        "evidence": [
+          "mygov.scot SCP checked 2026-10-18: child under 16; qualifying awards are UC, income-based JSA, and Pension Credit/Income Support/income-related ESA only when the claimant alone is named. The pack's prerequisite lists only universal-credit; the others are not core entitlements"
+        ],
+        "sign_offs": []
       }
     },
     {
@@ -579,6 +616,13 @@
       "params": {
         "min_age": 5,
         "max_age": 21
+      },
+      "review": {
+        "drafted": "2026-10-18",
+        "evidence": [
+          "Transport Scotland checked 2026-10-18: aged 5 to 21 inclusive (under 22), Scotland resident; whether cover ends on the 22nd birthday is not stated"
+        ],
+        "sign_offs": []
       }
     },
     {
@@ -605,6 +649,13 @@
       "value_base": "Net displaced spend over the next 12 months, less any known exit fee.",
       "params": {
         "months": 12
+      },
+      "review": {
+        "drafted": "2026-10-18",
+        "evidence": [
+          "Ofcom social tariffs page; offers are reviewed separately in issue #12"
+        ],
+        "sign_offs": []
       }
     }
   ]
