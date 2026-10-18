@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 350 670 1010" width="2680" height="4040">
+  <defs>
+    <path id="sil" d="M150 468 C108 518 57 590 55 680 C55 762 98 815 168 842 C125 885 82 965 80 1060 C80 1150 132 1215 160 1260 C180 1285 196 1312 206 1332 L520 1332 C528 1300 540 1258 580 1225 C596 1205 604 1188 606 1172 C632 1170 656 1150 663 1115 C668 1095 667 1072 666 1050 C664 980 620 890 560 842 C625 800 668 730 666 640 C662 568 614 505 565 458 C510 410 430 388 350 388 C270 388 200 418 150 468 Z"/>
+    <clipPath id="silClip"><use href="#sil"/></clipPath>
+    <clipPath id="armClip"><path d="M490 945 C482 1030 486 1100 522 1138 C546 1162 578 1176 606 1172 C630 1172 655 1150 663 1115 C668 1095 667 1072 666 1050 C664 1000 650 950 630 915 L560 905 Z"/></clipPath>
+    <radialGradient id="snout" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8A6A4D" stop-opacity="1"/>
+      <stop offset="0.62" stop-color="#8A6A4D" stop-opacity="1"/>
+      <stop offset="1" stop-color="#8A6A4D" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="snoutDeep" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#553820" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#553820" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="armShade" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8A6A4D" stop-opacity="1"/>
+      <stop offset="0.55" stop-color="#8A6A4D" stop-opacity="1"/>
+      <stop offset="1" stop-color="#8A6A4D" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="softShade" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8A6A4D" stop-opacity="0.85"/>
+      <stop offset="0.3" stop-color="#8A6A4D" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#8A6A4D" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <g stroke="#3A2A1A" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Ears -->
+    <circle cx="160" cy="424" r="47" fill="#C9AA8B"/>
+    <circle cx="536" cy="414" r="47" fill="#C9AA8B"/>
+    <circle cx="158" cy="432" r="14" fill="#7A5A3C" stroke-width="7"/>
+    <circle cx="532" cy="421" r="14" fill="#7A5A3C" stroke-width="7"/>
+
+    <!-- Body + head silhouette -->
+    <use href="#sil" fill="#C9AA8B"/>
+    <g clip-path="url(#silClip)" stroke="none">
+      <ellipse cx="258" cy="655" rx="120" ry="112" fill="url(#snout)"/>
+      <g clip-path="url(#armClip)"><ellipse cx="598" cy="1112" rx="100" ry="78" fill="url(#softShade)"/></g>
+      <ellipse cx="240" cy="1330" rx="105" ry="70" fill="url(#softShade)"/>
+      <ellipse cx="445" cy="1330" rx="110" ry="70" fill="url(#softShade)"/>
+    </g>
+    <use href="#sil" fill="none"/>
+
+    <!-- Right arm inner line -->
+    <path d="M490 945 C482 1030 486 1100 522 1138 C546 1162 578 1176 606 1172" fill="none" stroke-width="12"/>
+    <!-- Leg line -->
+    <path d="M296 1264 C318 1268 330 1290 332 1332" fill="none" stroke-width="12"/>
+    <!-- Neck line to top of tie -->
+    <path d="M168 842 C185 848 200 851 216 852" fill="none"/>
+    <!-- Neck crease marks -->
+    <path d="M440 852 L470 855 M484 858 L498 860" fill="none" stroke-width="9"/>
+    <circle cx="480" cy="905" r="5" fill="#3A2A1A" stroke="none"/>
+  </g>
+
+  <!-- Face -->
+  <g fill="none" stroke="#2E1A0A" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M252 604 C254 632 255 662 255 698" stroke-width="9"/>
+    <path d="M208 700 C220 716 242 718 255 700 C268 718 290 716 304 698" stroke-width="9"/>
+  </g>
+  <ellipse cx="208" cy="546" rx="14" ry="19" fill="#2E1A0A"/>
+  <ellipse cx="352" cy="545" rx="14" ry="19" fill="#2E1A0A"/>
+  <circle cx="241" cy="582" r="5.5" fill="#2E1A0A"/>
+  <circle cx="265" cy="582" r="5.5" fill="#2E1A0A"/>
+
+  <!-- Tie -->
+  <g stroke="#3A2A1A" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M238 902 C220 930 204 960 206 990 C210 1020 232 1048 252 1062 C270 1040 296 1010 300 980 C304 950 290 920 282 902 Z" fill="#325EB9"/>
+    <path d="M214 852 L310 852 C300 872 286 892 262 908 C240 892 224 872 214 852 Z" fill="#325EB9"/>
+    <path d="M216 978 C240 962 270 944 296 934" fill="none" stroke="#264A92" stroke-width="9"/>
+  </g>
+</svg>

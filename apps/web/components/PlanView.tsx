@@ -26,6 +26,7 @@ import { useStore } from "@/lib/store";
 import type { Action, Assessment, Badge, CouncilTaxLiability, Envelope, Reconciliation, Source } from "@/lib/types";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { EstimateFootnote, Header, SAMPLE_NAME, SampleBanner } from "./Header";
+import { Peek } from "./Capybara";
 import { EstimateNotice } from "./EstimateNotice";
 import { HalfCircle, Icon } from "./Icon";
 import s from "./plan.module.css";
@@ -510,45 +511,47 @@ export function PlanView({ result, onExit }: { result: Envelope<Assessment>; onE
               )}
             </div>
 
-            <section aria-labelledby="total-label" className={`card ${s.total}`}>
-              <p id="total-label" className={s.totalLabel}>
-                {partial
-                  ? `Estimated value of what we could check, ${PERIOD}`
-                  : n > 1
-                    ? `Estimated value of ${n === 2 ? "both" : "all three"} together, ${PERIOD}`
-                    : `Estimated value ${PERIOD}`}
-              </p>
-              {headline ? (
-                <p className={s.figure}>{headline}</p>
-              ) : (
-                <p className={s.figureUnknown}>Not enough verified information to estimate</p>
-              )}
-              <p className={s.totalNote}>
-                {n > 1
-                  ? "A range, not a promise. It isn't the cards added up: some support only starts once something else is awarded, and anything we couldn't value isn't counted."
-                  : "A range, not a promise. We won't guess an amount we couldn't work out."}
-              </p>
-              <div className={s.totalDetails}>
-                <Disclosure label="How we ordered these">
-                  <div className={s.how}>
-                    <p>
-                      We put what&apos;s worth most over the next 12 months first, and anything another step depends on before it.
-                      Time to apply only breaks ties.
-                    </p>
-                    {!data.ranking.calibrated && (
-                      <p className={s.cautionLine}>
-                        <Icon name="warning" size={18} />
-                        This order isn&apos;t checked against real award rates yet, so treat close values as a tie.
+            <Peek pose={n === 0 ? "search" : "proud"}>
+              <section aria-labelledby="total-label" className={`card ${s.total}`}>
+                <p id="total-label" className={s.totalLabel}>
+                  {partial
+                    ? `Estimated value of what we could check, ${PERIOD}`
+                    : n > 1
+                      ? `Estimated value of ${n === 2 ? "both" : "all three"} together, ${PERIOD}`
+                      : `Estimated value ${PERIOD}`}
+                </p>
+                {headline ? (
+                  <p className={s.figure}>{headline}</p>
+                ) : (
+                  <p className={s.figureUnknown}>Not enough verified information to estimate</p>
+                )}
+                <p className={s.totalNote}>
+                  {n > 1
+                    ? "A range, not a promise. It isn't the cards added up: some support only starts once something else is awarded, and anything we couldn't value isn't counted."
+                    : "A range, not a promise. We won't guess an amount we couldn't work out."}
+                </p>
+                <div className={s.totalDetails}>
+                  <Disclosure label="How we ordered these">
+                    <div className={s.how}>
+                      <p>
+                        We put what&apos;s worth most over the next 12 months first, and anything another step depends on before it.
+                        Time to apply only breaks ties.
                       </p>
-                    )}
-                    <List title="We assumed" items={data.ranking.assumptions} />
-                    <p>
-                      <strong>What could change the order:</strong> {data.ranking.sensitivity_note}
-                    </p>
-                  </div>
-                </Disclosure>
-              </div>
-            </section>
+                      {!data.ranking.calibrated && (
+                        <p className={s.cautionLine}>
+                          <Icon name="warning" size={18} />
+                          This order isn&apos;t checked against real award rates yet, so treat close values as a tie.
+                        </p>
+                      )}
+                      <List title="We assumed" items={data.ranking.assumptions} />
+                      <p>
+                        <strong>What could change the order:</strong> {data.ranking.sensitivity_note}
+                      </p>
+                    </div>
+                  </Disclosure>
+                </div>
+              </section>
+            </Peek>
 
             <div className={s.links}>
               {!sample && (

@@ -414,8 +414,27 @@ Every notice has a leading icon, a bold lead-in sentence and normal-weight follo
   - Link cards get a blue border.
   - Text links underline.
   - Nav rows get a Tint fill.
-- **Motion:** only the disclosure chevron animates (`transform 0.15s ease`, a 180° rotation). Nothing else moves.
+- **Motion:** only the disclosure chevron (`transform 0.15s ease`, a 180° rotation) and the mascot (see Mascot) animate. Nothing else moves.
 - **Browser surfaces:** `::selection` is Blue Wash with Ink text. `accent-color` and `caret-color` are Public-Service Blue. Links use a 1px underline offset by 0.18em.
+
+### Mascot
+The capybara (`components/Capybara.tsx`, drawn from `docs/capybara_v2.svg`) is the one character in the product. One component renders 17 poses. Standalone copies with hover motion embedded are in `docs/mascot/<pose>.svg`.
+
+- **Placement:** three rules, and no others.
+  - **Peek.** He stands behind the top-right edge of a screen's main card, using `<Peek>`. The card hides his feet, and the wrapper reserves headroom above the card, so he never sits on text or controls. He is 112px wide, or 84px under 480px. Used on the start hero (`wave`), every intake step via `FormStep mascot=` (`pin`, `household`, `money`, `support`, and for dynamic questions `poseFor(question)`: `ponder`, `count`, `clock`, `calendar` or `money`), Check your answers (`review`), and the plan total (`proud`, or `search` when there is nothing to claim).
+  - **Spot.** On a status screen he stands centred above the heading, in place of the status icon: checking (`reading`, 132px), plan ready (`cheer`, 148px), problems (`sorry`, 104–112px), and next-question loading (`reading`) or failed (`sorry`). A loading spot fades in after 400ms, so a quick load doesn't flash him.
+  - **Inline.** On the intake privacy line he is 40px (`hush`), in place of the shield icon.
+- **One per screen.** The inline `hush` is the only exception. He never sits inside a form, beside the £ figure, or on a red validation error. An intake step turns to `oops` (surprised, paw up toward the error summary), which acknowledges the error without playing it up.
+- **Motion:** each pose has one reaction (for example, `cheer` raises its paws to beside the head). The reaction runs while the mouse is over him. Intake steps and Check your answers also play it shortly after arriving, then every 4s while the screen stays; plan ready (`cheer`) repeats every 3s. Everything else plays on hover only. `reading` scans its clipboard continuously as the loading signal. Under `prefers-reduced-motion` nothing plays by itself, and hover jumps straight to the end pose.
+- **Colour:** fur `#C9AA8B`, outline `#3A2A1A` and paw shade `#8A6A4D` are mascot-only, never UI colours. His tie and held props use Public-Service Blue on white and greys from the cool ramp. There is no gold coin and no warm accent.
+- **Speech bubble:** on an intake step that needs a clarification, he says it (`FormStep say=`, rendered by `<Peek say>`).
+  - **Drawn like him:** white fill, a 2.5px border in his outline colour `#3A2A1A` (allowed here because the bubble is part of the mascot), 18px corners, a soft shadow and a curved tail that joins the outline without a seam. Text is Ink at 15px (14px on phones), with the first sentence at 600. No icon, no tint.
+  - **Placement:** to his left, tail at his mouth, 8px clear of the card. Screens that speak reserve the room above the card (104px, or 134px on phones), so a message appearing or changing never moves the card. Only past that (320px or 200% zoom) does the room grow, and it still never overlaps.
+  - **Motion:** it pops out of the tail (380ms, exponential ease-out) 500ms after arrival and again when its message changes. It is never dismissed or timed out.
+  - **Where:** step 1 always speaks about council coverage (it replaces the in-card coverage notice), step 2 about unknown earnings, and step 4 about unsure existing support. Step 3, follow-up questions and review have none, because their ledes and hints already answer the question.
+  - **Length:** a bold lead-in plus one sentence. Anything longer belongs in the card.
+- **Accessibility:** always `aria-hidden`. The bubble is real text in a `role="status"` region, so a changed message is announced. Headings and copy carry the meaning, and the page reads the same without him.
+- **Tone:** `cheer` and `proud` celebrate having a plan, never an amount of money.
 
 ### Sample-data banner (signature)
 This is a full-width Tint band above the header on every sample screen. It holds a "SAMPLE DATA" slate tag, a plain sentence naming the made-up household, and a right-aligned "Use my own answers" link in Ink Soft.
