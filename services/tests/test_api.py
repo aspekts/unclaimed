@@ -668,3 +668,29 @@ def test_student_gate_is_asked_before_amounts(client):
     question = assert_contract(post(client, QUESTIONS, request), QUESTIONS)["data"]["question"]
     assert question["id"] == "student-dependent-child"
     assert question["answer_type"] == "boolean"
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        lambda facts: facts.update(already_claimed_ids=["universal-credit"]),
+        lambda facts: facts.update(council="OTHER"),
+    ],
+    ids=["already-claimed", "council-not-covered"],
+)
+def test_gates_that_cannot_change_the_plan_are_not_asked(client, edit):
+    from decision import profiles
+
+    request = profiles.request("alex-all-student-flat", mode="live")
+    del request["consent_hosted_calculation"]
+    request["facts"]["answers"] = []
+    edit(request["facts"])  # CTR is already excluded by the all-student exemption
+    asked = []
+    while True:
+        data = assert_contract(post(client, QUESTIONS, request), QUESTIONS)["data"]
+        if data["complete"]:
+            break
+        asked.append(data["question"]["id"])
+        request["skipped_question_ids"] = list(asked)
+    assert not {"student-dependent-child", "student-disability-exception"} & set(asked)
+    assert not {"other-student-uc-exception", "student-funding-annual-pence"} & set(asked)
