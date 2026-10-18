@@ -14,12 +14,12 @@ import json
 
 import pytest
 
-from decision import profiles
+from decision import assessment, portfolio, profiles
 from decision.assessment import Dependencies, assess, plan_requests
 from decision.envelope import ApiError
 from decision.invariants import assessment_errors
 from decision.rules import glasgow, standin
-from integration.policyengine import AdapterError, FailureKind, make_provider
+from integration.policyengine import AdapterError, CalculationResult, FailureKind, make_provider
 from integration.policyengine.metadata import DATA_DIR
 from integration.policyengine.variables import ENTITY_GROUPS
 from integration.sources.standins import SyntheticBandBills, SyntheticOffers
@@ -63,6 +63,23 @@ class NullOutputs(Recording):
         groups = {n: ENTITY_GROUPS[self.snapshot.variables[n]["entity"]] for n in request.outputs}
         raw = {n: dict.fromkeys(request.situation[g], None) for n, g in groups.items()}
         return self.snapshot.check_outputs(request, raw)
+
+
+class ZeroOutputs(Recording):
+    """A model run that succeeds with every requested output zero, for any household."""
+
+    def calculate(self, request):
+        self.requests.append(request)
+        groups = {n: ENTITY_GROUPS[self.snapshot.variables[n]["entity"]] for n in request.outputs}
+        raw = {n: dict.fromkeys(request.situation[g], 0.0) for n, g in groups.items()}
+        return CalculationResult(
+            outputs=self.snapshot.check_outputs(request, raw),
+            period=request.period,
+            provider=self.name,
+            model_version=self.snapshot.model_version,
+            metadata_sha256=self.snapshot.sha256,
+            warnings=("Synthetic zero outputs, not a calculation.",),
+        )
 
 
 def deps(provider=None):
@@ -421,3 +438,110 @@ def test_unvalidated_ctr_is_never_money():
         for r in body["data"]["reconciliations"]:
             if r["entitlement_id"] == "council-tax-reduction":
                 assert r["adjusted_annual_pence"] in (None, 0)  # 0 only from a rule
+
+
+@per_pack
+def test_jamie_known_broadband_trade_off_has_a_concrete_difference():
+    def edit(facts):
+        facts["broadband"] = {"current_monthly_pence": 3_000, "exit_cost_pence": 0}
+
+    body, provider = run("jamie", edit)
+    data = body["data"]
+    trade_off = next(
+        t for t in data["trade_offs"] if t["entitlement_id"] == "broadband-social-tariff"
+    )
+    assert trade_off["reason"] == "prerequisite_slot"
+    assert trade_off["versus_entitlement_ids"] == ["council-tax-relief"]
+    difference = trade_off["base_difference_first_year_pence"]
+    assert difference > 0
+    names = {e: r.name for e, r in _pack().entitlements().items()}
+    assert trade_off["explanation"] == (
+        f"{names['broadband-social-tariff']} needs a prerequisite action first. Fitting both "
+        f"would displace {names['council-tax-relief']}. The selected plan is estimated to be "
+        f"worth £{difference // 100:,}.{difference % 100:02d} more in the first year."
+    )
+    assert len(provider.requests) == 1
+    assert data["ranking"]["feasible_portfolio_count"] > 1
+
+
+@per_pack
+def test_all_student_alex_explains_zero_ctr_without_duplicating_an_omission():
+    body, _ = run("alex-all-student-flat")
+    data = body["data"]
+    trade_off = next(
+        t for t in data["trade_offs"] if t["entitlement_id"] == "council-tax-reduction"
+    )
+    assert trade_off["reason"] == "adds_nothing"
+    assert "exemption" in trade_off["explanation"]
+    assert trade_off["entitlement_id"] not in data["omitted_entitlement_ids"]
+    # SPD and exemption are routes of the same relief action, never additive actions.
+    assert data["council_tax_liability"]["route"] == "exempt"
+    assert plan(body).count("council-tax-relief") == 1
+
+
+@per_pack
+@pytest.mark.parametrize(
+    ("name", "edit"),
+    [
+        # Jamie lives alone (single person discount route) but is already exempt.
+        (
+            "jamie",
+            lambda f: f.update(
+                council_tax={**f.get("council_tax", {}), "existing_route": "exempt"}
+            ),
+        ),
+        # The route is exempt but the CTR student gate is open, not failed.
+        ("alex-exceptions-unanswered", None),
+    ],
+)
+def test_zero_liability_ctr_is_explained_beyond_all_student_alex(name, edit):
+    body, _ = run(name, edit, ZeroOutputs(make_provider("fixture")))
+    data = body["data"]
+    (trade_off,) = (t for t in data["trade_offs"] if t["entitlement_id"] == "council-tax-reduction")
+    assert trade_off["reason"] == "adds_nothing"
+    assert trade_off["explanation"] == (
+        f"{_pack().entitlements()['council-tax-reduction'].name} adds no estimated saving "
+        "because the exemption leaves no council tax payable."
+    )
+    assert "council-tax-reduction" not in data["omitted_entitlement_ids"] + plan(body)
+    assert data["council_tax_liability"]["ctr_annual_pence"] == 0
+
+
+@per_pack
+def test_trade_offs_are_ordered_with_unknown_differences_last():
+    def edit(facts):
+        facts["broadband"] = {"current_monthly_pence": 3_000, "exit_cost_pence": 0}
+
+    body, _ = run("jamie", edit)
+    rows = body["data"]["trade_offs"]
+    assert [t["entitlement_id"] for t in rows] == [
+        "broadband-social-tariff",
+        "council-tax-reduction",
+    ]
+    assert rows[0]["base_difference_first_year_pence"] is not None
+    assert rows[1]["base_difference_first_year_pence"] is None
+    assert body == run("jamie", edit)[0]
+
+
+@per_pack
+@pytest.mark.parametrize("name", sorted(profiles.PROFILES))
+def test_portfolio_valuations_stay_within_the_bound_for_the_current_pack(name, monkeypatch):
+    counts = []
+
+    def counted_select(candidates, satisfied, value, max_actions=portfolio.MAX_ACTIONS):
+        candidates = list(candidates)
+        calls = set()
+
+        def counted(actions, scenario):
+            calls.add((actions, scenario))
+            return value(actions, scenario)
+
+        selection = portfolio.select(candidates, satisfied, counted, max_actions)
+        counts.append((len(calls), portfolio.valuation_bound(len(candidates), max_actions)))
+        return selection
+
+    monkeypatch.setattr(assessment, "select", counted_select)
+    run(name)
+    assert counts and all(calls <= bound for calls, bound in counts)
+    # Six actions and three slots: at most 162 in-memory valuations per selection.
+    assert all(bound <= portfolio.valuation_bound(6) for _, bound in counts)

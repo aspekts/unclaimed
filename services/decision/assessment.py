@@ -38,10 +38,10 @@ from functools import cache, partial
 from itertools import combinations
 from typing import Any
 
-from decision import contract, evidence
+from decision import contract, evidence, trade_offs
 from decision.envelope import ApiError, Code, envelope, error
 from decision.household import AWARDED, PENDING, Household
-from decision.portfolio import Candidate, Scenario, Selection, Valuation, select
+from decision.portfolio import Alternative, Candidate, Scenario, Selection, Valuation, select
 from decision.rules.types import EntitlementRule, Evaluation, LiabilityRoute, OwnRuleValue, RulePack
 from integration.manifest import Source, public_source
 from integration.policyengine import AdapterError, CalculationProvider, CalculationRequest
@@ -79,6 +79,8 @@ WEEKS = 52
 EVIDENCE = {"certain": 3, "likely": 2, "possible": 1}
 WAIT_INDEX = {"high": 0, "base": 1, "low": 2}  # shortest, typical, longest
 ADVERSE, FAVOURABLE = "adverse", "favourable"
+# Question decision impacts, highest first: the order questions are asked in (ADR 0013).
+IMPACT_ORDER = ("changes_plan", "changes_amount", "completes_evidence")
 
 RANKING_ASSUMPTIONS = (
     "No calibrated award probabilities exist, so expected values are null and the base "
@@ -149,6 +151,8 @@ class _Context:
     reconciliations: list[dict[str, Any]] = field(default_factory=list)
     errors: list[dict[str, Any]] = field(default_factory=list)
     omitted: set[str] = field(default_factory=set)
+    # Excluded before selection because an exemption leaves nothing payable.
+    nothing_payable: set[str] = field(default_factory=set)
     scenarios: dict[tuple[str, frozenset[str]], ScenarioInput] = field(default_factory=dict)
     outcomes: dict[ScenarioInput, ScenarioOutcome] = field(default_factory=dict)
     model_version: str | None = None
@@ -311,6 +315,7 @@ def _candidates(ctx: _Context, offers: OfferCatalogue) -> None:
                 ),
             )
         excluded.add(CTR)
+        ctx.nothing_payable.add(CTR)
     for entitlement in CORE:
         if entitlement in excluded or entitlement in ctx.in_baseline:
             continue
@@ -828,9 +833,7 @@ def assess(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]:
     if ctx.candidates:
         selection = select(ctx.candidates.values(), frozenset(ctx.in_baseline), value)
         actions = [_action(ctx, selection, e, i) for i, e in enumerate(selection.plan, start=1)]
-        # Unvalued actions that found no slot are disclosed as omitted, never dropped. Other
-        # unknown-valued actions (an unanswered amount) that lose a slot are still left out
-        # silently, as before; disclosing those too is a separate follow-up.
+        # Disabled rules remain omissions; other losing candidates get a trade-off.
         unlisted = (ctx.unvalued & set(ctx.candidates)) - set(selection.plan)
         if unlisted:
             ctx.omitted |= unlisted
@@ -850,6 +853,7 @@ def assess(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]:
         **_template(),
         "headline": headline,
         "actions": actions,
+        "trade_offs": _trade_offs(ctx, selection) if selection else [],
         "sources": sources,
         "reconciliations": ctx.reconciliations,
         "earnings_scenarios": [],
@@ -860,6 +864,7 @@ def assess(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]:
         "ranking": {
             "objective": "expected_first_year_incremental_value",
             "calibrated": False,
+            "feasible_portfolio_count": selection.feasible_count if selection else 0,
             "assumptions": list(dict.fromkeys(assumptions)),
             "sensitivity_note": _sensitivity(ctx, selection, value) if selection else EFFORT_NOTE,
             "quick_wins_max_minutes": None,
@@ -868,6 +873,40 @@ def assess(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]:
     }
     degraded = bool(ctx.errors or ctx.omitted) or evidence.degraded(sources)
     return envelope(data, errors=ctx.errors, degraded=degraded, provenance=sources)
+
+
+def _trade_offs(ctx: _Context, selection: Selection) -> list[dict[str, Any]]:
+    rows = [
+        _trade_off(
+            entitlement,
+            alternative,
+            trade_offs.explanation(
+                alternative,
+                ctx.entitlements[entitlement].name,
+                [ctx.entitlements[e].name for e in alternative.versus],
+            ),
+        )
+        for entitlement, alternative in selection.alternatives.items()
+        if entitlement not in ctx.omitted
+    ]
+    # Removed before selection, so never an alternative; still explain the zero bill.
+    listed = ctx.in_baseline | ctx.omitted | set(selection.plan) | set(selection.alternatives)
+    for entitlement in sorted(ctx.nothing_payable - listed):
+        name = ctx.entitlements[entitlement].name
+        nothing = Alternative("adds_nothing", (), None, None)
+        rows.append(_trade_off(entitlement, nothing, trade_offs.ZERO_LIABILITY.format(name=name)))
+    return sorted(rows, key=trade_offs.order)
+
+
+def _trade_off(entitlement: str, alternative: Alternative, explanation: str) -> dict[str, Any]:
+    return {
+        "entitlement_id": entitlement,
+        "reason": alternative.reason,
+        "versus_entitlement_ids": list(alternative.versus),
+        "best_plan_with_it": list(alternative.plan) if alternative.plan is not None else None,
+        "base_difference_first_year_pence": alternative.difference,
+        "explanation": explanation,
+    }
 
 
 def _headline(ctx: _Context, selection: Selection | None) -> dict[str, Any]:
@@ -886,12 +925,50 @@ def _headline(ctx: _Context, selection: Selection | None) -> dict[str, Any]:
 
 def missing_questions(request: dict[str, Any], deps: Dependencies) -> set[str]:
     """Registry questions whose answers would resolve an open gate or amount. No PE run."""
+    return set(question_impacts(request, deps))
+
+
+def question_impacts(request: dict[str, Any], deps: Dependencies) -> dict[str, str]:
+    """Structural impact of open questions, using the pre-calculation context only.
+
+    Unknown candidate gates can remove an action or its dependants, and the liability
+    route is one of them (`_route_impact`). Amount-only refinements have no proven plan
+    effect without another calculation, so keep the conservative amount label (ADR 0013).
+    """
     ctx = _context(request, deps)
-    missing: set[str] = set()
+    impacts: dict[str, str] = {}
+
+    def record(question: str, impact: str) -> None:
+        impacts[question] = min(impacts.get(question, impact), impact, key=IMPACT_ORDER.index)
+
     for entitlement in set(ctx.candidates) | {UC, CTR}:
-        missing |= set(ctx.evaluations[entitlement].missing)
+        evaluation = ctx.evaluations[entitlement]
+        impact = "completes_evidence"
+        if entitlement in ctx.candidates and entitlement not in ctx.disabled:
+            if evaluation.status == "unknown":
+                impact = _route_impact(ctx) if entitlement == RELIEF else "changes_plan"
+            elif entitlement not in ctx.unvalued and evaluation.status == "pass":
+                impact = "changes_amount"
+        for question in evaluation.missing:
+            record(question, impact)
     if ctx.disputed and not ctx.household.answered("student-funding-annual-pence"):
-        missing.add("student-funding-annual-pence")
+        active = (ctx.disputed & set(ctx.candidates)) - ctx.unvalued
+        record("student-funding-annual-pence", "changes_amount" if active else "completes_evidence")
     if ctx.gross_pence is None and {RELIEF, CTR} & set(ctx.candidates):
-        missing.add("council-tax-band")
-    return missing
+        active = ({RELIEF, CTR} & set(ctx.candidates)) - ctx.unvalued
+        record("council-tax-band", "changes_amount" if active else "completes_evidence")
+    return impacts
+
+
+def _route_impact(ctx: _Context) -> str:
+    """What answering an open liability route can change (ADR 0013).
+
+    "none" at either end of the bracket can remove relief, and "exempt" at either end can
+    remove an available CTR (nothing is left to reduce): both change the plan. A bracket
+    between two discounts (single person discount or exemption, CTR unavailable) only
+    changes the relief amount. An unbounded route can end anywhere, like any open gate.
+    """
+    ends = {ctx.route.adverse, ctx.route.favourable}
+    if _route_undetermined(ctx.route) or "none" in ends:
+        return "changes_plan"
+    return "changes_plan" if "exempt" in ends and CTR in ctx.candidates else "changes_amount"
