@@ -123,6 +123,24 @@ Package codes:
 | Spinner and modal shadow outside the DESIGN vocabulary (A·F35); the footer "¹" and version meta (A·F31); the extra headline container (A·F32) | P3. Recorded for Abdu. |
 | Earnings chart | A PRD stretch goal. |
 
+## Resolution
+
+All P0, P1 and P2 rows above were implemented in two packages on separate worktrees (D by GPT-6.1-Sol, P by Claude Opus 5.5), then cross-reviewed by the other model family:
+
+- **Review R1 (GPT on package P):** no blockers. Two items fixed in `7e97876`: broadband answer playback in the Why drawer, and the estimate notice's bold lead-in with a normal-weight follow-up.
+- **Review R2 (Opus on package D):** no blockers, 6 should-fix and 8 nits, all fixed in `80dd986`. The main ones:
+  - follow-up answers are no longer cleared on each keystroke, only on Continue when the facts actually changed
+  - dependent answers are dropped when an earlier answer changes
+  - an incomplete draft can no longer reach `POST /v1/assessments` (a blank age had been sent as `0`)
+  - the rate-limit countdown is announced once
+  - a non-envelope 5xx counts as unavailable
+  - linked API errors appear inline
+  - dashed stepper markers for unreachable steps
+  - a redundant `MutationObserver` title guard was removed
+- **Re-verification:** a final Opus pass re-ran the R2 reproductions against the merged branch.
+
+The P3 and deferred rows, and the disagreements below, are unchanged.
+
 ## Disagreements with DESIGN.md (recommendations for Abdu and Sophina)
 
 Both critiques raised these independently. None of them has been applied.
@@ -142,7 +160,8 @@ These were found during the review. None was worked around by inventing data in 
 2. **`reconciliations[].reason` mixes user-facing text with diagnostics**, for example `(is_uc_eligible=false)` and "enforced in the input plan". The UI shows it only behind "Technical detail". A separate user-facing summary, or cleaned reason text, would help.
 3. **The Q5 question migration is incomplete.** `questions.py` still emits legacy `facts.answers` IDs such as `broadband-current-monthly-pence`. `Question` has no structured target or person scope, so adaptive questions can't fill `benefit_awards`, `council_tax` or `bus_travel` without a frontend-only mapping.
 4. **Real Jamie and Alex responses are `degraded: true` with `errors: []`**, because the rule evidence is `unverified_check_before_build`. This is correct, and the UI now says so, but every demo plan will carry the notice until the sources are verified.
-5. **Documentation drift.** `interfaces.md` still lists question types as boolean, number and choice only. 0.3.0 adds integer, date and id. `frontend.md` still calls the postcode UI blocked by Q1, while `interfaces.md` lists the resolver as adopted.
+5. **Jamie's CTR reconciliation cites the wrong rule.** The `unresolved` Council Tax Reduction reconciliation in the Jamie response has `rule_ids: ["ctr-student-exclusion"]`. Its reason is really about the model leaving out the child applicable amount and the earnings disregards. The UI therefore shows "Your student status is compared with the Scottish Council Tax Reduction student rule" to a non-student. The UI renders what the response references; the fix belongs in the backend, as the correct `rule_ids` or a rule for this check.
+6. **Documentation drift.** `interfaces.md` still lists question types as boolean, number and choice only. 0.3.0 adds integer, date and id. `frontend.md` still calls the postcode UI blocked by Q1, while `interfaces.md` lists the resolver as adopted.
 
 ## Mobbin references
 
@@ -165,16 +184,16 @@ Patterns to avoid: precise figures with tiny disclaimers, single exact headline 
 
 ## Screenshots
 
-Before the fixes, from the Opus critique run. After-fix captures are in [`2026-10-18/after/`](2026-10-18/after/).
+Before the fixes (from the Opus critique run) and after (merged branch, local API on recorded fixtures). After-fix shots of dialogs are cropped to the viewport.
 
-| Screen | Before |
-| --- | --- |
-| Landing, 1440 | ![](2026-10-18/before/landing-1440.jpg) |
-| Jamie plan, 390: step 1 sits below the council-tax panel | ![](2026-10-18/before/plan-jamie-390.jpg) |
-| Alex plan, 1440: raw engine text in "Why some support isn't here" | ![](2026-10-18/before/plan-alex-1440.jpg) |
-| Why drawer, 390: no estimate notice or sample label | ![](2026-10-18/before/why-live-390.jpg) |
-| Start again, 1440: red outside validation | ![](2026-10-18/before/reset-1440.jpg) |
-| Start again, 320: the button overflows | ![](2026-10-18/before/reset-320.jpg) |
-| Household error, 390 | ![](2026-10-18/before/household-error-390.jpg) |
-| Money error, 1440 | ![](2026-10-18/before/money-error-1440.jpg) |
-| Source status, 390: clipped table, raw IDs | ![](2026-10-18/before/sources-390.jpg) |
+| Screen | Before | After |
+| --- | --- | --- |
+| Landing, 1440 | ![](2026-10-18/before/landing-1440.jpg) | ![](2026-10-18/after/landing-1440.jpg) |
+| Jamie plan, 390: step 1 below the council-tax panel → "Start with" link | ![](2026-10-18/before/plan-jamie-390.jpg) | ![](2026-10-18/after/plan-jamie-390.jpg) |
+| Alex plan, 1440: raw engine text → plain lead, rule template, Technical detail; degraded notice | ![](2026-10-18/before/plan-alex-1440.jpg) | ![](2026-10-18/after/plan-alex-1440.jpg) |
+| Why drawer, 390: estimate notice, SAMPLE DATA, per-action facts | ![](2026-10-18/before/why-live-390.jpg) | ![](2026-10-18/after/why-390.jpg) |
+| Start again, 1440: red → neutral | ![](2026-10-18/before/reset-1440.jpg) | ![](2026-10-18/after/reset-1440.jpg) |
+| Start again, 320: overflow → wraps | ![](2026-10-18/before/reset-320.jpg) | ![](2026-10-18/after/reset-320.jpg) |
+| Household error, 390 | ![](2026-10-18/before/household-error-390.jpg) | ![](2026-10-18/after/household-error-390.jpg) |
+| Money error, 1440: errors name the field and the period limit | ![](2026-10-18/before/money-error-1440.jpg) | ![](2026-10-18/after/money-error-1440.jpg) |
+| Source status, 390: clipped table → stacked rows, human titles | ![](2026-10-18/before/sources-390.jpg) | ![](2026-10-18/after/sources-390.jpg) |
