@@ -6,7 +6,7 @@
 Defaults for an offline demo, each overridable from the environment: the synthetic
 council resolver instead of the live postcodes.io lookup (unrecognised postcodes fall
 back to manual council selection), and the app's own defaults for everything else
-(Glasgow draft pack, committed snapshots, recorded PolicyEngine fixtures). Binds
+(Glasgow pack, committed snapshots, recorded PolicyEngine fixtures). Binds
 127.0.0.1 only, with no access log, because access logs record URLs. The app's own
 defaults are unchanged; this script only sets environment variables that are unset.
 """

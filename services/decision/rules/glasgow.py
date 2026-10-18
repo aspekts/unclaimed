@@ -1,9 +1,10 @@
-"""Predicates for the Glasgow City 2026/27 pack (data/rules/glasgow-2026-27-draft/).
+"""Predicates for the Glasgow City 2026/27 pack (data/rules/glasgow-2026-27/).
 
 Official sources and every number live in the JSON; these functions hold only logic, keyed by
 rule ID, and share nothing with the synthetic stand-in. Each docstring cites the provision it
 encodes. Every rule was signed off by both reviewers on 2026-10-18
-(docs/rule-review-glasgow-2026-27.md); a change to a predicate needs a new two-person review.
+(docs/rule-review-glasgow-2026-27.md); those behind open items #34-#36 stay unverified.
+A change to a predicate needs a new two-person review.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from decision.rules.loader import LoadedRulePack, RuleData, load_pack
 from decision.rules.types import Evaluation, LiabilityRoute, OwnRuleValue, Route
 from integration.sources.types import BroadbandOffer
 
-VERSION = "glasgow-2026-27-draft"
+VERSION = "glasgow-2026-27"
 UC = "universal-credit"
 PREDICATES: dict[str, Callable] = {}
 

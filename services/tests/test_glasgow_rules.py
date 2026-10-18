@@ -1,4 +1,4 @@
-"""Glasgow 2026/27 draft pack: review gate plus boundary and unknown-path tests per group.
+"""Glasgow 2026/27 pack: review gate plus boundary and unknown-path tests per group.
 
 A rule may leave `unverified_check_before_build` only with two distinct dated sign-offs
 (docs/rule-review-glasgow-2026-27.md). The predicate tests pin the provisions the review
@@ -47,7 +47,7 @@ def pack():
 
 
 def raw_pack():
-    path = RULES_DIR / "glasgow-2026-27-draft" / "pack.json"
+    path = RULES_DIR / "glasgow-2026-27" / "pack.json"
     return json.loads(path.read_text(encoding="utf-8"))
 
 

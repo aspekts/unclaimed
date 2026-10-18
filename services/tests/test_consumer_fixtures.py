@@ -138,7 +138,7 @@ def test_action_graph_is_the_rule_pack_entitlements(pack):
 
 
 def test_an_entitlement_added_to_a_pack_joins_the_action_graph(tmp_path):
-    pack = json.loads((RULES_DIR / "glasgow-2026-27-draft" / "pack.json").read_text())
+    pack = json.loads((RULES_DIR / "glasgow-2026-27" / "pack.json").read_text())
     pack["entitlements"].append({**pack["entitlements"][-1], "id": "new-entitlement"})
     (tmp_path / "pack.json").write_text(json.dumps(pack))
     manifest = {"packs": [{"version": "extended", "path": "pack.json"}]}
