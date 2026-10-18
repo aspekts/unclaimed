@@ -21,6 +21,10 @@ from typing import Literal
 MAX_ACTIONS = 3
 Scenario = Literal["low", "base", "high"]
 SCENARIOS: tuple[Scenario, ...] = ("low", "base", "high")
+# Why a candidate is outside the plan; each drives its own user-facing template.
+Reason = Literal[
+    "exclusive_route", "prerequisite_slot", "lower_value", "adds_nothing", "unknown_value"
+]
 
 
 class GraphError(ValueError):
@@ -56,10 +60,13 @@ class Selection:
 
 @dataclass(frozen=True)
 class Alternative:
-    reason: str
-    versus: tuple[str, ...]
-    plan: tuple[str, ...] | None
-    difference: int | None
+    reason: Reason
+    versus: tuple[str, ...]  # selected actions it conflicts with or lost to
+    plan: tuple[str, ...] | None  # best contributing feasible plan containing it
+    difference: int | None  # selected minus `plan` in the base scenario; None if unknown
+
+
+Option = tuple[frozenset[str], tuple[str, ...], Mapping[str, Mapping[Scenario, int]]]
 
 
 def validate_graph(candidates: Iterable[Candidate]) -> None:
@@ -115,6 +122,7 @@ def select(
     value: ValueFn,
     max_actions: int = MAX_ACTIONS,
 ) -> Selection:
+    """Select the best plan and explain every candidate left out of it."""
     by_id = {c.id: c for c in candidates}
     cache: dict[tuple[frozenset[str], Scenario], Valuation] = {}
 
@@ -124,16 +132,14 @@ def select(
             cache[key] = value(subset, scenario)
         return cache[key]
 
-    options = []
-    feasible_options = []
-    for subset in subsets(by_id.values(), satisfied, max_actions):
+    feasible_subsets = subsets(by_id.values(), satisfied, max_actions)
+    options: list[Option] = []
+    for subset in feasible_subsets:
         plan, marginals = _order(subset, by_id, satisfied, valued)
-        feasible_options.append((subset, plan, marginals))
-        if not _all_contribute(plan, by_id, marginals, valued(subset, "high").unknown):
-            continue
-        options.append((subset, plan, marginals))
+        if _all_contribute(plan, by_id, marginals, valued(subset, "high").unknown):
+            options.append((subset, plan, marginals))
 
-    def rank(option):
+    def rank(option: Option) -> tuple:
         subset, plan, _ = option
         evidence = sorted((by_id[a].evidence for a in subset), reverse=True)
         return (
@@ -144,63 +150,96 @@ def select(
             plan,
         )
 
-    best, plan, marginals = min(options, key=rank)
-    alternatives = {}
-    for action in sorted(by_id.keys() - best):
-        containing = [o for o in options if action in o[0]]
-        runner = min(containing, key=rank) if containing else None
-        difference = None
-        if runner and not (valued(best, "base").unknown or valued(runner[0], "base").unknown):
-            difference = valued(best, "base").pence - valued(runner[0], "base").pence
-        conflicts = tuple(
-            a
-            for a in plan
-            if by_id[action].exclusive_group
-            and by_id[a].exclusive_group == by_id[action].exclusive_group
+    best = min(options, key=rank)
+    alternatives = {
+        action: _classify_alternative(
+            action, best, options, feasible_subsets, by_id, satisfied, rank, valued
         )
-        contexts = [o[0] for o in feasible_options if action in o[0]]
-        unknown = any(action in valued(c, "base").unknown for c in contexts)
-        if not contexts:
-            unknown = action in valued(frozenset({action}), "base").unknown
-        unlocks = any(action in c.prerequisite_ids for c in by_id.values())
-        on_top = best | {action}
-        adds_nothing = (
-            not unlocks
-            and feasible(on_top, by_id, satisfied)
-            and all(
-                action not in valued(on_top, scenario).unknown
-                and valued(on_top, scenario).pence == valued(best, scenario).pence
-                for scenario in SCENARIOS
-            )
-        )
-        needs_slot = by_id[action].prerequisite_ids and not any(
-            p in satisfied for p in by_id[action].prerequisite_ids
-        )
-        if conflicts:
-            reason = "exclusive_route"
-        elif unknown:
-            reason = "unknown_value"
-        elif adds_nothing:
-            reason = "adds_nothing"
-        elif by_id[action].prerequisite_ids and (
-            runner is None or needs_slot and (difference is None or difference > 0)
-        ):
-            reason = "prerequisite_slot"
-        else:
-            reason = "lower_value"
-        versus = conflicts or tuple(a for a in plan if runner is None or a not in runner[0])
-        if reason in {"adds_nothing", "unknown_value"}:
-            versus = ()
-        alternatives[action] = Alternative(
-            reason, versus, runner[1] if runner else None, difference
-        )
+        for action in sorted(by_id.keys() - best[0])
+    }
     return Selection(
-        plan=plan,
-        totals={s: valued(best, s) for s in SCENARIOS},
-        marginals=marginals,
+        plan=best[1],
+        totals={s: valued(best[0], s) for s in SCENARIOS},
+        marginals=best[2],
         feasible_count=len(options),
         alternatives=alternatives,
     )
+
+
+def _classify_alternative(
+    action: str,
+    best: Option,
+    options: list[Option],
+    feasible_subsets: list[frozenset[str]],
+    by_id: Mapping[str, Candidate],
+    satisfied: frozenset[str],
+    rank: Callable[[Option], tuple],
+    valued: Callable[[frozenset[str], Scenario], Valuation],
+) -> Alternative:
+    """Why `action` is outside the selected plan; the first reason that applies wins.
+
+    1. exclusive_route: it shares an exclusive group with a selected action.
+    2. unknown_value: its value is unknown in a feasible plan containing it.
+    3. adds_nothing: no other candidate needs it and it adds nothing in any scenario on top
+       of the selected plan, or no feasible plan containing it has every action
+       contributing (it adds nothing wherever it fits).
+    4. prerequisite_slot: its prerequisites cannot fit within `max_actions`, or one it
+       lacks would take a slot and the best plan with it is worth less (or unknown).
+    5. lower_value: otherwise; the best plan containing it is worth less or ties.
+    """
+    subset, plan, _ = best
+    candidate = by_id[action]
+    containing = [o for o in options if action in o[0]]
+    runner = min(containing, key=rank) if containing else None
+    difference: int | None = None
+    if runner and not (valued(subset, "base").unknown or valued(runner[0], "base").unknown):
+        difference = valued(subset, "base").pence - valued(runner[0], "base").pence
+    conflicts = tuple(
+        a
+        for a in plan
+        if candidate.exclusive_group and by_id[a].exclusive_group == candidate.exclusive_group
+    )
+    contexts = [c for c in feasible_subsets if action in c]
+    if contexts:
+        unknown = any(action in valued(c, "base").unknown for c in contexts)
+    else:
+        # No feasible plan within the slot limit holds it, so there is no joint value to
+        # read; value it alone so an unknown amount is still reported as unknown.
+        unknown = action in valued(frozenset({action}), "base").unknown
+    unlocks = any(action in c.prerequisite_ids for c in by_id.values())
+    on_top = subset | {action}
+    # Deliberately ignores the slot limit: an action that adds nothing even as an extra
+    # action is not losing a slot trade-off.
+    adds_nothing_on_top = (
+        not unlocks
+        and feasible(on_top, by_id, satisfied)
+        and all(
+            action not in valued(on_top, scenario).unknown
+            and valued(on_top, scenario).pence == valued(subset, scenario).pence
+            for scenario in SCENARIOS
+        )
+    )
+    never_contributes = bool(contexts) and runner is None
+    needs_slot: bool = bool(candidate.prerequisite_ids) and not any(
+        p in satisfied for p in candidate.prerequisite_ids
+    )
+    closure_too_long: bool = bool(candidate.prerequisite_ids) and not contexts
+    reason: Reason
+    if conflicts:
+        reason = "exclusive_route"
+    elif unknown:
+        reason = "unknown_value"
+    elif adds_nothing_on_top or never_contributes:
+        reason = "adds_nothing"
+    elif closure_too_long or (needs_slot and (difference is None or difference > 0)):
+        reason = "prerequisite_slot"
+    else:
+        reason = "lower_value"
+    if reason in {"adds_nothing", "unknown_value"}:
+        versus: tuple[str, ...] = ()
+    else:
+        versus = conflicts or tuple(a for a in plan if runner is None or a not in runner[0])
+    return Alternative(reason, versus, runner[1] if runner else None, difference)
 
 
 def _order(subset, by_id, satisfied, valued):

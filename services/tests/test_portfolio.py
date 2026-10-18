@@ -264,3 +264,92 @@ def test_zero_prerequisite_that_unlocks_value_is_not_adds_nothing():
         candidates, NONE, additive(dict(zip("abcdp", [100, 90, 80, 10, 0], strict=True)))
     )
     assert selection.alternatives["p"].reason == "lower_value"
+
+
+# Each reason code drives its own user-facing template, so pin the branch and the order in
+# which reasons are tried: exclusive, unknown, adds nothing, prerequisite slot, lower value.
+@pytest.mark.parametrize(
+    ("candidates", "values", "unknown", "satisfied", "entitlement", "reason"),
+    [
+        pytest.param(
+            [Candidate("a", exclusive_group="g"), Candidate("u", exclusive_group="g")],
+            {"a": 10},
+            frozenset({"u"}),
+            NONE,
+            "u",
+            "exclusive_route",
+            id="exclusive-beats-unknown",
+        ),
+        pytest.param(
+            [Candidate(a) for a in "abc"] + [Candidate("u")],
+            {"a": 30, "b": 20, "c": 10, "u": 0},
+            frozenset({"u"}),
+            NONE,
+            "u",
+            "unknown_value",
+            id="unknown-beats-adds-nothing",
+        ),
+        pytest.param(
+            [Candidate("a"), Candidate("p"), Candidate("d", ("p",))],
+            {"a": 10, "p": 0, "d": 0},
+            NONE,
+            NONE,
+            "d",
+            "adds_nothing",
+            id="adds-nothing-wherever-it-fits-beats-prerequisite-slot",
+        ),
+        pytest.param(
+            [Candidate("a"), Candidate("d", ("awarded",))],
+            {"a": 10, "d": 0},
+            NONE,
+            frozenset({"awarded"}),
+            "d",
+            "adds_nothing",
+            id="adds-nothing-on-top-with-a-satisfied-prerequisite",
+        ),
+        pytest.param(
+            [Candidate("a"), Candidate("b"), Candidate("p"), Candidate("d", ("p",))],
+            {"a": 30, "b": 20, "p": 0, "d": 15},
+            NONE,
+            NONE,
+            "d",
+            "prerequisite_slot",
+            id="prerequisite-costs-a-slot-worth-more",
+        ),
+        pytest.param(
+            [
+                Candidate("a"),
+                Candidate("b"),
+                Candidate("c"),
+                Candidate("p"),
+                Candidate("d", ("p",)),
+            ],
+            {"a": 10, "b": 10, "c": 10, "p": 10, "d": 10},
+            NONE,
+            NONE,
+            "d",
+            "lower_value",
+            id="prerequisite-tie-is-lower-value-not-a-slot",
+        ),
+    ],
+)
+def test_reason_precedence(candidates, values, unknown, satisfied, entitlement, reason):
+    selection = select(candidates, satisfied, additive(values, unknown, {"d": {"p"}}), 3)
+    assert entitlement not in selection.plan
+    assert selection.alternatives[entitlement].reason == reason
+
+
+def test_adds_nothing_wherever_it_fits_has_no_plan_or_versus():
+    candidates = [Candidate("a"), Candidate("p"), Candidate("d", ("p",))]
+    alternative = select(candidates, NONE, additive({"a": 10, "p": 0, "d": 0})).alternatives["d"]
+    # Before, a prerequisite with no contributing plan read as "no sequence fits".
+    assert alternative.reason == "adds_nothing"
+    assert alternative.plan is None and alternative.versus == ()
+
+
+def test_prerequisite_slot_with_no_feasible_plan_only_when_the_closure_is_too_long():
+    candidates = [Candidate("a"), Candidate("b", ("a",)), Candidate("c", ("b",))]
+    values = additive(dict.fromkeys("abc", 10))
+    assert select(candidates, NONE, values, 2).alternatives["c"].reason == "prerequisite_slot"
+    assert select(candidates, NONE, values, 2).alternatives["c"].plan is None
+    assert select(candidates, NONE, values, 3).plan == ("a", "b", "c")
