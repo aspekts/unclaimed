@@ -193,7 +193,7 @@
         "badge": "curated_official_rule",
         "effective_from": null,
         "effective_to": null,
-        "licence": "OGL-UK-3.0",
+        "licence": "Ofcom copyright",
         "role": "decision_data"
       },
       {
@@ -324,7 +324,7 @@
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
-      "licence": "OGL-UK-3.0",
+      "licence": "Ofcom copyright",
       "role": "decision_data"
     },
     {
