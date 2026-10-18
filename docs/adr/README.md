@@ -15,3 +15,5 @@ Status: documentation only; implementation and datasets are not present.
 [ADR 0010](0010-shared-engine-split.md) records the agreed shared-engine split between Marcus and Kay and the hybrid rule pack (hashed JSON data plus reviewed Python predicates).
 
 [ADR 0011](0011-q3-trace-contract.md) records which existing response fields carry the Q3 explanation for the frontend; no public trace API is added.
+
+[ADR 0012](0012-explain-trade-offs.md) keeps the single value objective but makes the engine show its working: runner-up plans with reasons (`trade_offs[]`), the number of portfolios compared, no silent omissions and questions ordered by decision impact.
