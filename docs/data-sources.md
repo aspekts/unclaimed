@@ -1,6 +1,6 @@
 # Sources, provenance and refresh
 
-Design register dated **17 October 2026**. No snapshots are committed. “Review-verified” means the supplied independent review checked the fact; it does not mean an encoded rule or software passes. Additional official pages were checked during this revision where accessible. Dates below are evidence/check dates unless a publisher date is explicit. Unknown effective dates must remain unknown until a rule owner verifies them.
+Design register dated **17 October 2026**. Hashed Scottish Government band-bill and Ofcom social-tariff snapshots are committed in [`data/sources`](../data/sources/README.md); their provenance record was two-person reviewed on 18 October 2026, but each snapshot stays **Unverified — check before build** until a separate change flips its `verification`. “Review-verified” means the supplied independent review checked the fact; it does not mean an encoded rule or software passes. Additional official pages were checked during this revision where accessible. Dates below are evidence/check dates unless a publisher date is explicit. Unknown effective dates must remain unknown until a rule owner verifies them.
 
 ## Calculation provider (separate from data sources)
 
