@@ -65,7 +65,7 @@
       },
       {
         "id": "ctr-scotland-regulations-2021",
-        "url": "https://www.legislation.gov.uk/ssi/2021/249/contents",
+        "url": "https://www.legislation.gov.uk/ssi/2021/249/regulation/20",
         "last_checked_at": "2026-10-17T00:00:00+00:00",
         "verification": "unverified_check_before_build",
         "badge": "curated_official_rule",
@@ -98,7 +98,7 @@
       },
       {
         "id": "transport-scotland-ypfbt",
-        "url": "https://www.transport.gov.scot/concessionary-travel/young-persons-free-bus-travel-scheme/",
+        "url": "https://transport.gov.scot/concessionary-travel/under-22s-free-bus-travel",
         "last_checked_at": "2026-10-17T00:00:00+00:00",
         "verification": "unverified_check_before_build",
         "badge": "curated_official_rule",
@@ -115,7 +115,7 @@
         "badge": "curated_official_rule",
         "effective_from": null,
         "effective_to": null,
-        "licence": "OGL-UK-3.0",
+        "licence": "Ofcom copyright (not OGL): free reproduction if accurate, not misleading, acknowledged as Ofcom copyright",
         "role": "decision_data"
       }
     ],
@@ -186,7 +186,7 @@
     },
     {
       "id": "ctr-scotland-regulations-2021",
-      "url": "https://www.legislation.gov.uk/ssi/2021/249/contents",
+      "url": "https://www.legislation.gov.uk/ssi/2021/249/regulation/20",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
       "verification": "unverified_check_before_build",
       "badge": "curated_official_rule",
@@ -219,7 +219,7 @@
     },
     {
       "id": "transport-scotland-ypfbt",
-      "url": "https://www.transport.gov.scot/concessionary-travel/young-persons-free-bus-travel-scheme/",
+      "url": "https://transport.gov.scot/concessionary-travel/under-22s-free-bus-travel",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
       "verification": "unverified_check_before_build",
       "badge": "curated_official_rule",
@@ -236,7 +236,7 @@
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
-      "licence": "OGL-UK-3.0",
+      "licence": "Ofcom copyright (not OGL): free reproduction if accurate, not misleading, acknowledged as Ofcom copyright",
       "role": "decision_data"
     }
   ],

@@ -22,6 +22,7 @@ from decision.contract import Detail
 from decision.envelope import NO_STORE, ApiError, Code, envelope, error, error_response, respond
 from decision.rate_limit import RateLimiter, RateLimitMiddleware
 from decision.validation import read_json, reject_query, validate_body
+from integration.health import aggregate
 from integration.policyengine import AdapterError, CalculationProvider, make_provider
 from integration.sources.types import CouncilResolver, SourceError
 
@@ -179,10 +180,15 @@ def create_app(
     @app.get("/v1/sources/health")
     async def source_health(request: Request):
         reject_query(request)
-        sources = [app.state.provider.health().as_source()]
-        sources += [deps.band_bills.health(), deps.offers.health(), resolver.health()]
-        # Evidence-based (ADR 0007 Q7): no available, verified calculation source yet.
-        degraded = any(s["status"] != "available" for s in sources)
+        # Roles stay internal; integration.health decides what counts towards `degraded`.
+        sources, degraded = aggregate(
+            [
+                (app.state.provider.health().as_source(), "calculation_provider"),
+                (deps.band_bills.health(), "decision_data"),
+                (deps.offers.health(), "decision_data"),
+                (resolver.health(), "decision_data"),
+            ]
+        )
         return respond(envelope({"sources": sources}, degraded=degraded))
 
     return app
