@@ -1,6 +1,6 @@
 # Frontend PRD
 
-17 October 2026 · Owners: Abdu (`abdurazzag`) and Sophina (`sophinaa`) · Design and engineering acceptance plan; implementation pending.
+17 October 2026 · Owners: Abdu (`abdurazzag`) and Sophina (`sophinaa`) · Design and engineering acceptance plan; implementation in progress in [`apps/web/`](../../apps/web/README.md), acceptance criteria below still open.
 
 ## Outcome, scope and ownership
 
