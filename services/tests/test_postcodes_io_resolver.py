@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import traceback
 
 import httpx
 import pytest
@@ -51,6 +52,11 @@ def unreachable(exc_type: type[httpx.TransportError]) -> httpx.TransportError:
 
 def leaked(text: str) -> bool:
     return any(form.lower() in text.lower() for form in POSTCODE_FORMS)
+
+
+def printed(error: BaseException) -> str:
+    """What a traceback or logger.exception would show, chained exceptions included."""
+    return "".join([*traceback.format_exception(error), *getattr(error, "issues", [])])
 
 
 # Glasgow, other council, no match
@@ -201,15 +207,17 @@ def test_a_transport_error_carrying_the_url_does_not_leak_the_postcode(exc_type)
     resolver, _ = build(unreachable(exc_type), unreachable(exc_type))
     with pytest.raises(SourceError) as caught:
         resolver.resolve(POSTCODE)
-    assert caught.value.__cause__ is None  # the original error holds the request URL
-    assert not leaked(" ".join([str(caught.value), repr(caught.value), *caught.value.issues]))
+    # The original error holds the request URL: it must be neither the cause nor the
+    # implicit context a traceback prints ("During handling of the above exception").
+    assert caught.value.__cause__ is None and caught.value.__suppress_context__
+    assert not leaked(printed(caught.value))
 
 
 def test_a_malformed_reply_does_not_leak_the_postcode():
     resolver, _ = build(httpx.Response(200, json={"status": 200, "echo": POSTCODE}))
     with pytest.raises(SourceError) as caught:
         resolver.resolve(POSTCODE)
-    assert not leaked(" ".join([str(caught.value), repr(caught.value), *caught.value.issues]))
+    assert not leaked(printed(caught.value))
 
 
 @pytest.mark.parametrize(
@@ -225,13 +233,15 @@ def test_a_malformed_reply_does_not_leak_the_postcode():
 )
 def test_the_postcode_is_never_logged_or_printed(caplog, capsys, outcome):
     caplog.set_level(logging.DEBUG)
+    # httpx logs every request URL at INFO, mock transport or not. create_app mutes it to
+    # WARNING (end to end in test_privacy.py); pin that here so this checks the resolver's
+    # own output and does not depend on decision.app having been imported.
+    caplog.set_level(logging.WARNING, logger="httpx")
     resolver, _ = build(*outcome)
     with contextlib.suppress(SourceError):
         resolver.resolve(POSTCODE)
     out, err = capsys.readouterr()
     records = [f"{r.getMessage()} {r.args!r} {r.exc_text or ''}" for r in caplog.records]
-    # httpx logs request lines (with the URL) at INFO; the resolver's own client is mocked,
-    # so any record naming the postcode would be the resolver's doing.
     assert not leaked("\n".join([*records, out, err]))
 
 
