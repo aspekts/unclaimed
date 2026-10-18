@@ -348,10 +348,18 @@
     },
     {
       "id": "student-ctr-other-exception",
-      "prompt": "Do any of these apply to you: you or your partner get PIP, Adult Disability Payment, DLA, Attendance Allowance or a similar disability benefit, or are registered blind; you have been assessed as unable to work, or as having limited capability for work, for at least 28 weeks in a row; you are under 21 (or turned 21 during your course) and your course is not higher education, such as a degree; a council has placed a child with you and you have no partner; your partner is also a full-time student and is responsible for a child; or you get extra student support because you are deaf?",
-      "why": "Council Tax Reduction has more student exceptions than Universal Credit. If you are not sure, skip this: Council Tax Reduction is then shown as uncertain, not ruled out.",
+      "prompt": "Does one of these apply to you? Pick any one that does, or None of these.",
+      "why": "Council Tax Reduction has more student exceptions than Universal Credit, and any one of them is enough. If you are not sure, skip this: Council Tax Reduction is then shown as uncertain, not ruled out.",
       "can_skip": true,
-      "choices": []
+      "choices": [
+        "You or your partner get PIP, Adult Disability Payment, DLA, Attendance Allowance or a similar disability benefit, or are registered blind",
+        "You have been assessed as unable to work, or as having limited capability for work, for at least 28 weeks in a row",
+        "You are under 21 (or turned 21 during your course) and your course is not higher education, such as a degree",
+        "A council has placed a child with you and you have no partner",
+        "Your partner is also a full-time student and is responsible for a child",
+        "You get extra student support because you are deaf",
+        "None of these"
+      ]
     },
     {
       "id": "student-funding-annual-pence",
@@ -469,7 +477,7 @@
       "prerequisite_ids": [],
       "predicates": [
         "Full-time students are generally excluded from Council Tax Reduction unless an exception applies, such as a Universal Credit award, being a lone parent, responsibility for a child, disability or another reg 20(3)(c)-(j) exception (an optional question).",
-        "An unanswered or skipped exception question leaves CTR unknown; only a confirmed no excludes.",
+        "An unanswered or skipped exception question leaves CTR unknown; only a confirmed no, or None of these, excludes.",
         "Enforced in the input plan: the model has no CTR eligibility input."
       ],
       "explanation_template": "Your student status is compared with the Scottish Council Tax Reduction student rule.",
@@ -483,7 +491,8 @@
           "student-disability-exception",
           "student-ctr-other-exception"
         ],
-        "lone_parent_max_child_age": 15
+        "lone_parent_max_child_age": 15,
+        "no_exception_choice": "None of these"
       },
       "review": {
         "drafted": "2026-10-18",
@@ -534,7 +543,8 @@
           "student-disability-exception",
           "student-ctr-other-exception"
         ],
-        "lone_parent_max_child_age": 15
+        "lone_parent_max_child_age": 15,
+        "no_exception_choice": "None of these"
       },
       "review": {
         "drafted": "2026-10-18",
