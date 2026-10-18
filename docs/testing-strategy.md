@@ -1,6 +1,6 @@
 # Testing strategy
 
-Status: acceptance plan only. No executable tests, lint jobs or application exist. Documentation checks do not fulfil the brief's software test requirements.
+Status: acceptance plan, partly implemented. `services/tests/` holds offline backend tests, run in CI by [`services.yml`](../.github/workflows/services.yml) with `ruff check`, `ruff format --check` and `pytest` on recorded synthetic fixtures. Opt-in local PolicyEngine parity tests (`-m policyengine`) are not run in CI. [`web.yml`](../.github/workflows/web.yml) runs the frontend's lint, type checks, unit and contract tests (`apps/web/lib/*.test.ts`) and build, and [`secret-scan.yml`](../.github/workflows/secret-scan.yml) runs gitleaks over all history. One performance run of `scripts/measure_api.py` is recorded in [services/README.md](../services/README.md#privacy-and-performance-checks), not yet confirmed as the demo laptop. There are no automated accessibility or browser end-to-end tests and no usability sessions yet, and the build gate below is unmet. Documentation checks do not fulfil the brief's software test requirements.
 
 | Level | Cases | Pass condition / owner |
 | --- | --- | --- |
@@ -23,7 +23,9 @@ Pedro owns user testing: run quick student tests, seek a money adviser’s revie
 
 Usability gate: in five Jamie-like parent proxy sessions, at least four identify their next actions and explain one condition without help within three minutes. Alex is a secondary same-engine check. Compare against opening the underlying sources; ask which uncertainty remains. Treat this as a target, not a completed study.
 
-## Mandatory golden and end-to-end cases (not implemented)
+## Mandatory golden and end-to-end cases
+
+Backend status, 18 October 2026: most cases below are encoded as offline tests in `services/tests/test_golden_cases.py` (through the real orchestration), `test_portfolio.py` (subsets, slots, exclusive groups, effort ties) and `test_policyengine_adapter.py` (metadata and null-output checks). `test_six_groups.py` drives each of the six groups through the public API on an eligible, an ineligible and an unknown path, against both the stand-in and the Glasgow 2026/27 pack. The tests replay recorded synthetic fixtures; they do not resolve the rule-review items still open (#34–#36), and there is no automated end-to-end test through the frontend. The CTR comparison is recorded in the [independent CTR check](validation/ctr-independent-check.md).
 
 | Case | Expected assertion |
 | --- | --- |
