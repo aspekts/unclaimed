@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Unclaimed API — design only",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "description": "Design only: no server or snapshots exist. JSON syntax is valid YAML 1.2. Review this contract before implementation. All examples are synthetic. Every response uses {data, errors[], degraded, provenance[], engine_version, snapshot_id}. Complete success has errors=[]; partial data has errors and degraded=true; fatal failure has data=null and nonempty errors. Nullable engine_version identifies our decision engine build, not the PE model_version; snapshot_id identifies the immutable combined rule/data/metadata manifest, null if unavailable. No stored assessment IDs. Money is integer GBP pence. Unknown is never zero. Runtime validates joint ranges, source/rule references, dependencies/exclusive groups, selected-portfolio totals, question consistency, typed answer registry and household relationships. PE enums/entities are validated against pinned metadata and any null requested output is an adapter error even with status:ok. Offline mode supports only labelled synthetic bundled profiles, otherwise 422. Core scope: UC, SCP, CTR, council-tax exemption/SPD, broadband tariff and free bus travel. Financial products remain unranked information excluded from headline. Estimates are not determinations. Runtime also enforces effort lower<=upper and expected-value/probability consistency; a conditional application is not an awarded prerequisite."
   },
   "servers": [
@@ -457,7 +457,7 @@
       "post": {
         "operationId": "nextQuestion",
         "summary": "Choose a question using the current facts",
-        "description": "Returns the highest-impact missing question: changes_plan before changes_amount before completes_evidence, with rule-pack order breaking ties. Answered and skipped questions are excluded. When complete is true, question is null.",
+        "description": "Returns the highest-impact missing question: changes_plan before changes_amount before completes_evidence, with rule-pack order breaking ties. Answered and skipped questions are excluded. Supplied answers are replayed in asking order: those the replay uses are listed in settled_question_ids, and those that no longer apply are ignored and listed in stale_question_ids (ADR 0014). When complete is true, question is null.",
         "responses": {
           "200": {
             "description": "Successful response; may contain partial results.",
@@ -486,7 +486,9 @@
                       "can_skip": true,
                       "decision_impact": "changes_plan",
                       "impact_note": "Your answer could change which three we recommend."
-                    }
+                    },
+                    "settled_question_ids": [],
+                    "stale_question_ids": []
                   },
                   "errors": [],
                   "degraded": true,
@@ -2572,11 +2574,33 @@
                 "type": "null"
               }
             ]
+          },
+          "settled_question_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "maxItems": 100,
+            "uniqueItems": true,
+            "description": "Answered and skipped follow-up questions the engine used, in the order it would ask them (ADR 0014). The returned question is never one of them."
+          },
+          "stale_question_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "maxItems": 100,
+            "uniqueItems": true,
+            "description": "Supplied follow-up answers or skips that no longer apply after earlier answers or facts changed. They were ignored; clients should drop them. These repeat the client's own question IDs, not a predicate trace (ADR 0011). A question that becomes relevant again is asked afresh."
           }
         },
         "required": [
           "complete",
-          "question"
+          "question",
+          "settled_question_ids",
+          "stale_question_ids"
         ]
       },
       "Entitlement": {
