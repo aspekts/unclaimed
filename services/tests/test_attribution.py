@@ -24,9 +24,17 @@ def _pack_source_ids() -> list[str]:
     return [s["id"] for s in sources if s["badge"] != "synthetic"]
 
 
+# Verification records describe the snapshots' sources; they are not cited themselves.
+VERIFICATION_RECORDS = {"offers/provider-checks.json", "source-provenance.json"}
+
+
 def _snapshot_source_ids() -> list[str]:
     files = _load(DATA / "sources" / "manifest.json")["files"]
-    snapshots = [_load(DATA / "sources" / f) for f in files if f.endswith(".json")]
+    snapshots = [
+        _load(DATA / "sources" / f)
+        for f in files
+        if f.endswith(".json") and f not in VERIFICATION_RECORDS
+    ]
     return [s["source"]["id"] for s in snapshots]
 
 
