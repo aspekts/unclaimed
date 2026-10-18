@@ -135,6 +135,7 @@ class _Context:
     candidates: dict[str, Candidate] = field(default_factory=dict)
     awarded: set[str] = field(default_factory=set)
     in_baseline: set[str] = field(default_factory=set)  # awarded, pending or already claimed
+    settled: set[str] = field(default_factory=set)  # no gate answer can change these
     disputed: set[str] = field(default_factory=set)  # amounts withheld below the upper bound
     disabled: set[str] = field(default_factory=set)  # gating rule not in effect on the day
     # Never valued in any scenario: disabled, an undetermined liability route, or every
@@ -298,7 +299,7 @@ def _candidates(ctx: _Context, offers: OfferCatalogue) -> None:
     exempt = (determined and route.adverse == route.favourable == "exempt") or (
         ctx.existing_route == "exempt"
     )
-    if exempt or household.council_tax.get("liable") is False:
+    if exempt or household.not_liable:
         # Liability is zero whatever an open CTR gate says, so this replaces its unresolved
         # row. A gate exclusion already records the same zero and is kept.
         if CTR not in excluded:
@@ -331,10 +332,12 @@ def _candidates(ctx: _Context, offers: OfferCatalogue) -> None:
         ctx.omitted |= set(CORE)
         ctx.candidates.clear()
         ctx.assumptions.append("Only Glasgow City is covered, so no entitlements were assessed.")
-    if CTR not in ctx.candidates:
-        # Settled, already claimed or impossible: no CTR gate answer can change the outcome,
-        # so its questions are not asked for CTR (the UC gate still asks the shared ones).
-        ctx.evaluations[CTR] = replace(ctx.evaluations[CTR], missing=())
+    # No gate answer can change an excluded, awarded or unassessed entitlement, so its gate's
+    # questions are not asked for it. The gate itself is kept as evaluated. A claimed or
+    # pending award is not settled: an open gate still brackets its modelled amount.
+    ctx.settled = excluded | ctx.awarded
+    if household.council != "GLASGOW_CITY":
+        ctx.settled |= set(CORE)
 
 
 def _gate_reconciliations(ctx: _Context, excluded: set[str]) -> None:
@@ -912,6 +915,8 @@ def question_impacts(request: dict[str, Any], deps: Dependencies) -> dict[str, s
         impacts[question] = min(impacts.get(question, impact), impact, key=IMPACT_ORDER.index)
 
     for entitlement in set(ctx.candidates) | {UC, CTR}:
+        if entitlement in ctx.settled:
+            continue
         evaluation = ctx.evaluations[entitlement]
         impact = "completes_evidence"
         if entitlement in ctx.candidates and entitlement not in ctx.disabled:

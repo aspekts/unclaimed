@@ -13,6 +13,7 @@ from datetime import date
 
 import pytest
 
+from decision.answers import CTR_OTHER_EXCEPTIONS, NO_CTR_EXCEPTION, REGISTRY
 from decision.household import Household
 from decision.rules import glasgow
 from decision.rules.loader import RULES_DIR
@@ -100,7 +101,7 @@ def gates(pack, people, answers=(), **extra):
 
 CTR_EXCEPTIONS = ("student-dependent-child", "student-disability-exception")
 OTHER_CTR = "student-ctr-other-exception"
-CTR_NO = dict.fromkeys((*CTR_EXCEPTIONS, OTHER_CTR), False)
+CTR_NO = dict.fromkeys(CTR_EXCEPTIONS, False) | {OTHER_CTR: NO_CTR_EXCEPTION}
 
 
 def test_uc_excludes_a_sole_student_without_exceptions(pack):
@@ -169,19 +170,30 @@ def test_ctr_couple_of_students_without_exception_is_excluded(pack):
     assert gates(pack, people, CTR_NO).ctr.status == "fail"
 
 
-# The optional reg 20(3)(c)-(j) question: yes excepts, no excludes, unanswered is unknown.
+# The optional reg 20(3)(c)-(j) question: any listed exception excepts, "None of these"
+# excludes, unanswered is unknown. Gate outcomes are pinned here; the assessment and API
+# consequences are in test_ctr_other_exception.py.
 
 
-def test_ctr_other_exception_yes_passes_ctr_only_and_counts_student_income(pack):
-    answers = CTR_NO | {OTHER_CTR: True, "other-student-uc-exception": False}
+@pytest.mark.parametrize("choice", CTR_OTHER_EXCEPTIONS[:-1])
+def test_ctr_other_exception_any_listed_choice_passes_ctr_only_and_counts_student_income(
+    pack, choice
+):
+    answers = CTR_NO | {OTHER_CTR: choice, "other-student-uc-exception": False}
     result = gates(pack, [person("a", 20, student=True)], answers)
     assert (result.ctr.status, result.uc.status) == ("pass", "fail")
     assert result.student_income_unmodelled is True
 
 
-def test_ctr_other_exception_no_excludes(pack):
+def test_ctr_other_exception_none_of_these_excludes(pack):
     ctr = gates(pack, [person("a", 20, student=True)], CTR_NO).ctr
     assert ctr.status == "fail"
+
+
+def test_ctr_other_exception_choices_match_the_answer_registry():
+    (question,) = [q for q in raw_pack()["questions"] if q["id"] == OTHER_CTR]
+    assert tuple(question["choices"]) == CTR_OTHER_EXCEPTIONS == REGISTRY[OTHER_CTR].choices
+    assert CTR_OTHER_EXCEPTIONS[-1] == NO_CTR_EXCEPTION
 
 
 @pytest.mark.parametrize("value", [None, "omitted"], ids=["null", "skipped"])

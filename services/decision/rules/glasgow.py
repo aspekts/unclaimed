@@ -38,8 +38,11 @@ def _ev(rule: RuleData, status, reason, missing: Iterable[str] = ()) -> Evaluati
     return Evaluation(status, (rule.id,), reason, tuple(missing))
 
 
-def _any_true(household: Household, question_ids: Iterable[str]) -> bool:
-    return any(household.answer(q) is True for q in question_ids)
+def _excepted(household: Household, rule: RuleData) -> bool:
+    """Any exception answered yes, or a listed exception chosen (not the "none" choice)."""
+    none = rule.params.get("no_exception_choice")
+    answers = (household.answer(q) for q in rule.params["exception_question_ids"])
+    return any(a is True or (isinstance(a, str) and a != none) for a in answers)
 
 
 def _unanswered(household: Household, question_ids: Iterable[str]) -> list[str]:
@@ -76,11 +79,10 @@ def _ctr_award_or_lone_parent(household: Household, rule: RuleData) -> str | Non
 def _exception_outcome(
     household: Household, rule: RuleData, label: str, extra_exception: str | None = None
 ) -> Evaluation:
-    exceptions = rule.params["exception_question_ids"]
-    if extra_exception or _any_true(household, exceptions):
+    if extra_exception or _excepted(household, rule):
         reason = extra_exception or f"A student exception applies ({label})."
         return _ev(rule, "pass", reason)
-    missing = _unanswered(household, exceptions)
+    missing = _unanswered(household, rule.params["exception_question_ids"])
     if missing:
         return _ev(rule, "unknown", f"Student exceptions are not answered ({label}).", missing)
     return _ev(rule, "fail", f"Full-time students without an exception are excluded ({label}).")
@@ -103,8 +105,9 @@ def ctr_student_gate(household: Household, rule: RuleData) -> Evaluation:
 
     Wider than the UC rule: a full-time student is also not excluded if they have an award of
     Universal Credit, or are a lone parent. The other exceptions are asked as responsibility
-    for a child, disability, and one optional question for the rest of (3)(c)-(j). That
-    question is unanswered (so CTR is unknown, never excluded) until answered no.
+    for a child, disability, and one optional choice question for the rest of (3)(c)-(j). Any
+    listed choice excepts; that question leaves CTR unknown, never excluded, until answered
+    "None of these".
     """
     exception = _ctr_award_or_lone_parent(household, rule)
     return _student_status(household, rule, "CTR") or _exception_outcome(
@@ -122,8 +125,7 @@ def student_income(household: Household, rule: RuleData) -> Evaluation:
     """
     claimants_study = any(p.full_time_student for p in household.claimants)
     excepted = claimants_study and (
-        _any_true(household, rule.params["exception_question_ids"])
-        or _ctr_award_or_lone_parent(household, rule) is not None
+        _excepted(household, rule) or _ctr_award_or_lone_parent(household, rule) is not None
     )
     question = rule.params["funding_question_id"]
     funding = household.answer(question)
@@ -155,7 +157,7 @@ def council_tax_route(household: Household, rule: RuleData) -> LiabilityRoute:
             return "exempt"
         return "single_person_discount" if counted == 1 else "none"
 
-    if household.council_tax.get("liable") is False:
+    if household.not_liable:
         return result("none", "none", "pass", "The household is not liable.")
     adults = [p for p in household.people if p.age >= rule.params["adult_age"]]
     students = sum(p.full_time_student is True for p in adults)
