@@ -22,14 +22,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px;
+  min-height: 36px;
+  padding: 0 12px;
   border-radius: 4px;
-  background: var(--blue-tint);
-  color: var(--blue-deep);
-  font-size: 14px;
+  background: var(--tint);
+  color: var(--text-strong);
+  font-size: 15px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 .title {
   font-size: clamp(36px, 8vw, 52px);
