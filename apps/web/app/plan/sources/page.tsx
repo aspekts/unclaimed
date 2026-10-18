@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import s from "@/components/plan.module.css";
 import shell from "@/components/shell.module.css";
 import { sourcesHealth } from "@/lib/api";
+import { sourceTitle } from "@/lib/copy";
 import type { SourceHealth } from "@/lib/types";
 
 const STATUS = {
@@ -33,7 +34,7 @@ export default function Sources() {
   const available = rows.filter((r) => r.status === "available").length;
 
   return (
-    <Dialog open onClose={close} variant="modal" labelledBy="sources-title" width={820}>
+    <Dialog open onClose={close} variant="modal" labelledBy="sources-title" width={820} returnFocus={() => document.getElementById("sources-link")}>
       <div className={shell.modalBody}>
         <div className={shell.modalHead}>
           <div>
@@ -82,7 +83,10 @@ export default function Sources() {
                     const st = STATUS[r.status];
                     return (
                       <tr key={r.source_id}>
-                        <th scope="row">{r.source_id}</th>
+                        <th scope="row">
+                          {sourceTitle(r.source_id)}
+                          {sourceTitle(r.source_id) !== r.source_id && <span className={s.sourceId}>{r.source_id}</span>}
+                        </th>
                         <td>
                           <span className={`chip ${st.chip}`}>
                             <Icon name={st.icon} size={14} stroke={2.4} />
@@ -97,6 +101,32 @@ export default function Sources() {
                 </tbody>
               </table>
             </div>
+            {/* Same rows, stacked, for narrow screens (the table is hidden there). */}
+            <ul className={s.sourceRows} aria-label="Status of each source">
+              {rows.map((r) => {
+                const st = STATUS[r.status];
+                return (
+                  <li key={r.source_id}>
+                    <strong>
+                      {sourceTitle(r.source_id)}
+                      {sourceTitle(r.source_id) !== r.source_id && <span className={s.sourceId}>{r.source_id}</span>}
+                    </strong>
+                    <span>
+                      <span className={`chip ${st.chip}`}>
+                        <Icon name={st.icon} size={14} stroke={2.4} />
+                        {st.label}
+                      </span>
+                    </span>
+                    <dl>
+                      <dt>Last checked</dt>
+                      <dd>{when(r.checked_at)}</dd>
+                      <dt>Version</dt>
+                      <dd>{r.version ?? "Not available"}</dd>
+                    </dl>
+                  </li>
+                );
+              })}
+            </ul>
           </>
         )}
 
