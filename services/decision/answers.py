@@ -64,6 +64,8 @@ REGISTRY: dict[str, AnswerType] = {
             "student-disability-exception",
             "other-student-uc-exception",
             "student-ctr-other-exception",
+            "student-limited-capability-before-course",
+            "scp-claimant-sole-named-benefit",
             "council-tax-liable",
             "all-occupants-full-time-students",
             "railcard-already-held",

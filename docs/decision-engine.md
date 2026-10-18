@@ -48,7 +48,7 @@ region chooses Scotland's CTR scheme; local_authority does not. The supplied Jam
 
 | IDs | Value type / units or choices |
 | --- | --- |
-| student-dependent-child, student-disability-exception, other-student-uc-exception | Boolean; incomplete legal exception mapping blocks confident exclusion |
+| student-dependent-child, student-disability-exception, other-student-uc-exception, student-ctr-other-exception, student-limited-capability-before-course, scp-claimant-sole-named-benefit | Boolean; incomplete legal exception mapping blocks confident exclusion |
 | student-course-start, student-course-end | ISO date string |
 | student-funding-annual-pence, household-other-income-annual-pence | Non-negative integer GBP pence |
 | non-disregarded-adult-count, caring-hours-weekly | Non-negative integer; adults ≤10; caring hours ≤168 |

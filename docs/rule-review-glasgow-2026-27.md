@@ -32,4 +32,4 @@ Issue #11. Draft evidence prepared 2026-10-18 against primary sources. **No rule
 
 ## Proposed registry question IDs (for a separate `decision/answers.py` PR)
 
-`student-ctr-other-exception` (reg 20(3)(c)-(j)) is added by issue #33. Remaining candidates, each a boolean for Marcus to review under Q4 (issue #38): `student-limited-capability-before-course` (splits the UC disability test), `scp-claimant-sole-named-benefit` (Pension Credit, Income Support, income-related ESA), and `student-lone-parent` only if the household facts cannot derive it.
+`student-ctr-other-exception` (reg 20(3)(c)-(j)) is added by issue #33. Issue #38 registers `student-limited-capability-before-course` (splits the UC disability test) and `scp-claimant-sole-named-benefit` (Pension Credit, Income Support, income-related ESA) as booleans for Marcus to review under Q4; no rule asks them yet, pending the #35 decision. `student-lone-parent` stays unregistered unless the household facts cannot derive it.
