@@ -42,7 +42,10 @@ PROFILES: dict[str, dict[str, Any]] = {
         "rent_annual_pence": 540_000,
         "council_tax_annual_pence": BILL,
         "answers": _no(
-            "student-dependent-child", "student-disability-exception", "other-student-uc-exception"
+            "student-dependent-child",
+            "student-disability-exception",
+            "other-student-uc-exception",
+            "student-ctr-other-exception",
         ),
     },
     # Jamie with the official 2026/27 Glasgow band B charge instead of the illustrative bill.

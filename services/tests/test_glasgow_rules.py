@@ -98,6 +98,11 @@ def gates(pack, people, answers=(), **extra):
     return pack.student_gates(household(people, answers, **extra))
 
 
+CTR_EXCEPTIONS = ("student-dependent-child", "student-disability-exception")
+OTHER_CTR = "student-ctr-other-exception"
+CTR_NO = dict.fromkeys((*CTR_EXCEPTIONS, OTHER_CTR), False)
+
+
 def test_uc_excludes_a_sole_student_without_exceptions(pack):
     answers = {
         "student-dependent-child": False,
@@ -134,12 +139,11 @@ def test_uc_and_ctr_exceptions_pass_both_gates(pack, question):
 
 def test_ctr_passes_for_a_universal_credit_award_where_uc_gate_does_not(pack):
     # Reg 20(3)(a): a student with a UC award is not excluded from CTR.
-    answers = {q: False for q in ("student-dependent-child", "student-disability-exception")}
     awards = [{"entitlement_id": "universal-credit", "status": "awarded", "person_id": None}]
     result = gates(
         pack,
         [person("a", 20, student=True)],
-        answers | {"other-student-uc-exception": False},
+        CTR_NO | {"other-student-uc-exception": False},
         benefit_awards=awards,
     )
     assert result.ctr.status == "pass"
@@ -151,21 +155,49 @@ def test_ctr_lone_parent_needs_a_child_under_16(pack, age, expected):
     # Reg 2: a lone parent is responsible for a child or young person; an adult son is neither,
     # and a 16 to 19 year old is a young person only in non-advanced education (not asked).
     people = [person("a", 24, student=True), person("c", age, "child")]
-    answers = {"student-dependent-child": False, "student-disability-exception": False}
-    assert gates(pack, people, answers).ctr.status == expected
+    assert gates(pack, people, CTR_NO).ctr.status == expected
 
 
 def test_ctr_pending_universal_credit_is_not_an_award(pack):
-    answers = {"student-dependent-child": False, "student-disability-exception": False}
     awards = [{"entitlement_id": "universal-credit", "status": "pending", "person_id": None}]
-    result = gates(pack, [person("a", 20, student=True)], answers, benefit_awards=awards)
+    result = gates(pack, [person("a", 20, student=True)], CTR_NO, benefit_awards=awards)
     assert result.ctr.status == "fail"
 
 
 def test_ctr_couple_of_students_without_exception_is_excluded(pack):
     people = [person("a", 24, student=True), person("b", 25, "partner", student=True)]
-    answers = {"student-dependent-child": False, "student-disability-exception": False}
-    assert gates(pack, people, answers).ctr.status == "fail"
+    assert gates(pack, people, CTR_NO).ctr.status == "fail"
+
+
+# The optional reg 20(3)(c)-(j) question: yes excepts, no excludes, unanswered is unknown.
+
+
+def test_ctr_other_exception_yes_passes_ctr_only_and_counts_student_income(pack):
+    answers = CTR_NO | {OTHER_CTR: True, "other-student-uc-exception": False}
+    result = gates(pack, [person("a", 20, student=True)], answers)
+    assert (result.ctr.status, result.uc.status) == ("pass", "fail")
+    assert result.student_income_unmodelled is True
+
+
+def test_ctr_other_exception_no_excludes(pack):
+    ctr = gates(pack, [person("a", 20, student=True)], CTR_NO).ctr
+    assert ctr.status == "fail"
+
+
+@pytest.mark.parametrize("value", [None, "omitted"], ids=["null", "skipped"])
+def test_ctr_other_exception_unanswered_is_unknown_not_excluded(pack, value):
+    answers = dict.fromkeys(CTR_EXCEPTIONS, False)
+    if value is None:
+        answers[OTHER_CTR] = None
+    ctr = gates(pack, [person("a", 20, student=True)], answers).ctr
+    assert ctr.status == "unknown"
+    assert ctr.missing == (OTHER_CTR,)
+
+
+@pytest.mark.parametrize("question", CTR_EXCEPTIONS)
+def test_ctr_other_exception_is_not_missing_once_another_exception_applies(pack, question):
+    ctr = gates(pack, [person("a", 20, student=True)], {question: True}).ctr
+    assert ctr.status == "pass" and ctr.missing == ()
 
 
 def test_student_income_blocks_certainty_for_an_excepted_student(pack):

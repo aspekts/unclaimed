@@ -293,9 +293,10 @@ def _candidates(ctx: _Context, offers: OfferCatalogue) -> None:
     determined = not _route_undetermined(route)
     if determined and route.adverse == route.favourable == "none":
         excluded.add(RELIEF)  # no discount route exists for this household
-    if (determined and route.adverse == route.favourable == "exempt") or (
+    exempt = (determined and route.adverse == route.favourable == "exempt") or (
         ctx.existing_route == "exempt"
-    ):
+    )
+    if exempt or household.council_tax.get("liable") is False:
         # Liability is zero whatever an open CTR gate says, so this replaces its unresolved
         # row. A gate exclusion already records the same zero and is kept.
         if CTR not in excluded:
@@ -306,7 +307,9 @@ def _candidates(ctx: _Context, offers: OfferCatalogue) -> None:
                     None,
                     0,
                     "overridden",
-                    "Liability is zero after the exemption, so no reduction applies.",
+                    "Liability is zero after the exemption, so no reduction applies."
+                    if exempt
+                    else "The household is not liable for council tax, so no reduction applies.",
                     route.evaluation.rule_ids,
                 ),
             )
@@ -326,6 +329,10 @@ def _candidates(ctx: _Context, offers: OfferCatalogue) -> None:
         ctx.omitted |= set(CORE)
         ctx.candidates.clear()
         ctx.assumptions.append("Only Glasgow City is covered, so no entitlements were assessed.")
+    if CTR not in ctx.candidates:
+        # Settled, already claimed or impossible: no CTR gate answer can change the outcome,
+        # so its questions are not asked for CTR (the UC gate still asks the shared ones).
+        ctx.evaluations[CTR] = replace(ctx.evaluations[CTR], missing=())
 
 
 def _gate_reconciliations(ctx: _Context, excluded: set[str]) -> None:
