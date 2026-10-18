@@ -17,6 +17,7 @@ from decision.questions import next_question
 from decision.rules import glasgow
 from integration.policyengine import make_provider
 from integration.sources.snapshots import SnapshotBandBills, SnapshotOffers
+from tests.conftest import assert_contract
 
 OTHER_CTR = "student-ctr-other-exception"
 CTR = "council-tax-reduction"
@@ -174,3 +175,16 @@ def test_not_liable_excludes_ctr_whatever_the_gate_says():
     assert (row["status"], row["adjusted_annual_pence"]) == ("overridden", 0)
     assert "not liable" in row["reason"]
     assert CTR not in _context(body, deps()).candidates
+
+
+def test_served_as_an_optional_yes_no_question_through_the_api(client):
+    body = request()
+    del body["consent_hosted_calculation"]
+    response = client.post("/v1/questions/next", json=body)
+    question = assert_contract(response, "/v1/questions/next")["data"]["question"]
+    assert question["id"] == OTHER_CTR
+    assert (question["answer_type"], question["choices"], question["can_skip"]) == (
+        "boolean",
+        [],
+        True,
+    )
