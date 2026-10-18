@@ -6,6 +6,8 @@ Public data used by the Glasgow 2026-27 slice, with the attribution text the app
 
 > Contains public sector information licensed under the Open Government Licence v3.0. Sources: GOV.UK, legislation.gov.uk, mygov.scot, Transport Scotland and The Scottish Government (Council Tax by band 2026-27). Social tariff information © Ofcom copyright, from Ofcom's social tariffs page. Estimates use PolicyEngine UK (AGPL-3.0). Unclaimed is not official advice.
 
+In live mode, where the postcode lookup is used, add: Contains OS data © Crown copyright and database right; contains Royal Mail data © Royal Mail copyright and database right; source: Office for National Statistics licensed under the Open Government Licence v3.0.
+
 ## Sources
 
 | Source ID | Publisher | Used for | Licence | Status |
@@ -19,6 +21,7 @@ Public data used by the Glasgow 2026-27 slice, with the attribution text the app
 | `ofcom-social-tariffs-guidance` | Ofcom | Broadband social tariffs | Ofcom copyright, not OGL: reproduce accurately, not misleadingly, acknowledged as Ofcom copyright with the title ([copyright](https://www.ofcom.org.uk/about-ofcom/our-website/copyright)); the pack still says OGL v3 | pending #12 |
 | `gov-scot-council-tax-by-band-2026-27` | Scottish Government | Glasgow band bills (workbook committed unmodified) | OGL v3 | pending #12 |
 | `ofcom-social-tariffs` | Ofcom | Broadband offers snapshot (17 Scotland tariffs, page hash only) | as above; the snapshot still says OGL v3 | pending #12 |
+| `postcodes-io` | ONS via postcodes.io | Live postcode-to-council lookup only (not the offline demo) | OGL v3 (ONS Postcode Directory, with the OS and Royal Mail acknowledgements above); postcodes.io software MIT | pending #12 |
 | `policyengine` | PolicyEngine | Calculation estimates (not a decision-data source) | AGPL-3.0; source/distribution obligations apply | pinned 2.135.3 |
 
 Glasgow City Council pages block automated access and are linked, never copied or scraped.
