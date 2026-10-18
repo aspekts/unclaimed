@@ -1,0 +1,31 @@
+# The whole offline demo, no keys:  docker compose up --build  ->  http://localhost:3000
+# api: recorded PolicyEngine fixtures, committed snapshots and the synthetic postcode
+# resolver (G12 8QQ is Glasgow City; anything else falls back to choosing the council).
+# web: proxies /api/v1 to the api container; the browser only talks to port 3000.
+name: unclaimed
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+    environment:
+      UNCLAIMED_GEOGRAPHY: synthetic
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/v1/sources/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        UNCLAIMED_API_URL: http://api:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
