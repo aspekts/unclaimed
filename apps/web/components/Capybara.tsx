@@ -300,6 +300,8 @@ type Spec = {
   tilt?: number;
   /** Whole-body motion on hover. */
   motion?: "nod";
+  /** How long one autoplay holds the pose, ms. Defaults to PLAY_MS. */
+  play?: number;
   /** Tie over the arms, where a shoulder would otherwise cut across it. */
   tieFront?: boolean;
 };
@@ -307,7 +309,7 @@ type Spec = {
 const REST: Arm = { a: -24, len: 205 };
 
 const POSES: Record<Pose, Spec> = {
-  wave: { face: "happy", far: { a: -142, len: 190, open: true, motion: s.wave } },
+  wave: { face: "happy", play: 1100, far: { a: -142, len: 190, open: true, motion: s.wave } },
   pin: { face: "happy", far: { a: -155, len: 190, hold: PIN } },
   household: { face: "happy", tieFront: true, near: { a: 52, d: 18, open: true, merge: true }, far: { a: -52, d: -18, open: true, merge: true } },
   money: { face: "happy", prop: <g transform="translate(360 958) scale(1.3) translate(-348 -1092)">{COIN}</g>, near: { a: -57, len: 210 }, far: { a: 57, len: 212 } },
@@ -364,7 +366,7 @@ export function Peek({
   children,
 }: {
   pose: Pose;
-  autoplay?: boolean;
+  autoplay?: boolean | number;
   /**
    * A short clarification in a speech bubble to his left. Pass it (even empty) on screens that speak:
    * the room is then sized for a message, so one appearing never moves the card. Give it a `key` to pop
@@ -424,7 +426,7 @@ export function Capybara({
     let stop = 0;
     const play = () => {
       setAuto(true);
-      stop = window.setTimeout(() => setAuto(false), PLAY_MS);
+      stop = window.setTimeout(() => setAuto(false), p.play ?? PLAY_MS);
     };
     const first = window.setTimeout(play, 400);
     const every = window.setInterval(play, autoplay === true ? EVERY_MS : autoplay);
@@ -433,7 +435,7 @@ export function Capybara({
       clearInterval(every);
       clearTimeout(stop);
     };
-  }, [autoplay, pose]);
+  }, [autoplay, pose, p.play]);
 
   const armAt = (at: string, arm: Arm) =>
     arm.merge ? (

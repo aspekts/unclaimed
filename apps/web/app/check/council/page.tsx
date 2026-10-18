@@ -38,7 +38,7 @@ export default function CouncilStep() {
         )
       }
       errors={errors}
-      back="/"
+      back="/check/ready"
       onSubmit={() => {
         const found = validateCouncil(draft);
         setErrors(found);

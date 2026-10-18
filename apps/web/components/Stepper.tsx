@@ -19,6 +19,7 @@ const NUMBERED = 4; // the last two steps vary per household, so they have no nu
 export function Stepper() {
   const path = usePathname();
   const current = STEPS.findIndex((step) => step.href === path);
+  if (current < 0) return null; // e.g. /check/ready, the warm-up before step 1
 
   return (
     <>
