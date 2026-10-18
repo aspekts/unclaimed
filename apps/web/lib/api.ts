@@ -42,11 +42,23 @@ export function parseRetryAfter(value: string | null): number | undefined {
   return Number.isSafeInteger(seconds) ? seconds : undefined;
 }
 
-const rateLimits = new Map<string, { until: number; result: Extract<Result<unknown>, { network: false }> }>();
+// The API rate-limits per client, never per payload (services/decision/rate_limit.py). Every
+// request draws from a general bucket, and the expensive POSTs also draw from a shared stricter
+// one. So a 429 on any expensive POST pauses all of them, and a 429 on a GET (general bucket
+// empty) pauses everything. A POST's 429 can't say which bucket ran out, so GETs keep trying.
+type Bucket = "general" | "post";
+const EXPENSIVE_POSTS = new Set(["/assessments", "/questions/next"]);
+type Limit = { until: number; result: Extract<Result<unknown>, { network: false }> };
+const rateLimits = new Map<Bucket, Limit>();
+const bucketsFor = (path: string, post: boolean): Bucket[] =>
+  post && EXPENSIVE_POSTS.has(path) ? ["general", "post"] : ["general"];
 
 async function call<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<Result<T>> {
-  const limited = rateLimits.get(path);
-  if (limited && limited.until > Date.now())
+  const buckets = bucketsFor(path, body !== undefined);
+  let limited: Limit | undefined;
+  for (const limit of buckets.map((bucket) => rateLimits.get(bucket)))
+    if (limit && limit.until > Date.now() && limit.until > (limited?.until ?? 0)) limited = limit;
+  if (limited)
     return { ...limited.result, retryAfterSeconds: Math.ceil((limited.until - Date.now()) / 1000) } as Result<T>;
   try {
     const res = await fetch(`/api/v1${path}`, {
@@ -71,7 +83,7 @@ async function call<T>(path: string, body?: unknown, signal?: AbortSignal): Prom
       ...(res.status === 429 ? { retryAfterSeconds: parseRetryAfter(res.headers.get("Retry-After")) } : {}),
     };
     if (result.retryAfterSeconds !== undefined && result.retryAfterSeconds > 0)
-      rateLimits.set(path, { until: Date.now() + result.retryAfterSeconds * 1000, result });
+      rateLimits.set(buckets.at(-1)!, { until: Date.now() + result.retryAfterSeconds * 1000, result });
     return result;
   } catch (e) {
     if (signal?.aborted) throw e;
