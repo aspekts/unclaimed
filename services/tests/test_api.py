@@ -126,17 +126,25 @@ def test_health_reports_a_disabled_provider_as_unavailable():
     assert body["data"]["sources"][0]["status"] == "unavailable"
 
 
-@pytest.mark.parametrize("status", ["stale", "unavailable", "unknown"])
-def test_health_degrades_when_a_decision_source_is_not_available(status):
+@pytest.mark.parametrize(
+    ("status", "degraded"),
+    [("available", False), ("stale", True), ("unavailable", True), ("unknown", True)],
+)
+def test_health_degrades_when_a_decision_source_is_not_available(status, degraded):
     from fastapi.testclient import TestClient
+
+    from integration.policyengine import Health
 
     class Resolver:
         def health(self):
             return {"source_id": "geo", "status": status, "checked_at": None, "version": None}
 
-    with TestClient(create_app(make_provider("fixture"), resolver=Resolver())) as client:
+    # The fixture provider reports `unknown`; mark it available so only the resolver decides.
+    provider = make_provider("fixture")
+    provider.health = lambda: Health("available", provider.snapshot.model_version)
+    with TestClient(create_app(provider, resolver=Resolver())) as client:
         body = assert_contract(client.get("/v1/sources/health"), "/v1/sources/health")
-    assert body["degraded"] is True
+    assert body["degraded"] is degraded
     assert {"source_id": "geo", "status": status, "checked_at": None, "version": None} in body[
         "data"
     ]["sources"]
