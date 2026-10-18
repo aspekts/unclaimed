@@ -55,6 +55,8 @@ const range = fields({
 const strings = list(text);
 const action = fields({
   entitlement_id: text,
+  expected_first_year_value_pence: nullable(integer),
+  base_scenario_first_year_value_pence: nullable(integer),
   rank: integer,
   eligibility: oneOf("eligible", "conditional", "unknown"),
   value: range,
@@ -70,7 +72,18 @@ const action = fields({
   waiting_time_note: text,
   risks: strings,
 });
+const nonNegativeInteger: Check = (value) => integer(value) && (value as number) >= 0;
+const tradeOff: Check = (value) => fields({
+  entitlement_id: text,
+  reason: oneOf("exclusive_route", "prerequisite_slot", "lower_value", "adds_nothing", "unknown_value"),
+  versus_entitlement_ids: strings,
+  best_plan_with_it: nullable(strings),
+  base_difference_first_year_pence: nullable(nonNegativeInteger),
+  explanation: text,
+})(value) && Object.keys(value as object).every((key) => ["entitlement_id", "reason", "versus_entitlement_ids", "best_plan_with_it", "base_difference_first_year_pence", "explanation"].includes(key));
 const assessment = fields({
+  trade_offs: optional(list(tradeOff)),
+  earnings_scenarios: list(fields({ employment_income_annual_pence: nonNegativeInteger, net_household_income_annual_pence: nullable(integer), reconciled: bool })),
   headline: range,
   actions: list(action),
   sources: list(isSource),
@@ -91,6 +104,8 @@ const assessment = fields({
     fields({ id: text, information: text, required_contribution_note: text, risks: strings, source_ids: strings }),
   ),
   ranking: fields({
+    objective: oneOf("expected_first_year_incremental_value"),
+    feasible_portfolio_count: optional(nonNegativeInteger),
     calibrated: bool,
     assumptions: strings,
     sensitivity_note: text,
@@ -102,7 +117,7 @@ const assessment = fields({
     residual_before_ctr_annual_pence: nullable(integer),
     ctr_annual_pence: nullable(integer),
   }),
-  estimate_notice: text,
+  estimate_notice: oneOf("Estimate only — not an eligibility determination. Confirm with the awarding body before claiming."),
   referral_urls: strings,
 });
 const question = fields({
@@ -126,6 +141,10 @@ const catalogue = fields({
   sources: list(isSource),
 });
 const rule = fields({
+  exclusive_group: nullable(text),
+  prerequisite_ids: strings,
+  affected_amounts: strings,
+  value_base: text,
   id: text,
   version: text,
   jurisdiction: text,

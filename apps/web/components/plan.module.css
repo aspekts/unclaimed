@@ -183,7 +183,11 @@
   height: 10px;
   border-radius: 4px;
   overflow: hidden;
-  background: repeating-linear-gradient(-45deg, var(--blue-line) 0 4px, var(--blue-soft) 4px 6px);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--blue-line) 0 4px,
+    var(--blue-soft) 4px 6px
+  );
 }
 .bar span {
   display: block;
@@ -216,7 +220,11 @@
   background: var(--blue);
 }
 .swatchOff {
-  background: repeating-linear-gradient(-45deg, var(--blue-line) 0 4px, var(--blue-soft) 4px 6px);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--blue-line) 0 4px,
+    var(--blue-soft) 4px 6px
+  );
 }
 .ctaxRows > div {
   display: flex;
@@ -860,4 +868,22 @@
 }
 .infoLine svg {
   margin-top: 3px;
+}
+
+.evidence {
+  display: grid;
+  gap: 12px;
+  padding-block: 12px;
+  overflow-wrap: anywhere;
+}
+.comparison {
+  display: grid;
+  gap: 8px;
+  padding-block: 20px;
+  border-top: 1px solid var(--divider);
+  scroll-margin-top: 100px;
+}
+.comparison h3 {
+  font-size: 18px;
+  font-weight: 600;
 }

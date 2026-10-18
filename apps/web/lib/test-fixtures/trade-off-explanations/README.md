@@ -1,0 +1,1 @@
+Response fixtures copied verbatim from origin/feat/trade-off-explanations at f053dc073ef976cf25e2dba4ffc75ebc11c365a1. They exercise the proposed PR #23 contract without changing api/openapi.yaml. Regenerate from that commit, rather than editing the copies.
