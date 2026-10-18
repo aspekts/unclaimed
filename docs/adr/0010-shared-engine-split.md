@@ -17,7 +17,7 @@ The boundary is the code interface, not a module list: `decision/rules/types.py`
 | Reviewed rule pack: entitlement metadata, predicates, question wording and priority, public rule definitions | Kay | `data/rules/`, `decision/rules/` (excluding `types.py`) |
 | Rule-pack loading and data validation | Kay | `decision/rules/loader.py` (first version written by Marcus as a working example) |
 | Geography, band-bill and offer adapters | Kay | `integration/sources/` (excluding `types.py`) |
-| Source-health aggregation, catalogue and rule-route content | Kay | Route content comes from the pack (`decision/public_rules.py`); health aggregation still to do |
+| Source-health aggregation, catalogue and rule-route content | Kay | Route content comes from the pack (`decision/public_rules.py`); health aggregation in `integration/health.py` |
 
 Changes to `decision/rules/types.py` or `integration/sources/types.py` need both owners' approval, because they change the contract on both sides.
 

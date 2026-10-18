@@ -126,6 +126,27 @@ def test_health_reports_a_disabled_provider_as_unavailable():
     assert body["data"]["sources"][0]["status"] == "unavailable"
 
 
+@pytest.mark.parametrize("status", ["stale", "unavailable", "unknown"])
+def test_health_degrades_when_a_decision_source_is_not_available(status):
+    from fastapi.testclient import TestClient
+
+    class Resolver:
+        def health(self):
+            return {"source_id": "geo", "status": status, "checked_at": None, "version": None}
+
+    with TestClient(create_app(make_provider("fixture"), resolver=Resolver())) as client:
+        body = assert_contract(client.get("/v1/sources/health"), "/v1/sources/health")
+    assert body["degraded"] is True
+    assert {"source_id": "geo", "status": status, "checked_at": None, "version": None} in body[
+        "data"
+    ]["sources"]
+
+
+def test_health_entries_expose_only_public_fields(client):
+    sources = client.get("/v1/sources/health").json()["data"]["sources"]
+    assert all(set(s) == {"source_id", "status", "checked_at", "version"} for s in sources)
+
+
 # Transport errors
 
 
