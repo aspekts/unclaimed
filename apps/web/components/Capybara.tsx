@@ -30,15 +30,19 @@ export type Pose =
 
 type Face = "neutral" | "happy" | "joy" | "curious" | "focus" | "concerned" | "surprised" | "wink";
 
-const FUR = "#C9AA8B";
-const LINE = "#3A2A1A";
-const DARK = "#2E1A0A";
-const SHADE = "#8A6A4D";
-const BLUE = "#1F5FBF";
-const BLUE_DEEP = "#133C7A";
-const PAPER = "#FFFFFF";
-const RULE = "#B4B9C1";
-const BOARD = "#E4E6EA";
+// Mascot-only colours and the cool-ramp UI tokens, all defined in app/globals.css.
+const FUR = "var(--mascot-fur)";
+const LINE = "var(--mascot-line)";
+const DARK = "var(--mascot-dark)";
+const SHADE = "var(--mascot-shade)";
+const EAR = "var(--mascot-ear)";
+const TONGUE = "var(--mascot-tongue)";
+const BLUE = "var(--blue)";
+const BLUE_DEEP = "var(--blue-deep)";
+const PAPER = "var(--surface)";
+const RULE = "var(--border-mid)";
+const BOARD = "var(--divider)";
+const CONTROL = "var(--border-control)";
 
 const VIEW = { x: -80, y: 350, w: 870, h: 1000 };
 const NEAR = "175 965"; // viewer-left shoulder
@@ -96,7 +100,7 @@ function FaceArt({ face, scan }: { face: Face; scan?: boolean }) {
       {face === "joy" && (
         <g>
           <path d="M211 703 C222 714 242 716 255 703 C268 716 290 714 301 701 C298 738 276 756 255 756 C236 756 214 740 211 703 Z" fill={DARK} />
-          <ellipse cx={256} cy={740} rx={19} ry={9} fill="#C98872" />
+          <ellipse cx={256} cy={740} rx={19} ry={9} fill={TONGUE} />
         </g>
       )}
       {face === "surprised" && <ellipse cx={255} cy={719} rx={12} ry={14} fill={DARK} />}
@@ -169,13 +173,13 @@ function Clipboard({ w, h, rows, tickRows = 0, drawRow }: { w: number; h: number
     <g>
       <rect x={-w / 2} y={top} width={w} height={h} rx={14} fill={BOARD} {...ink} strokeWidth={8} />
       <rect x={-w / 2 + 14} y={top + 26} width={w - 28} height={h - 40} rx={4} fill={PAPER} />
-      <rect x={-30} y={top - 12} width={60} height={30} rx={8} fill="#6B727D" {...ink} strokeWidth={7} />
+      <rect x={-30} y={top - 12} width={60} height={30} rx={8} fill="var(--text-subtle)" {...ink} strokeWidth={7} />
       {Array.from({ length: rows }, (_, i) => {
         const y = top + 62 + i * gap;
         return (
           <g key={i}>
             <path d={`M${-w / 2 + 30} ${y} L${w / 2 - 50} ${y}`} stroke={RULE} strokeWidth={7} strokeLinecap="round" />
-            <rect x={w / 2 - 42} y={y - 11} width={22} height={22} rx={4} fill={PAPER} stroke="#8A919B" strokeWidth={3.5} />
+            <rect x={w / 2 - 42} y={y - 11} width={22} height={22} rx={4} fill={PAPER} stroke={CONTROL} strokeWidth={3.5} />
             {i < tickRows && <path d={tick(w / 2 - 31, y)} fill="none" stroke={BLUE} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />}
             {i === drawRow && <DrawTick d={tick(w / 2 - 31, y)} />}
           </g>
@@ -219,7 +223,7 @@ const CHECKLIST = (
     <rect x={395} y={975} width={150} height={175} rx={14} fill={PAPER} {...ink} strokeWidth={8} />
     {[1018, 1062, 1106].map((y, i) => (
       <g key={y}>
-        <rect x={412} y={y - 12} width={24} height={24} rx={5} fill={PAPER} stroke="#8A919B" strokeWidth={3.5} />
+        <rect x={412} y={y - 12} width={24} height={24} rx={5} fill={PAPER} stroke={CONTROL} strokeWidth={3.5} />
         <path d={`M450 ${y} L520 ${y}`} stroke={RULE} strokeWidth={7} strokeLinecap="round" />
         {i < 2 ? (
           <path d={tick(424, y)} fill="none" stroke={BLUE} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
@@ -261,7 +265,7 @@ const CALENDAR = (
     <path d="M322 933 L454 933 L454 907 C454 900 449 895 442 895 L334 895 C327 895 322 900 322 907 Z" fill={BLUE} />
     <rect x={318} y={895} width={140} height={136} rx={12} fill="none" {...ink} strokeWidth={8} />
     <path d="M352 882 L352 906 M424 882 L424 906" {...ink} strokeWidth={9} />
-    {[958, 984, 1008].flatMap((y) => [342, 372, 402, 432].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r={5} fill="#8A919B" />))}
+    {[958, 984, 1008].flatMap((y) => [342, 372, 402, 432].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r={5} fill={CONTROL} />))}
     <circle className={s.hop} cx={372} cy={984} r={15} fill="none" stroke={BLUE} strokeWidth={5} />
   </g>
 );
@@ -279,7 +283,7 @@ const PENCIL = (
 const MAGNIFIER = (
   <g>
     <path d="M0 -20 L-26 -88" {...ink} strokeWidth={18} />
-    <circle cx={-46} cy={-142} r={58} fill="#EAF1FB" fillOpacity={0.8} {...ink} strokeWidth={11} />
+    <circle cx={-46} cy={-142} r={58} fill="var(--blue-tint)" fillOpacity={0.8} {...ink} strokeWidth={11} />
     <path d="M-80 -152 A36 36 0 0 1 -52 -176" fill="none" stroke={PAPER} strokeWidth={8} strokeLinecap="round" />
     <Sparkle x={10} y={-200} r={38} late />
     <Sparkle x={-110} y={-96} r={22} />
@@ -494,14 +498,14 @@ export function Capybara({
         </mask>
       </defs>
 
-      <ellipse className={s.shadow} cx={365} cy={1334} rx={230} ry={14} fill="#111318" opacity={0.08} />
+      <ellipse className={s.shadow} cx={365} cy={1334} rx={230} ry={14} fill="var(--ink)" opacity={0.08} />
       <g className={s.fig}>
         <g className={p.motion === "nod" ? s.nod : undefined}>
           <g stroke={LINE} strokeWidth={11} strokeLinejoin="round" strokeLinecap="round">
             <circle cx={160} cy={424} r={47} fill={FUR} />
             <circle cx={536} cy={414} r={47} fill={FUR} />
-            <circle cx={158} cy={432} r={14} fill="#7A5A3C" strokeWidth={7} />
-            <circle cx={532} cy={421} r={14} fill="#7A5A3C" strokeWidth={7} />
+            <circle cx={158} cy={432} r={14} fill={EAR} strokeWidth={7} />
+            <circle cx={532} cy={421} r={14} fill={EAR} strokeWidth={7} />
             <path d={SIL} fill={FUR} />
             <g clipPath={`url(#${clip})`} stroke="none">
               <ellipse cx={258} cy={655} rx={120} ry={112} fill={`url(#${id}n)`} />
