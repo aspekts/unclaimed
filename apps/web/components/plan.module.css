@@ -887,3 +887,21 @@
   font-size: 18px;
   font-weight: 600;
 }
+
+.ctaxRows dd {
+  min-width: 0;
+  max-width: 60%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .ctaxRows > div {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ctaxRows dd {
+    max-width: 100%;
+    align-items: flex-start;
+    text-align: left;
+  }
+}

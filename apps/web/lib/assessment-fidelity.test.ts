@@ -10,7 +10,7 @@ import {
   STATUS_EXPLANATIONS,
   attribution,
 } from "./citations.ts";
-import { difference, TRADE_OFF_LABELS } from "./trade-offs.ts";
+import { difference, tradeOffsFor, TRADE_OFF_LABELS } from "./trade-offs.ts";
 import { isResponseData } from "./response-shapes.ts";
 import type { Assessment, Envelope, Source } from "./types.ts";
 
@@ -177,4 +177,33 @@ test("optional PR #23 fields accept absence and strictly reject malformed additi
       key,
     );
   }
+});
+
+// Contract variants not present in #23's frozen consumer fixtures. These are transport
+// examples only: no policy claim and no locally calculated comparison explanation.
+test("all comparison reasons, explicit opponents and null portfolios are displayed without inference", () => {
+  for (const reason of Object.keys(
+    TRADE_OFF_LABELS,
+  ) as (keyof typeof TRADE_OFF_LABELS)[]) {
+    const comparison = {
+      entitlement_id: "candidate",
+      reason,
+      versus_entitlement_ids: ["selected"],
+      best_plan_with_it: null,
+      base_difference_first_year_pence: 12345,
+      explanation: "Synthetic comparison text for a display test.",
+    };
+    assert.deepEqual(tradeOffsFor([comparison]), [comparison]);
+    assert.deepEqual(tradeOffsFor([comparison], "selected"), [comparison]);
+    assert.deepEqual(tradeOffsFor([comparison], "unrelated"), []);
+    assert.equal(
+      tradeOffsFor([comparison])[0].explanation,
+      comparison.explanation,
+    );
+    assert.equal(
+      difference(comparison.base_difference_first_year_pence),
+      "£123.45",
+    );
+  }
+  assert.deepEqual(tradeOffsFor(undefined), []);
 });

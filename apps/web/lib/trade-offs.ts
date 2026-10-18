@@ -15,3 +15,13 @@ export function difference(pence: number | null) {
         minimumFractionDigits: 2,
       }).format(pence / 100);
 }
+
+/** Join only the backend's explicit comparison edges; never infer an opponent. */
+export function tradeOffsFor(
+  items: TradeOff[] | undefined,
+  actionId?: string,
+): TradeOff[] {
+  return (items ?? []).filter(
+    (item) => !actionId || item.versus_entitlement_ids.includes(actionId),
+  );
+}

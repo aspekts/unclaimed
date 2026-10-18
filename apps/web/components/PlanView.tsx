@@ -28,7 +28,7 @@ import {
   moneyPoint,
   STATUS_EXPLANATIONS,
 } from "@/lib/citations";
-import { difference, TRADE_OFF_LABELS } from "@/lib/trade-offs";
+import { difference, tradeOffsFor, TRADE_OFF_LABELS } from "@/lib/trade-offs";
 
 import { useRules, type RuleState } from "@/lib/plan-rules";
 import { useStore } from "@/lib/store";
@@ -164,7 +164,7 @@ export function EvidenceCitations({
               <p>{STATUS_EXPLANATIONS[source.badge]}</p>
               <span>
                 Last checked: {source.last_checked_at ?? "not supplied"}.
-                Retrieved: not supplied by the API.
+                Retrieved: not supplied.
               </span>
               <span>
                 Effective: {source.effective_from ?? "not supplied"} to{" "}
@@ -185,9 +185,9 @@ export function EvidenceCitations({
         </div>
       ))}
       <p className={s.small}>
-        Rule pack: {data.rule_pack_version}. Sources are linked to this action
-        as a whole; the API does not identify a separate source for each figure
-        or condition.
+        Rule pack: {data.rule_pack_version}. Evidence is linked to this step as
+        a whole. Separate references for each figure and condition were not
+        supplied.
       </p>
     </div>
   );
@@ -202,9 +202,7 @@ export function TradeOffs({
   name: (id: string) => string;
   actionId?: string;
 }) {
-  const items = (data.trade_offs ?? []).filter(
-    (item) => !actionId || item.versus_entitlement_ids.includes(actionId),
-  );
+  const items = tradeOffsFor(data.trade_offs, actionId);
   return (
     <>
       {items.map((item) => (
@@ -249,8 +247,8 @@ export function TradeOffs({
               </div>
             ))}
           <p className={s.small}>
-            Evidence gap: the trade-off contract supplies no source or rule
-            references for this comparison.
+            Evidence gap: no source or rule references were supplied for this
+            comparison.
           </p>
         </div>
       ))}
@@ -345,7 +343,7 @@ function ReconciliationText({
         annual diagnostic: {moneyPoint(r.adjusted_annual_pence)}. These are
         annual diagnostics, not additional first-year awards.
       </p>
-      <Disclosure label="Backend reconciliation reason">
+      <Disclosure label="Reconciliation reason">
         <p className={s.technical}>{r.reason}</p>
       </Disclosure>
     </div>
@@ -514,16 +512,14 @@ function ActionCard({
           </p>
           <EvidenceCitations ids={action.source_ids} data={data} />
         </Disclosure>
-        {(data.trade_offs ?? [])
-          .filter((item) => item.versus_entitlement_ids.includes(id))
-          .map((item) => (
-            <p key={item.entitlement_id} className={s.small}>
-              <a href={`#comparison-${item.entitlement_id}`}>
-                Why not {name(item.entitlement_id)}?
-              </a>{" "}
-              {TRADE_OFF_LABELS[item.reason]}
-            </p>
-          ))}
+        {tradeOffsFor(data.trade_offs, id).map((item) => (
+          <p key={item.entitlement_id} className={s.small}>
+            <a href={`#comparison-${item.entitlement_id}`}>
+              Why not {name(item.entitlement_id)}?
+            </a>{" "}
+            {TRADE_OFF_LABELS[item.reason]}
+          </p>
+        ))}
         <div className={s.actionFooter}>
           <p className={s.provenance}>
             {tags.map((src) => (
@@ -607,8 +603,8 @@ function CouncilTaxPanel({
         </div>
       </dl>
       <p className={s.small}>
-        Backend liability components. Check the council tax actions and their
-        evidence before relying on these figures.
+        The liability figures supplied with your assessment. Check the council
+        tax actions and their evidence before relying on these figures.
       </p>
     </section>
   );
@@ -749,7 +745,7 @@ export function PlanView({
                 {n === 0
                   ? "We couldn't find something to claim yet"
                   : partial
-                    ? `${COUNT[n]} you can claim now`
+                    ? `${COUNT[n]} to check first`
                     : n === 1
                       ? "One thing to claim"
                       : `${COUNT[n]} to claim, in this order`}
@@ -912,8 +908,8 @@ export function PlanView({
           <section className={`card ${s.callout}`}>
             <h2 className={s.sectionTitleSm}>Earnings scenarios</h2>
             <p>
-              Annual earnings and net household income, supplied by the backend.
-              Unreconciled points are not estimates to rely on.
+              Annual earnings and net household income, supplied with your
+              assessment. Unreconciled points are not estimates to rely on.
             </p>
             <ul className={s.bullets}>
               {data.earnings_scenarios.map((point, i) => (
@@ -978,8 +974,7 @@ export function PlanView({
                     <div>
                       <strong>{name(id)}</strong>
                       <span className={s.muted}>
-                        The backend did not supply a separate omission-specific
-                        reason.
+                        No separate reason was supplied for leaving this out.
                       </span>
                       {data.reconciliations
                         .filter((r) => r.entitlement_id === id)
