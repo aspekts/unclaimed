@@ -164,7 +164,12 @@ def test_uncovered_council_asks_nothing(deps, council, answers):
     request["facts"].pop("council_tax_annual_pence")
     request["facts"]["answers"] = [{"question_id": q, "value": v} for q, v in answers]
     assert question_impacts(request, deps) == {}
-    assert next_question(request, deps)["data"]["complete"] is True
+    assert next_question(request, deps)["data"] == {
+        "complete": True,
+        "question": None,
+        "settled_question_ids": [],
+        "stale_question_ids": [q for q, _ in answers],  # nothing is assessed, so none apply
+    }
     deps.provider.calculate.assert_not_called()
 
 
@@ -270,7 +275,9 @@ def test_equal_impacts_keep_pack_order_and_skip_semantics(deps):
     request["skipped_question_ids"] = [gates[0]]
     assert next_question(request, deps)["data"]["question"]["id"] == gates[1]
     request["skipped_question_ids"] = list(impacts)
-    assert next_question(request, deps)["data"] == {"complete": True, "question": None}
+    data = next_question(request, deps)["data"]
+    assert (data["complete"], data["question"], data["stale_question_ids"]) == (True, None, [])
+    assert set(data["settled_question_ids"]) == set(impacts)
 
 
 def test_http_question_impact_envelope(client):
