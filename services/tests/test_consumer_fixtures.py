@@ -24,7 +24,7 @@ SCHEMAS = {
 
 
 def load(name: str):
-    return json.loads((FIXTURES / name).read_text())
+    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
 def test_every_fixture_has_a_declared_schema():
@@ -55,7 +55,7 @@ def test_failure_fixtures_are_the_contract_examples():
 def test_generated_fixtures_match_the_pipeline():
     # Regenerate with: uv run python scripts/build_consumer_fixtures.py
     for name, body in build().items():
-        assert (FIXTURES / name).read_text() == render(body), name
+        assert (FIXTURES / name).read_text(encoding="utf-8") == render(body), name
 
 
 def test_full_fixture_is_honestly_degraded():
@@ -103,3 +103,9 @@ def test_invariant_violations_are_detected(edit, path):
     body = load("jamie-response-full.json")
     edit(body)
     assert path in {d.path for d in assessment_errors(body)}
+
+
+def test_served_estimate_notice_keeps_its_em_dash():
+    # The contract is UTF-8; reading it with the platform default mangled this on Windows.
+    notice = build()["alex-response.json"]["data"]["estimate_notice"]
+    assert "\u2014" in notice
