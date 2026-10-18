@@ -162,8 +162,9 @@ def test_total_deadline_caps_the_calculation_budget(slow):
 
 def test_a_model_within_budget_is_unaffected():
     provider = make_provider("fixture")
-    # Generous budget: this test is about the happy path, not timing, and a cold fixture
-    # load on a slow CI runner can exceed QUICK's 50ms.
+    # The default budget: this test is about the happy path, not timing. Fixtures load before
+    # the clock starts, but thread start-up and scheduling on a shared CI runner can exceed
+    # QUICK's 50ms. The Slow tests above cover the timeout itself.
     body = assess(profiles.request("jamie", mode="live"), deps(provider, Budget(2.0, 5.0)))
     assert body["errors"] == [] and body["data"]["model_version"] == "2.135.3"
     assert pe_source()["id"] in {s["id"] for s in body["data"]["sources"]}
