@@ -140,6 +140,9 @@ def test_every_offer_has_a_provider_check():
     checks = json.loads((SOURCES_DIR / "offers" / "provider-checks.json").read_text())
     offers = json.loads((SOURCES_DIR / "offers" / "ofcom-social-tariffs.json").read_text())
     assert set(checks["offers"]) == {o["id"] for o in offers["offers"]}
+    # Only "discrepancy" unprices an offer, so a mistyped status would silently keep a price.
+    statuses = {"confirmed", "not_confirmed", "not_machine_checkable", "discrepancy"}
+    assert {c["status"] for c in checks["offers"].values()} <= statuses
 
 
 def test_ofcom_licence_is_not_claimed_as_ogl():
@@ -160,3 +163,5 @@ def test_provenance_record_covers_each_source_and_matches_the_manifest():
         assert source["verification_status"] == "pending_review" and source["reviewer"] is None
         if source["file"]:
             assert manifest[source["file"]] == source["sha256"]
+        if source.get("provider_checks_file"):
+            assert manifest[source["provider_checks_file"]] == source["provider_checks_sha256"]
