@@ -33,7 +33,8 @@ The API rate-limits each client address. Behind this proxy, every browser shares
 | Route | Prototype | API |
 | --- | --- | --- |
 | `/` | Start, sample households | sample → `POST /v1/assessments` with `mode: offline_demo` and exact profile facts (`lib/samples.ts`) |
-| `/check/council` … `/check/support` | Intake steps 1–4, error state | none (client validation mirrors the schema bounds) |
+| `/check/council` | Intake step 1: postcode, or choose the council | `POST /v1/councils/resolve` with the postcode in the body only; manual choice on no match or outage |
+| `/check/household` … `/check/support` | Intake steps 2–4, error state | none (client validation mirrors the schema bounds) |
 | `/check/questions` | A few more questions | `POST /v1/questions/next` loop; "Not sure" → `skipped_question_ids` |
 | `/check/review` | Check your answers | none |
 | `/checking` | Checking, "can't show your plan" | `POST /v1/assessments` with `mode: live` and `consent_hosted_calculation: false` |
@@ -51,7 +52,6 @@ Facts, answers and results live only in React state (`lib/store.tsx`). Nothing g
 ## Not built yet
 
 - **Hosted-calculator consent (prototype S14):** the backend keeps hosted PolicyEngine disabled (ADR 0007).
-- **Postcode lookup:** `POST /v1/councils/resolve` exists, but the prototype asks for the council only.
 
 
 ## Non-assessment contract audit (18 October 2026)
