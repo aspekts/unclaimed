@@ -139,7 +139,10 @@ def student_income(household: Household, rule: RuleData) -> Evaluation:
 
 @predicate("council-tax-liability-route")
 def council_tax_route(household: Household, rule: RuleData) -> LiabilityRoute:
-    """Council Tax (Exempt Dwellings) (Scotland) Order 1997 and Discounts Order 1993.
+    """Council Tax (Exempt Dwellings) (Scotland) Order 1997; LGFA 1992 s.79 (25% rate).
+
+    Disregards: Council Tax (Discounts) (Scotland) Consolidation and Amendment Order 2003.
+
 
     A home occupied only by full-time students is exempt; otherwise one counted adult gets the
     single person discount; otherwise no discount. Exemption is checked before any discount.

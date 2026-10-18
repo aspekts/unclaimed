@@ -16,6 +16,8 @@ In live mode, where the postcode lookup is used, add: Contains OS data © Crown 
 | `uc-regulations-2013-reg-14` | legislation.gov.uk | UC student gate | OGL v3 | reviewed #11, sign-off pending |
 | `ctr-scotland-regulations-2021` | legislation.gov.uk | Council Tax Reduction student rules | OGL v3 | reviewed #11, sign-off pending |
 | `mygov-council-tax-discounts` | mygov.scot | Council-tax discount route | OGL v3 except graphics ([copyright](https://www.mygov.scot/copyright)) | reviewed #11, sign-off pending |
+| `lgfa-1992-section-79` | legislation.gov.uk | Council-tax 25% single person discount | OGL v3 | cited #34, sign-off pending |
+| `council-tax-discounts-order-2003` | legislation.gov.uk | Council-tax disregards (SSI 2003/176) | OGL v3 | cited #34, sign-off pending |
 | `mygov-scottish-child-payment` | mygov.scot | Scottish Child Payment | OGL v3 except graphics | reviewed #11, sign-off pending |
 | `transport-scotland-ypfbt` | Transport Scotland | Free bus travel | OGL v3 | reviewed #11, sign-off pending |
 | `ofcom-social-tariffs-guidance` | Ofcom | Broadband social tariffs | Ofcom copyright, not OGL: reproduce accurately, not misleadingly, acknowledged as Ofcom copyright with the title ([copyright](https://www.ofcom.org.uk/about-ofcom/our-website/copyright)) (pack licence corrected from OGL v3 in #28) | checked #12, sign-off pending |
