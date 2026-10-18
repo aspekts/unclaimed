@@ -4,6 +4,8 @@
   "files": {
     "band-bills/council-tax-by-band-2026-27.xlsx": "fa3f5ed1b3261293bb4603d0a3f5dff5d76ca65c10583af754c7701f7443b1ad",
     "band-bills/glasgow-2026-27.json": "e03e4ae7c23a1909ce2db77f4758975e7dfadcbf34b14877457e4dc3c4fc6c28",
-    "offers/ofcom-social-tariffs.json": "dc1c7457d0c431deb86e5506f9884d91db6c1d47f1438b9c0f1c729b87624863"
+    "offers/ofcom-social-tariffs.json": "f4089926c52a8334a77bd949d87c313332f005fbff91f59bca53887446e97989",
+    "offers/provider-checks.json": "01d02c33471cc2a86e70777c17d8d2fe323aeaf42750ac6877b54bdb212c56fc",
+    "source-provenance.json": "311c84c63d948fcb50f60f2037f3aa148c755d315838b856c0fa082a83775482"
   }
 }
