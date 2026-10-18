@@ -52,7 +52,7 @@
 .rank {
   width: 28px;
   height: 28px;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   border: 1.5px solid var(--border-control);
   display: grid;
   place-items: center;
@@ -232,7 +232,7 @@
   flex-direction: column;
   gap: 14px;
   padding: clamp(18px, 3vw, 24px);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   background: var(--surface-alt);
 }
@@ -266,7 +266,7 @@
   align-items: flex-start;
   gap: 6px;
   padding: 14px 16px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   background: var(--surface);
 }

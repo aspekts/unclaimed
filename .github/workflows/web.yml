@@ -1,0 +1,38 @@
+name: web
+
+# The contract tests read api/openapi.yaml and data/fixtures, so changes there run this too.
+on:
+  pull_request:
+    paths: ["apps/web/**", "api/openapi.yaml", "data/fixtures/**", ".github/workflows/web.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/web/**", "api/openapi.yaml", "data/fixtures/**", ".github/workflows/web.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    env:
+      # Required by next build. Nothing calls the API at build time; the value only sets the rewrite.
+      UNCLAIMED_API_URL: http://localhost:8000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # npm test runs .ts files through Node's built-in type stripping.
+          node-version-file: apps/web/.nvmrc
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      # next-env.d.ts and the route types are generated, not committed.
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run build

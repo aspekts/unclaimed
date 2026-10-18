@@ -43,12 +43,12 @@ Resolving trade-offs is not enough; the response must show them ([ADR 0012](adr/
 | `exclusive_route` | Shares an exclusive group with a selected action, e.g. SPD against full exemption |
 | `prerequisite_slot` | Its unsatisfied prerequisite costs a slot worth more elsewhere, or the closure needs more than three slots |
 | `lower_value` | The best feasible plan containing it is worth less in the base scenario, including value lost to interactions such as UC reducing CTR |
-| `adds_nothing` | Adds £0 in every scenario on top of the plan and unlocks nothing |
+| `adds_nothing` | Adds £0 in every scenario on top of the plan and no other action needs it, or adds nothing in any feasible plan that contains it |
 | `unknown_value` | Its value is unknown and it did not win a slot |
 
-Each item names the selected actions it lost to, the best feasible plan containing it, the non-negative base-scenario difference in pence (null when unknown) and a deterministic template explanation. Every left-out candidate appears in exactly one of `trade_offs[]` or `omitted_entitlement_ids[]`. Financial products never appear. Explanation never changes the selected plan or tie-breaks. Also report how many feasible portfolios were compared.
+Each item names the selected actions it lost to, the best feasible plan containing it, the non-negative base-scenario difference in pence (null when unknown) and a deterministic template explanation. Every left-out candidate appears in exactly one of `trade_offs[]` or `omitted_entitlement_ids[]`. Financial products never appear. Explanation never changes the selected plan or tie-breaks. Also report how many feasible portfolios were compared. `trade_offs[]` and `ranking.feasible_portfolio_count` are required from OpenAPI 0.5.0.
 
-Questions are ordered by decision impact: `changes_plan` (the plan set or order depends on the answer), then `changes_amount`, then `completes_evidence`, with rule-pack order as the tie-break. Classify without new PE calls in the common path, reusing the unanswered-gate scenario worlds and rule structure; where only a structural approximation is possible, prefer the conservative label and record the method in an ADR.
+Questions are ordered by decision impact: `changes_plan` (the plan set or order depends on the answer), then `changes_amount`, then `completes_evidence`, with rule-pack order as the tie-break. Classify without new PE calls in the common path, reusing the unanswered-gate scenario worlds and rule structure; where only a structural approximation is possible, prefer the conservative label and record the method in an ADR. [ADR 0013](adr/0013-question-decision-impact.md) records the structural method and its limits. It supersedes [ADR 0009](adr/0009-b2-orchestration-decisions.md) decision 6's rule that the student exception question is always asked first: student exceptions lead only when they could change the plan, and otherwise fall to their impact tier.
 
 ## Reconciliation and golden cases
 
@@ -81,6 +81,6 @@ region chooses Scotland's CTR scheme; local_authority does not. The supplied Jam
 | broadband-current-monthly-pence, broadband-exit-cost-pence | Non-negative integer GBP pence |
 | university-id, course-id, residency-category | Curated registry IDs; unknown supported |
 
-This registry is intentionally a first-slice design. Full benefit/SAAS residency and exception questionnaires require verified rules before expansion; no unmapped answer implies eligibility. Link partner/child facts through `people` and validate exactly one self, unique IDs and age/relationship consistency. Money ranges must have lower ≤ upper; `complete=true` requires question=null and `complete=false` requires a question.
+This registry is intentionally a first-slice design. Full benefit/SAAS residency and exception questionnaires require verified rules before expansion; no unmapped answer implies eligibility. Link partner/child facts through `people` and validate exactly one self, unique IDs and age/relationship consistency. Money ranges must have lower ≤ upper; `complete=true` requires question=null and `complete=false` requires a question. A question carries `id`, `prompt`, `why`, `answer_type`, `choices`, `can_skip` and, from OpenAPI 0.4.0, the required `decision_impact` and `impact_note` ([ADR 0013](adr/0013-question-decision-impact.md)).
 
 Q5's structured award, council-tax, broadband and per-person bus records supersede overlapping registry entries for new intake once adopted in OpenAPI. Do not accept competing sources of truth or invent aliases during implementation. Marcus owns the Q4 question-type schema extension and validation.

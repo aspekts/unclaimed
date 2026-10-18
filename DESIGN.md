@@ -234,7 +234,7 @@ Density is calm. Body text is 17px, controls are tall (44 to 56px), and long cop
 - One brand blue for actions, links, focus, selection, caret and native controls.
 - Inter 400/500/600 only. Weight 600 does nearly all the emphasis work. Numerals are tabular everywhere.
 - Three corner radii: 4px chips, 6px controls (buttons, inputs, tags, nav rows), 10px panels. Circles appear only on equal-sided marks.
-- 1px hairline rules, with a barely-there shadow on cards and one deep shadow on the drawer.
+- 1px hairline rules, with a barely-there shadow on cards and deep shadows only on the drawer and modal dialogs.
 
 ## Colors
 
@@ -330,6 +330,10 @@ The world is mostly flat. Depth comes from tonal layers (ground, then white surf
 ### Shadow Vocabulary
 - **Card rest** (`box-shadow: 0 1px 2px rgba(17, 19, 24, 0.04)`): plan cards and the main panel.
 - **Drawer** (`box-shadow: -24px 0 56px rgba(17, 19, 24, 0.22)`): the "Why this?" side drawer only.
+- **Modal** (`box-shadow: 0 24px 64px rgba(17, 19, 24, 0.28)`): centred modal dialogs, such as "Start again?".
+- **Mascot bubble** (`box-shadow: 0 4px 12px -6px rgba(17, 19, 24, 0.18)`): the capybara's speech bubble only.
+
+These are the `--shadow-*` variables in `apps/web/app/globals.css`, beside the `--radius-*` scale.
 
 ### Named Rules
 **The Hairline Rule.** Separation is a 1px rule in Rule or Divider grey. Rules thicker than 1px are reserved for interactive edges (1.5px or 2px) and for the single 2px ink total rule in the council-tax breakdown.
