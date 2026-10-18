@@ -6,10 +6,12 @@ import copy
 import json
 
 import pytest
+from fastapi.testclient import TestClient
 
 from decision import contract, public_rules
 from decision.app import create_app
-from integration.policyengine import make_provider
+from integration.policyengine import LocalProvider, load_snapshot, make_provider
+from integration.sources.standins import SyntheticCouncilResolver
 from tests.conftest import assert_contract
 
 ASSESS = "/v1/assessments"
@@ -40,6 +42,30 @@ def test_offline_jamie_returns_the_calculated_plan(client, jamie_request):
     assert body["degraded"] is True and body["errors"] == []
     assert body["engine_version"] == "0.1.0"
     assert body["data"]["model_version"] == "2.135.3"
+
+
+def test_local_deployment_keeps_samples_recorded_and_live_requests_local(
+    monkeypatch, jamie_request
+):
+    local = LocalProvider(load_snapshot())
+    recorded = make_provider("fixture")
+    calls = []
+
+    def calculate(request):
+        calls.append(request)
+        return recorded.calculate(request)
+
+    monkeypatch.setattr(local, "warm", lambda: None)
+    monkeypatch.setattr(local, "calculate", calculate)
+    app = create_app(local, resolver=SyntheticCouncilResolver())
+    with TestClient(app) as client:
+        sample = assert_contract(post(client, ASSESS, jamie_request), ASSESS)
+        assert calls == [], "bundled samples must not depend on local model availability"
+        jamie_request["mode"] = "live"
+        live = assert_contract(post(client, ASSESS, jamie_request), ASSESS)
+    assert len(calls) > 0, "manual assessments must use the selected local model"
+    assert live["errors"] == sample["errors"] == []
+    assert live["data"]["headline"] == sample["data"]["headline"]
 
 
 def test_live_mode_never_invents_money_for_arbitrary_facts(client, jamie_request):

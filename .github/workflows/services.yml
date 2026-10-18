@@ -24,3 +24,14 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
+
+  local-model:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --extra policyengine
+      - run: uv run --extra policyengine pytest -m policyengine tests/test_local_policyengine.py

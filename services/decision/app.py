@@ -11,6 +11,7 @@ import logging
 import re
 from contextlib import asynccontextmanager, suppress
 from copy import deepcopy
+from dataclasses import replace
 
 from fastapi import FastAPI, Request
 from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
@@ -25,7 +26,7 @@ from decision.envelope import NO_STORE, ApiError, Code, envelope, error, error_r
 from decision.rate_limit import RateLimiter, RateLimitMiddleware
 from decision.validation import read_json, reject_query, validate_body
 from integration.health import aggregate
-from integration.policyengine import AdapterError, CalculationProvider, make_provider
+from integration.policyengine import AdapterError, CalculationProvider, LocalProvider, make_provider
 from integration.sources.types import CouncilResolver, SourceError
 
 RULE_ID = re.compile(r"[a-z0-9-]{1,80}")
@@ -91,6 +92,13 @@ def create_app(
     # Real sources by default (decision.wiring); tests pass synthetic pieces explicitly.
     provider = provider or make_provider()
     deps = deps or wiring.dependencies(provider)
+    # Production uses the local model for arbitrary confirmed facts. Bundled examples
+    # remain recorded synthetic calculations, independent of user-generated entity IDs.
+    sample_deps = (
+        replace(deps, provider=make_provider("fixture"))
+        if isinstance(deps.provider, LocalProvider)
+        else deps
+    )
     resolver = resolver or wiring.resolver()
     # Limits come from the environment unless a caller (tests) supplies its own.
     limiter = limiter or RateLimiter()
@@ -172,7 +180,8 @@ def create_app(
         body = validate_body("AssessmentRequest", await read_json(request))
         _offline_profile(body)
         # Blocking work (the model, up to its budget) runs in the threadpool, not the event loop.
-        return respond(await run_in_threadpool(assessment.assess, body, deps))
+        selected = sample_deps if body["mode"] == "offline_demo" else deps
+        return respond(await run_in_threadpool(assessment.assess, body, selected))
 
     @app.post("/v1/questions/next")
     async def next_question(request: Request):

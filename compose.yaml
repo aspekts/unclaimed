@@ -11,6 +11,7 @@ services:
       dockerfile: services/Dockerfile
     environment:
       UNCLAIMED_GEOGRAPHY: synthetic
+      UNCLAIMED_PE_PROVIDER: fixture
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/v1/sources/health', timeout=3)"]
       interval: 10s
