@@ -1,4 +1,7 @@
-// Runtime checks for the fields consumed by the UI. Additional contract fields are retained.
+// Runtime checks for every member the UI reads (everything in types.ts), down to nested items.
+// Additional contract fields are retained. contract.test.ts pins these guards to api/openapi.yaml:
+// it breaks each member's presence, type, nullability and enum in turn and expects a rejection,
+// unless the member is on its explicit list of fields the UI doesn't read.
 type Check = (value: unknown) => boolean;
 const text: Check = (value) => typeof value === "string";
 const bool: Check = (value) => typeof value === "boolean";
