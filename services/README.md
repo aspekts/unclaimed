@@ -18,7 +18,7 @@ Status: B2 orchestration ([ADR 0009](../docs/adr/0009-b2-orchestration-decisions
 5. `portfolio.py` values every feasible subset of at most three actions jointly, including the empty set. It applies slots, prerequisites and exclusive groups, then selects and orders the plan. The value objective, scenario bounds and tie-breaks are in its docstring and ADR 0009.
 6. Reconciliations record each gate that overrode or withheld a model value. A provider failure omits the PE claims and keeps independent results (`ADAPTER_ERROR`, degraded), or returns 503 when nothing independent remains.
 
-`questions.py` asks only the registry questions that would resolve an open gate or amount, gates first. `POST /v1/councils/resolve` resolves a postcode (Q1) without echoing or storing it. `decision/profiles.py` holds the labelled synthetic households: the offline-demo allowlist and the golden cases.
+`questions.py` asks only the registry questions that would resolve an open gate or amount, ordered by decision impact with rule-pack order breaking ties. It classifies candidate gates and liability routes structurally, without a PE call; see [ADR 0013](../docs/adr/0013-question-decision-impact.md). `POST /v1/councils/resolve` resolves a postcode (Q1) without echoing or storing it. `decision/profiles.py` holds the labelled synthetic households: the offline-demo allowlist and the golden cases.
 
 ### Sources and wiring
 
