@@ -44,7 +44,7 @@ The pack and manifest label is `reviewed`, and the version ID is `glasgow-2026-2
 
 ## Jamie residual CTR: independent comparison (issue #39)
 
-**Status: PENDING. Not validated.** PolicyEngine reports £0 residual CTR for Jamie. No independent comparison has been recorded, so CTR must be described as unverified. Glasgow City Council pages block automated access: the calculator run is manual and must not be scripted or bypassed.
+**Status: manual comparison reported by Kay; evidence incomplete; adviser review pending.** Manual comparison with the Glasgow council tax reduction calculator performed by Kay (naykakashima), 2026-10-18, reported as consistent with PolicyEngine's £0 residual CTR for Jamie. Calculator inputs and the exact figure were not recorded. This entry records Kay's report only; it has not been checked against the calculator by anyone else, and without the inputs and figure it cannot be reproduced. Pedro's money-adviser review is still pending. Glasgow City Council pages block automated access: the calculator run is manual and must not be scripted or bypassed.
 
 ### Input sheet for Kay (synthetic Jamie, 2026-27)
 
@@ -68,17 +68,17 @@ Sources: `data/policyengine/fixtures/jamie-2026.json`, `services/decision/profil
 
 | Field | Entry |
 | --- | --- |
-| Calculator URL and scheme year | pending |
-| Date run | pending |
-| Reviewer | pending |
-| Inputs as entered, including defaults | pending |
-| Calculator result (CTR per week and per year) | pending |
+| Calculator URL and scheme year | not recorded |
+| Date run | 2026-10-18 (per Kay's report) |
+| Reviewer | Kay (naykakashima) |
+| Inputs as entered, including defaults | not recorded |
+| Calculator result (CTR per week and per year) | not recorded |
 | PolicyEngine result being compared | £0 a year (`jamie-2026.json`, 2.135.3, £1,400 illustrative bill) |
-| Matches PE? | pending |
+| Matches PE? | Reported consistent with £0 by Kay; exact figure not recorded |
 | Adviser review (Pedro): requested on / outcome | pending / pending |
 
 ### Outcome rules
 
-- Never claim validation without the manual result. If the calculator or adviser is unavailable, leave this section as pending.
+- Never claim validation beyond what is recorded here: Kay's report, with no inputs or figure. Re-run and record the inputs and figure if CTR is to rest on this check. Leave the adviser review as pending until Pedro responds.
 - On a mismatch, raise an issue with Marcus. Draft: *"Jamie residual CTR differs from the Glasgow calculator: PE £0 a year vs calculator £X. Inputs: [as entered]. Date and reviewer: [..]. Suspect: [income disregards, child element, UC treatment, bill basis]. Blocks enabling CTR; affects #11 and #14."*
 - Update #11 and #14 with the outcome either way.
