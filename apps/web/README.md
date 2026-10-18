@@ -1,6 +1,6 @@
 # apps/web
 
-Experience layer: accessible intake, ranked action plan and evidence views. It calls only the Unclaimed API and has no provider or eligibility logic. It is a Next.js App Router app using CSS Modules, with [DESIGN.md](../../DESIGN.md) tokens in `app/globals.css`. The layout follows `docs/Unclaimed prototype.html`.
+Experience layer: accessible intake, ranked action plan and evidence views. It calls only the Unclaimed API and has no provider or eligibility logic. It is a Next.js App Router app using CSS Modules, with [DESIGN.md](../../DESIGN.md) tokens in `app/globals.css`. The layout follows `docs/Unclaimed prototype.html`, except the landing page (`/`), which was released from it on 18 October 2026 (see DESIGN.md › Landing).
 
 ## Run
 
