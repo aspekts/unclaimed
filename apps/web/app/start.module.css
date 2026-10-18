@@ -77,11 +77,6 @@
   font-size: 16px;
   color: var(--text-strong);
 }
-.footnoteRef {
-  font-weight: 600;
-  text-decoration: none;
-  padding: 0 2px;
-}
 .checks {
   display: flex;
   flex-direction: column;
@@ -170,9 +165,10 @@
   border-color: var(--blue);
   background: var(--blue-tint);
 }
+/* 4px clear of the 2px selected border, so the ring never merges with it. */
 .persona:has(:focus-visible) {
   outline: 3px solid var(--blue);
-  outline-offset: 2px;
+  outline-offset: 4px;
 }
 .persona input {
   flex: none;

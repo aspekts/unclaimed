@@ -15,9 +15,9 @@ export function StartAgain() {
 
   return (
     <>
-      <button type="button" className="btn btn-utility" onClick={() => setOpen(true)}>
-        <Icon name="refresh" size={18} stroke={2.2} />
-        <span className={s.startAgainLabel}>Start again</span>
+      <button type="button" className={`btn btn-utility ${s.startAgain}`} onClick={() => setOpen(true)}>
+        <Icon name="refresh" size={18} stroke={2.2} className={s.startAgainIcon} />
+        Start again
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} variant="modal" role="alertdialog" labelledBy="reset-title" width={520}>
         <div className={s.modalBody}>
@@ -30,22 +30,27 @@ export function StartAgain() {
             </div>
             <CloseButton onClick={() => setOpen(false)} />
           </div>
+          {/* Neutral, not red: red means a validation error only (Meaning-Only Hue Rule). */}
           <div className={s.clearBox}>
-            <p>
-              <strong>This will clear:</strong>
-            </p>
-            <ul>
-              <li>Your answers about your household, home and money</li>
-              <li>Your plan and its estimates</li>
-            </ul>
+            <Icon name="info" size={20} />
+            <div>
+              <p>
+                <strong>This will clear:</strong>
+              </p>
+              <ul>
+                <li>Your answers about your household, home and money</li>
+                <li>Your plan and its estimates</li>
+              </ul>
+            </div>
           </div>
           <div className={s.modalActions}>
-            <button type="button" className={`btn btn-lg ${s.keep}`} onClick={() => setOpen(false)}>
+            {/* The safe choice takes focus first. */}
+            <button type="button" className="btn btn-lg btn-secondary" data-autofocus onClick={() => setOpen(false)}>
               Keep my answers
             </button>
             <button
               type="button"
-              className="btn btn-lg btn-danger"
+              className="btn btn-lg btn-primary"
               onClick={() => {
                 setOpen(false);
                 reset();
