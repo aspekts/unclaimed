@@ -1,6 +1,6 @@
 # 0009: B2 orchestration, valuation and contract decisions
 
-Status: accepted by Marcus, 17 October 2026 (B2 plan decisions 1–10). Refines ADRs 0005 and 0007 for the B2 slice. The shared-engine split (decision 11) is resolved by [ADR 0010](0010-shared-engine-split.md).
+Status: accepted by Marcus, 17 October 2026 (B2 plan decisions 1–10). Refines ADRs 0005 and 0007 for the B2 slice. The shared-engine split (decision 11) is resolved by [ADR 0010](0010-shared-engine-split.md). Superseded in part by [ADR 0013](0013-question-decision-impact.md): decision 6's question order.
 
 ## Decisions
 
@@ -14,7 +14,7 @@ Status: accepted by Marcus, 17 October 2026 (B2 plan decisions 1–10). Refines 
    A confirmed-eligible model estimate is never refused in the low bound. Disputed amounts (for example, an excepted student whose student income is unmodelled) count only in the high bound.
 4. **Unknown-valued actions** may fill slots left after valued actions. They never displace a valued action and never count in the headline.
 5. **Pending prerequisite.** A pending application, or a claimed ID without an award record, uses no slot and is never re-recommended. Actions that depend on it stay `conditional`.
-6. **The student "responsible for a child" exception** is asked explicitly as the first gate question (`student-dependent-child`). It is never inferred from `people[]`.
+6. **The student "responsible for a child" exception** is asked explicitly (`student-dependent-child`). It is never inferred from `people[]`. *Superseded in part by [ADR 0013](0013-question-decision-impact.md):* it is no longer always the first gate question; questions are ordered by decision impact, with rule-pack order breaking ties. The never-inferred rule stands.
 7. **Gross bill precedence.** When the band is known and a band-bill snapshot exists, the snapshot's gross council-tax charge is the baseline. A differing user figure is disclosed as an assumption. Otherwise the user's `council_tax_annual_pence` is used. With neither, bill amounts stay unknown.
 8. **Q1 transport.** A separate `POST /v1/councils/resolve` takes the postcode in the body, returns only the council and coverage, and never echoes or logs the postcode.
 9. **CTR exclusion** is enforced in the input plan by `would_claim_council_tax_reduction=false` with no CTR output requested. A zero residual liability is treated the same way. `household_net_income` is not used, because it would include CTR.

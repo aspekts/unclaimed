@@ -127,7 +127,7 @@ test("null, zero and non-whole pounds are distinct, without rounding", () => {
     "£123.45 – £123.46",
   );
 });
-test("optional PR #23 fields accept absence and strictly reject malformed additions", () => {
+test("contract 0.5.0 trade-off fields are required and strictly reject malformed values", () => {
   const fixture = JSON.parse(
     readFileSync(
       new URL(
@@ -137,10 +137,12 @@ test("optional PR #23 fields accept absence and strictly reject malformed additi
       "utf8",
     ),
   ).data;
-  const legacy = structuredClone(fixture);
-  delete legacy.trade_offs;
-  delete legacy.ranking.feasible_portfolio_count;
-  assert.ok(isResponseData("/assessments", legacy));
+  const withoutTradeOffs = structuredClone(fixture);
+  delete withoutTradeOffs.trade_offs;
+  assert.equal(isResponseData("/assessments", withoutTradeOffs), false);
+  const withoutCount = structuredClone(fixture);
+  delete withoutCount.ranking.feasible_portfolio_count;
+  assert.equal(isResponseData("/assessments", withoutCount), false);
   for (const bad of [-1, 1.5, null, "4"])
     assert.equal(
       isResponseData("/assessments", {
