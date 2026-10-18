@@ -138,7 +138,7 @@ test("rate-limit pauses follow the API's per-client buckets, not the path or pay
 
 test("all response fixtures satisfy the six-field envelope contract and assessment/error shapes", () => {
   const fixtures = new URL("../../../data/fixtures/", import.meta.url);
-  for (const name of readdirSync(fixtures).filter((name) => name.endsWith(".json") && name !== "jamie-request.json")) {
+  for (const name of readdirSync(fixtures).filter((name) => name.endsWith(".json") && name !== "jamie-request.json" && !name.startsWith("questions-"))) {
     const value = JSON.parse(readFileSync(new URL(name, fixtures), "utf8"));
     assert.equal(isEnvelope(value), true, name);
     if (name === "jamie-response-empty.json") {

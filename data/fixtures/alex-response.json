@@ -190,9 +190,9 @@
         "model_annual_pence": null,
         "adjusted_annual_pence": 0,
         "status": "overridden",
-        "reason": "Full-time students without an exception are excluded (CTR). CTR was not requested from the model; the exclusion is enforced in the input plan.",
+        "reason": "Liability is zero after the exemption, so no reduction applies.",
         "rule_ids": [
-          "ctr-student-exclusion"
+          "council-tax-liability-route"
         ]
       }
     ],
@@ -210,9 +210,10 @@
         "First-year amounts use the model's 2026 annual rates as a proxy for the next 12 months, less the waiting time before the first payment or bill change.",
         "The lower bound resolves unknown facts against you and uses the longest waits; the upper bound resolves them in your favour and uses the shortest.",
         "Assumes no discount is applied to your council tax bill yet.",
+        "Some follow-up answers no longer apply to your current household facts and answers, so they were ignored.",
         "Actions with an unknown value are listed but not counted in the total."
       ],
-      "sensitivity_note": "Effort estimates only break exact value ties; doubling or halving them does not change the value ordering.",
+      "sensitivity_note": "Answering the open questions would not change this plan. Effort estimates only break exact value ties; doubling or halving them does not change the value ordering.",
       "quick_wins_max_minutes": null
     },
     "council_tax_liability": {
