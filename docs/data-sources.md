@@ -1,6 +1,6 @@
 # Sources, provenance and refresh
 
-Design register dated **17 October 2026**. No snapshots are committed. “Review-verified” means the supplied independent review checked the fact; it does not mean an encoded rule or software passes. Additional official pages were checked during this revision where accessible. Dates below are evidence/check dates unless a publisher date is explicit. Unknown effective dates must remain unknown until a rule owner verifies them.
+Design register dated **17 October 2026**. Public decision-data snapshots are committed under `data/sources/` with a hash-pinned manifest and provenance file ([README](../data/sources/README.md)). “Review-verified” means the supplied independent review checked the fact; it does not mean an encoded rule or software passes. Additional official pages were checked during this revision where accessible. Dates below are evidence/check dates unless a publisher date is explicit. Unknown effective dates must remain unknown until a rule owner verifies them.
 
 ## Calculation provider (separate from data sources)
 
