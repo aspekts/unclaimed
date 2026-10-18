@@ -6,20 +6,30 @@ fixed text with JSON paths, so they are safe to surface in tests and logs.
 
 from __future__ import annotations
 
+import json
+from functools import cache
+from pathlib import Path
 from typing import Any
 
 from decision.contract import Detail
 from decision.evidence import degraded
+from decision.rules.loader import RULES_DIR
 
 FINANCIAL_PRODUCTS = {"lifetime-isa", "help-to-save"}
-ACTION_GRAPH_IDS = {
-    "universal-credit",
-    "scottish-child-payment",
-    "council-tax-reduction",
-    "council-tax-relief",
-    "broadband-social-tariff",
-    "young-persons-free-bus",
-}
+
+
+@cache
+def action_graph_ids(rule_pack_version: str, rules_dir: Path = RULES_DIR) -> frozenset[str]:
+    """Entitlement IDs in the named pack's action graph; empty if the pack is not listed.
+
+    Read from the pack data, so adding an entitlement to a pack extends the graph here too.
+    """
+    manifest = json.loads((rules_dir / "manifest.json").read_text())
+    entry = next((p for p in manifest["packs"] if p["version"] == rule_pack_version), None)
+    if entry is None:
+        return frozenset()
+    pack = json.loads((rules_dir / entry["path"]).read_text())
+    return frozenset(e["id"] for e in pack["entitlements"])
 
 
 def assessment_errors(body: dict[str, Any], candidate_ids: set[str] | None = None) -> list[Detail]:
@@ -78,9 +88,10 @@ def assessment_errors(body: dict[str, Any], candidate_ids: set[str] | None = Non
         (set(losing) | set(omitted)) & candidate_ids
     ):
         details.append(Detail("/data/trade_offs", "every unselected candidate must be disclosed"))
+    graph = action_graph_ids(data["rule_pack_version"]) if trade_offs else frozenset()
     for i, trade_off in enumerate(trade_offs):
         path = f"/data/trade_offs/{i}"
-        if trade_off["entitlement_id"] not in ACTION_GRAPH_IDS:
+        if trade_off["entitlement_id"] not in graph:
             details.append(Detail(f"{path}/entitlement_id", "must be in the action graph"))
         if not set(trade_off["versus_entitlement_ids"]) <= set(rank):
             details.append(Detail(f"{path}/versus_entitlement_ids", "must be selected actions"))
@@ -92,7 +103,7 @@ def assessment_errors(body: dict[str, Any], candidate_ids: set[str] | None = Non
             trade_off["entitlement_id"] not in alternative
             or len(alternative) > 3
             or len(alternative) != len(set(alternative))
-            or not set(alternative) <= ACTION_GRAPH_IDS
+            or not set(alternative) <= graph
         ):
             details.append(Detail(f"{path}/best_plan_with_it", "invalid alternative plan"))
     ordered = sorted(

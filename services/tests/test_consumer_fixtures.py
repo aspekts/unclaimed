@@ -8,7 +8,9 @@ from pathlib import Path
 import pytest
 
 from decision import contract, profiles
-from decision.invariants import assessment_errors
+from decision.invariants import action_graph_ids, assessment_errors
+from decision.rules import glasgow, standin
+from decision.rules.loader import RULES_DIR
 from scripts.build_consumer_fixtures import GENERATED, build, render
 
 FIXTURES = Path(__file__).resolve().parents[2] / "data" / "fixtures"
@@ -118,6 +120,27 @@ def test_trade_off_invariant_violations_are_detected(field, value, suffix):
     body = load("jamie-response-full.json")
     body["data"]["trade_offs"][0][field] = value
     assert f"/data/trade_offs/0/{suffix}" in {d.path for d in assessment_errors(body)}
+
+
+@pytest.mark.parametrize("pack", [standin.load, glasgow.load])
+def test_action_graph_is_the_rule_pack_entitlements(pack):
+    loaded = pack()
+    assert action_graph_ids(loaded.version) == set(loaded.entitlements())
+
+
+def test_an_entitlement_added_to_a_pack_joins_the_action_graph(tmp_path):
+    pack = json.loads((RULES_DIR / "glasgow-2026-27-draft" / "pack.json").read_text())
+    pack["entitlements"].append({**pack["entitlements"][-1], "id": "new-entitlement"})
+    (tmp_path / "pack.json").write_text(json.dumps(pack))
+    manifest = {"packs": [{"version": "extended", "path": "pack.json"}]}
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
+    assert "new-entitlement" in action_graph_ids("extended", tmp_path)
+
+
+def test_trade_offs_from_an_unlisted_rule_pack_are_detected():
+    body = load("jamie-response-full.json")
+    body["data"]["rule_pack_version"] = "not-a-pack"
+    assert "/data/trade_offs/0/entitlement_id" in {d.path for d in assessment_errors(body)}
 
 
 def test_partition_invariant_detects_missing_and_duplicate_disclosures():
