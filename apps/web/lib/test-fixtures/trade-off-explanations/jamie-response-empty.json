@@ -1,0 +1,14 @@
+{
+  "data": null,
+  "errors": [
+    {
+      "code": "UNAVAILABLE",
+      "message": "Request could not be completed.",
+      "details": []
+    }
+  ],
+  "degraded": true,
+  "provenance": [],
+  "engine_version": null,
+  "snapshot_id": null
+}

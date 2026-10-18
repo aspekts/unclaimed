@@ -30,7 +30,10 @@ const fields =
     !Array.isArray(value) &&
     Object.entries(members).every(([key, check]) => check((value as Record<string, unknown>)[key]));
 
-export const isSource = fields({
+const exact = (members: Record<string, Check>): Check => (value) =>
+  fields(members)(value) && Object.keys(value as object).every((key) => key in members);
+
+export const isSource = exact({
   id: text,
   url: text,
   last_checked_at: nullable(text),
@@ -55,6 +58,8 @@ const range = fields({
 const strings = list(text);
 const action = fields({
   entitlement_id: text,
+  expected_first_year_value_pence: nullable(integer),
+  base_scenario_first_year_value_pence: nullable(integer),
   rank: integer,
   eligibility: oneOf("eligible", "conditional", "unknown"),
   value: range,
@@ -70,7 +75,17 @@ const action = fields({
   waiting_time_note: text,
   risks: strings,
 });
+const nonNegativeInteger: Check = (value) => integer(value) && (value as number) >= 0;
+const tradeOff: Check = (value) => fields({
+  entitlement_id: text,
+  reason: oneOf("exclusive_route", "prerequisite_slot", "lower_value", "adds_nothing", "unknown_value"),
+  versus_entitlement_ids: strings,
+  best_plan_with_it: nullable(strings),
+  base_difference_first_year_pence: nullable(nonNegativeInteger),
+  explanation: text,
+})(value) && Object.keys(value as object).every((key) => ["entitlement_id", "reason", "versus_entitlement_ids", "best_plan_with_it", "base_difference_first_year_pence", "explanation"].includes(key));
 const assessment = fields({
+  earnings_scenarios: list(fields({ employment_income_annual_pence: nonNegativeInteger, net_household_income_annual_pence: nullable(integer), reconciled: bool })),
   headline: range,
   actions: list(action),
   sources: list(isSource),
@@ -91,11 +106,12 @@ const assessment = fields({
     fields({ id: text, information: text, required_contribution_note: text, risks: strings, source_ids: strings }),
   ),
   ranking: fields({
+    objective: oneOf("expected_first_year_incremental_value"),
     calibrated: bool,
     assumptions: strings,
     sensitivity_note: text,
     quick_wins_max_minutes: nullable(integer),
-    feasible_portfolio_count: integer,
+    feasible_portfolio_count: nonNegativeInteger,
   }),
   council_tax_liability: fields({
     baseline_annual_pence: nullable(integer),
@@ -103,20 +119,11 @@ const assessment = fields({
     residual_before_ctr_annual_pence: nullable(integer),
     ctr_annual_pence: nullable(integer),
   }),
-  estimate_notice: text,
+  estimate_notice: oneOf("Estimate only — not an eligibility determination. Confirm with the awarding body before claiming."),
   referral_urls: strings,
-  trade_offs: list(
-    fields({
-      entitlement_id: text,
-      reason: oneOf("exclusive_route", "prerequisite_slot", "lower_value", "adds_nothing", "unknown_value"),
-      versus_entitlement_ids: strings,
-      best_plan_with_it: nullable(strings),
-      base_difference_first_year_pence: nullable(integer),
-      explanation: text,
-    }),
-  ),
+  trade_offs: list(tradeOff),
 });
-const question = fields({
+const question = exact({
   id: text,
   prompt: text,
   why: text,
@@ -130,15 +137,23 @@ const question = fields({
   impact_note: text,
 });
 const nextQuestion: Check = (value) => {
-  if (!fields({ complete: bool, question: nullable(question) })(value)) return false;
+  if (!exact({ complete: bool, question: nullable(question) })(value)) return false;
   const next = value as { complete: boolean; question: unknown };
   return next.complete === (next.question === null);
 };
-const catalogue = fields({
-  entitlements: list(fields({ id: text, name: text, scope: oneOf("core", "secondary_information") })),
+const catalogue = exact({
+  entitlements: list(exact({ id: text, name: text, scope: oneOf("core", "secondary_information"),
+    method: oneOf("policyengine", "own_rule", "curated", "signpost"),
+    required_inputs: strings, rule_ids: strings, source_ids: strings,
+    verification: oneOf("verified", "unverified_check_before_build"),
+  })),
   sources: list(isSource),
 });
-const rule = fields({
+const rule = exact({
+  exclusive_group: nullable(text),
+  prerequisite_ids: strings,
+  affected_amounts: strings,
+  value_base: text,
   id: text,
   version: text,
   jurisdiction: text,
@@ -149,9 +164,9 @@ const rule = fields({
   sources: list(isSource),
   verification: oneOf("verified", "unverified_check_before_build"),
 });
-const health = fields({
+const health = exact({
   sources: list(
-    fields({
+    exact({
       source_id: text,
       status: oneOf("available", "stale", "unavailable", "unknown"),
       checked_at: nullable(text),
@@ -160,11 +175,18 @@ const health = fields({
   ),
 });
 
+const councilResolution = fields({
+  council: oneOf("GLASGOW_CITY", "OTHER", "UNKNOWN"),
+  supported: bool,
+  manual_selection_required: bool,
+});
+
 export function isResponseData(path: string, value: unknown): boolean {
   if (path === "/assessments") return assessment(value);
   if (path === "/questions/next") return nextQuestion(value);
   if (path === "/entitlements") return catalogue(value);
   if (path.startsWith("/rules/")) return rule(value);
   if (path === "/sources/health") return health(value);
+  if (path === "/councils/resolve") return councilResolution(value);
   return false;
 }
