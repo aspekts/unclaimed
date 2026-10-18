@@ -1,0 +1,246 @@
+/* Peek placement. The room is his headroom above the card; he stands in it with about a fifth
+   of him (the feet) tucked behind the card, and his head rises a little past it. */
+.peekHost {
+  --peek: 112px;
+  --tuck: calc(var(--peek) * 0.24);
+  --inset: clamp(16px, 4vw, 32px);
+  --room: 104px;
+}
+.peekHost > :last-child {
+  position: relative;
+  z-index: 1;
+}
+.room {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  min-height: calc(var(--peek) * 0.72);
+}
+/* Screens that speak reserve room for their longest message, so nothing moves when one appears. */
+.room.speaks {
+  min-height: var(--room);
+}
+.peek {
+  position: absolute;
+  right: var(--inset);
+  bottom: calc(-1 * var(--tuck));
+  width: var(--peek);
+  height: auto;
+}
+@media (max-width: 479px) {
+  .peekHost {
+    --peek: 84px;
+    --room: 134px;
+  }
+}
+
+/* Speech bubble, drawn like him: white, his outline, a curved tail at his mouth (about 0.735 of
+   his width above his feet, so 0.495 above the card). Sits to his left, 8px clear of the card. */
+.bubble {
+  position: relative;
+  min-width: 0;
+  max-width: 46ch;
+  min-height: calc(var(--peek) * 0.495 + 26px);
+  margin: 0 calc(var(--inset) + var(--peek) + 16px) 8px 0;
+  padding: 12px 16px;
+  border: 2.5px solid var(--mascot-line);
+  border-radius: 18px; /* the bubble is drawn as part of the mascot (DESIGN.md, Mascot) */
+  background: var(--surface);
+  box-shadow: var(--shadow-bubble);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: pretty;
+  transform-origin: calc(100% + 17px) calc(100% - var(--peek) * 0.495 + 8px);
+  animation: say 380ms cubic-bezier(0.16, 1, 0.3, 1) 500ms both;
+}
+.bubble strong {
+  font-weight: 600;
+}
+.tail {
+  position: absolute;
+  left: calc(100% - 1px);
+  bottom: calc(var(--peek) * 0.495 - 17.5px);
+  overflow: visible;
+}
+@keyframes say {
+  from {
+    opacity: 0;
+    transform: translateX(8px) scale(0.9);
+  }
+}
+@media (max-width: 479px) {
+  .bubble {
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bubble {
+    animation: none;
+  }
+}
+
+/* Mascot motion. Rest poses live in the SVG; everything here is a hover or idle layer on top.
+   Lengths are SVG user units (the art is drawn on a ~1000-unit canvas). */
+.root {
+  display: block;
+  flex: none;
+  overflow: visible;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fig,
+.arm,
+.shadow {
+  transition: transform 280ms var(--ease), opacity 280ms var(--ease);
+}
+.fig,
+.nod {
+  transform-origin: 365px 1330px;
+}
+.arm,
+.sweep {
+  transform-origin: 0 0;
+}
+.shadow,
+.flip,
+.eyes,
+.sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.faceRest,
+.faceHover {
+  transition: opacity 140ms ease;
+}
+.appear {
+  transition: opacity 200ms ease 160ms;
+}
+.draw {
+  transition: stroke-dashoffset 320ms ease 120ms;
+}
+.hop {
+  transition: transform 320ms var(--ease);
+}
+
+/* Idle: an occasional blink, and eyes that read across the page while we check. */
+.idle .eyes {
+  animation: blink 6s infinite;
+}
+.root .scan {
+  animation: scan 2.4s ease-in-out infinite;
+}
+
+/* `.play` is set while the mouse is over the capybara, and on a timer for autoplay placements. */
+.play .fig {
+  transform: translateY(-26px) rotate(var(--tilt));
+}
+.play .shadow {
+  transform: scale(0.84);
+  opacity: 0.05;
+}
+.play .arm {
+  transform: rotate(var(--d));
+}
+.play .faceRest {
+  opacity: 0;
+}
+.play .faceHover,
+.play .appear {
+  opacity: 1;
+}
+.play .draw {
+  stroke-dashoffset: 0;
+}
+.play .hop {
+  transform: translateX(30px);
+}
+.play .nod {
+  animation: nod 700ms ease-in-out;
+}
+.play .eyes {
+  animation: blink 900ms ease-in-out;
+}
+.play .scan {
+  animation: none;
+}
+.play .wave {
+  animation: wave 1100ms ease-in-out;
+}
+.play .sweepArm {
+  animation: sweepArm 1200ms ease-in-out;
+}
+.play .bounce {
+  animation: bounce 700ms var(--ease);
+}
+.play .flip {
+  animation: flip 700ms ease-in-out;
+}
+.play .sweep {
+  animation: sweep 1000ms var(--ease);
+}
+.play .scribble {
+  animation: scribble 900ms ease-in-out;
+}
+.play .sparkle {
+  animation: sparkle 900ms var(--ease) 260ms both;
+}
+.play .late {
+  animation-delay: 520ms;
+}
+
+@keyframes blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes scan {
+  0%, 100% { transform: translateX(-7px); }
+  50% { transform: translateX(7px); }
+}
+@keyframes nod {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(2.5deg); }
+  65% { transform: rotate(-1deg); }
+}
+@keyframes wave {
+  0%, 100% { transform: rotate(0); }
+  20%, 60% { transform: rotate(-16deg); }
+  40%, 80% { transform: rotate(12deg); }
+}
+@keyframes sweepArm {
+  0%, 100% { transform: rotate(0); }
+  33% { transform: rotate(-10deg); }
+  66% { transform: rotate(9deg); }
+}
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-26px); }
+  70% { transform: translateY(-6px); }
+}
+@keyframes flip {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.06); }
+}
+@keyframes sweep {
+  to { transform: rotate(360deg); }
+}
+/* The pencil arm ticks: down-stroke, then the long up-stroke. */
+@keyframes scribble {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(5deg); }
+  65% { transform: rotate(-6deg); }
+}
+@keyframes sparkle {
+  0% { opacity: 0; transform: scale(0) rotate(0); }
+  45% { opacity: 1; transform: scale(1) rotate(45deg); }
+  100% { opacity: 0; transform: scale(0.3) rotate(90deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .root * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -45,6 +45,8 @@ class Household:
         self.capital_pence: int | None = facts.get("capital_pence")
         self.council_tax_gross_pence: int | None = facts.get("council_tax_annual_pence")
         self.council_tax: dict[str, Any] = facts.get("council_tax") or {}
+        # The one reading of liability: the route predicates and the assessment share it.
+        self.not_liable = self.council_tax.get("liable") is False
         self.broadband: dict[str, Any] = facts.get("broadband") or {}
         self.claimed_ids = frozenset(facts.get("already_claimed_ids", []))
         self._answers = {a["question_id"]: a["value"] for a in facts.get("answers", [])}
