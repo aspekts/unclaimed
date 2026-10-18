@@ -26,7 +26,17 @@ Start with [the technical PRD](docs/PRD.md), [team PRD index](docs/prd/README.md
 
 ## Review setup
 
-Prerequisites: Git and a Markdown/YAML viewer for the documents; Python 3.13 and [uv](https://docs.astral.sh/uv/) for the backend; Node 22.18 or later for the frontend. Read docs/PRD.md, then review api/openapi.yaml alongside the architecture. No API keys are needed. Run, test and lint commands are in [services/README.md](services/README.md#run) and [apps/web/README.md](apps/web/README.md#run). CI runs [`services.yml`](.github/workflows/services.yml) (`uv sync --locked`, `ruff check`, `ruff format --check` and `pytest` on recorded synthetic fixtures, with no PolicyEngine install), [`web.yml`](.github/workflows/web.yml) (lint, type checks, tests and build) and [`secret-scan.yml`](.github/workflows/secret-scan.yml) (gitleaks). `services/scripts/serve.py` starts the backend offline in one command, and the frontend starts separately. The build must still supply one documented command or container for the entire offline demo; this remains an unmet implementation gate, not an existing capability.
+Prerequisites: Git and a Markdown/YAML viewer for the documents; Python 3.13 and [uv](https://docs.astral.sh/uv/) for the backend; Node 22.18 or later for the frontend. Read docs/PRD.md, then review api/openapi.yaml alongside the architecture. No API keys are needed. Run, test and lint commands are in [services/README.md](services/README.md#run) and [apps/web/README.md](apps/web/README.md#run). CI runs [`services.yml`](.github/workflows/services.yml) (`uv sync --locked`, `ruff check`, `ruff format --check` and `pytest` on recorded synthetic fixtures, with no PolicyEngine install), [`web.yml`](.github/workflows/web.yml) (lint, type checks, tests and build) and [`secret-scan.yml`](.github/workflows/secret-scan.yml) (gitleaks). `services/scripts/serve.py` starts the backend offline in one command, and the frontend starts separately.
+
+## Run the offline demo
+
+One command, with Docker and no keys, runs the API and the web app together:
+
+```sh
+docker compose up --build    # http://localhost:3000
+```
+
+[`compose.yaml`](compose.yaml) builds [`services/Dockerfile`](services/Dockerfile) (recorded PolicyEngine fixtures, committed snapshots, synthetic postcode resolver) and [`apps/web/Dockerfile`](apps/web/Dockerfile), which proxies `/api/v1` to the API container. Only port 3000 is published. Both images build from the repository root.
 
 ## Evidence and status
 
