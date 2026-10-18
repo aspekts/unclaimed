@@ -112,8 +112,8 @@ function List({ title, items }: { title: string; items: string[] }) {
     <div>
       <p className={s.listTitle}>{title}</p>
       <ul className={s.bullets}>
-        {items.map((i) => (
-          <li key={i}>{i}</li>
+        {items.map((item, i) => (
+          <li key={i}>{item}</li>
         ))}
       </ul>
     </div>

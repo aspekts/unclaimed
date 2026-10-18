@@ -36,10 +36,16 @@
   font-size: 12px;
   line-height: 1.5;
 }
+/* Headings and their notes stay with what follows; small blocks never split. */
 .doc h1,
 .doc h2,
-.doc h3 {
+.doc h3,
+.sectionHead,
+.ctaxHead {
   break-after: avoid;
+}
+.keep {
+  break-inside: avoid;
 }
 
 /* The plan, each step in detail, how we worked it out: one after another, ruled apart. */
@@ -161,6 +167,9 @@
   flex-direction: column;
   gap: 6px;
   padding: 16px 20px;
+}
+.hero[data-single] {
+  grid-template-columns: minmax(0, 1fr);
 }
 .heroSide {
   border-left: 1px solid var(--divider);
@@ -408,6 +417,9 @@
   font-size: 13px;
   font-weight: 600;
 }
+.list {
+  break-inside: avoid;
+}
 .bullets {
   padding-left: 18px;
   color: var(--text-strong);
@@ -547,6 +559,7 @@
   overflow-wrap: anywhere;
 }
 .about {
+  break-before: avoid; /* never alone on a last page */
   padding-top: 12px;
   border-top: 1px solid var(--border);
   font-size: 12px;

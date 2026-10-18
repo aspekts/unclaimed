@@ -48,12 +48,13 @@ function PageHead({ created, sample }: { created: string; sample: boolean }) {
 
 function Bullets({ title, items, empty = "None noted." }: { title: string; items: string[]; empty?: string }) {
   return (
-    <div>
+    <div className={s.list}>
       <p className={s.label}>{title}</p>
       {items.length ? (
         <ul className={s.bullets}>
-          {items.map((i) => (
-            <li key={i}>{i}</li>
+          {items.map((item, i) => (
+            // Index keys: a static list, and the API can repeat a line (two steps' shared assumption).
+            <li key={i}>{item}</li>
           ))}
         </ul>
       ) : (
@@ -230,7 +231,7 @@ export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
           </p>
         )}
 
-        <div className={s.hero}>
+        <div className={s.hero} data-single={ctax ? undefined : true}>
           <div className={s.heroMain}>
             <p className={s.muted}>{totalLabel(n, partial)}</p>
             {headline ? (
@@ -260,8 +261,8 @@ export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
                 </>
               )}
               <p className={s.small}>
-                {ctax.relief && reliefStep
-                  ? `Down from ${money(ctax.baseline)} once you claim step ${reliefStep}.`
+                {ctax.pay !== null && ctax.pay < ctax.baseline
+                  ? `Down from ${money(ctax.baseline)}${ctax.relief && reliefStep ? ` once you claim step ${reliefStep}` : ctax.ctr ? " if you're awarded Council Tax Reduction" : ""}.`
                   : `Your bill is ${money(ctax.baseline)} a year.`}
                 {ctax.pay !== null && ctax.ctr === null && liability.route !== "exempt" && " Or less, after any reduction."}
               </p>
@@ -303,7 +304,7 @@ export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
             <StepDetail key={a.entitlement_id} action={a} actions={actions} name={name} sources={sources} />
           ))}
           {ctax && (
-            <div className={s.section}>
+            <div className={`${s.section} ${s.keep}`}>
               <div className={s.ctaxHead}>
                 <h2 className={s.h2sm}>Your council tax</h2>
                 <span className={`tag ${p.tagBlue}`}>{ROUTE[liability.route]}</span>
@@ -419,8 +420,10 @@ export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
 
         {data.financial_information.length > 0 && (
           <div className={s.section}>
-            <h2 className={s.h2sm}>Other things to know</h2>
-            <p className={s.muted}>Not ranked and not in your total.</p>
+            <div className={s.intro}>
+              <h2 className={s.h2sm}>Other things to know</h2>
+              <p className={s.muted}>Not ranked and not in your total.</p>
+            </div>
             {data.financial_information.map((f) => (
               <div key={f.id} className={s.box}>
                 <strong>{name(f.id)}</strong>
@@ -428,6 +431,7 @@ export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
                 <p>
                   <strong>Your own money goes in.</strong> {f.required_contribution_note}
                 </p>
+                {f.risks.length > 0 && <Bullets title="Risks" items={f.risks} />}
               </div>
             ))}
           </div>
@@ -439,7 +443,7 @@ export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
             {Object.values(sources).map((src) => (
               <div key={src.id} className={s.box}>
                 <div className={s.boxHead}>
-                  <strong>{src.role ? ROLE[src.role] : src.id}</strong>
+                  <strong>{src.role ? ROLE[src.role] : "Source"}</strong>
                   <BadgeTag badge={src.badge} />
                 </div>
                 <span className={s.url}>{printUrl(src.url)}</span>
