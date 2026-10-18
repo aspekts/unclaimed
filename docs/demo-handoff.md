@@ -14,7 +14,7 @@ Only the bundled profiles work in `offline_demo` mode (Jamie, Alex and the other
 
 ## Health walkthrough
 
-`GET /v1/sources/health` lists each source with `status`, `checked_at` and `version`. `degraded` is true if any PolicyEngine or decision-data source is not `available`; **`unknown` counts as degraded**. A GOV.UK freshness outage on its own never sets it. In the offline demo expect `degraded: true`: the PolicyEngine fixture provider and synthetic geography report `unknown`.
+`GET /v1/sources/health` lists each source with `status`, `checked_at` and `version`. `degraded` is true if any listed source (PolicyEngine, the two snapshots, geography) is not `available`; **`unknown` counts as degraded**. A GOV.UK freshness outage on its own never sets it. In the offline demo expect `degraded: true`: the PolicyEngine fixture provider and synthetic geography report `unknown`.
 
 ## Omission walkthrough
 
