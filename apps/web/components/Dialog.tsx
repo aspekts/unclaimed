@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { Icon } from "./Icon";
 import s from "./shell.module.css";
 
@@ -31,11 +31,16 @@ export function Dialog({
   // Who opened it, captured once per opening. Null after close, so a later unmount does nothing.
   const opener = useRef<{ el: HTMLElement | null; fallback?: () => HTMLElement | null } | null>(null);
 
+  // Reads the returnFocus passed at the moment of opening without making it an effect dependency.
+  const captureOpener = useEffectEvent(() => {
+    const active = document.activeElement;
+    opener.current = { el: active instanceof HTMLElement && active !== document.body ? active : null, fallback: returnFocus };
+  });
+
   useEffect(() => {
     const d = ref.current!;
     if (open && !d.open) {
-      const active = document.activeElement;
-      opener.current = { el: active instanceof HTMLElement && active !== document.body ? active : null, fallback: returnFocus };
+      captureOpener();
       d.showModal();
       // React's autoFocus runs before showModal, which would then move focus to the first control.
       d.querySelector<HTMLElement>("[data-autofocus]")?.focus();
@@ -44,8 +49,6 @@ export function Dialog({
       d.close();
       restore(opener);
     }
-    // returnFocus is read once per opening, on purpose.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   // A route-based overlay unmounts while open (X, footer, Escape, backdrop and browser Back all
