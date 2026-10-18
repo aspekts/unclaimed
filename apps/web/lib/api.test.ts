@@ -33,6 +33,9 @@ test("envelope guard requires all six fields and validates error and provenance 
     { ...envelope(), errors: [{}] },
     { ...envelope(), errors: [{ code: "INVALID_REQUEST", message: "bad", details: [{ message: "bad" }] }] },
     { ...envelope(), provenance: [{}] },
+    { ...envelope(), unexpected: true },
+    { ...envelope(), errors: [{ code: "INVENTED", message: "bad", details: [] }] },
+    { ...envelope(), errors: [{ code: "UNAVAILABLE", message: "bad", details: [], unexpected: true }] },
   ])
     assert.equal(isEnvelope(value), false);
 });
@@ -211,4 +214,13 @@ test("non-assessment clients keep the complete envelope, encode rule IDs and hon
   for (const result of results) assert.ok(!result.network && result.status === 503 && result.envelope.errors[0].code === "UNAVAILABLE");
   globalThis.fetch = async () => { controller.abort(); throw new DOMException("Aborted", "AbortError"); };
   await assert.rejects(sourcesHealth(controller.signal), { name: "AbortError" });
+});
+
+
+test("partial error copy describes calculation, source and rate failures without deciding eligibility", async () => {
+  const { partialResultImpact } = await import("./request-errors.ts");
+  assert.match(partialResultImpact("ADAPTER_ERROR")!, /calculation provider/);
+  assert.match(partialResultImpact("SOURCE_UNAVAILABLE")!, /source could not be used/);
+  assert.match(partialResultImpact("RATE_LIMITED")!, /does not mean you do not qualify/);
+  assert.equal(partialResultImpact("RULE_CONFLICT"), undefined);
 });

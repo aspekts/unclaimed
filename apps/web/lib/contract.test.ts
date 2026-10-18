@@ -208,8 +208,8 @@ test("every endpoint's documented response is schema-valid and accepted by its c
         check(value, response.schema, path);
         assert.equal(isEnvelope(value), true, path);
         const data = (value as { data: unknown }).data;
-        // Council consumer/guard is owned by the postcode thread; enable automatically on integration.
-        if (path !== "/v1/councils/resolve" || isResponseData("/councils/resolve", data))
+        // Council examples are schema-tested here; its consumer guard is the postcode thread's scope.
+        if (path !== "/v1/councils/resolve")
           assert.equal(data === null || isResponseData(path.replace("/v1", ""), data), true, path);
       }
     }
@@ -268,4 +268,18 @@ test("source union retains health-only sources and conflicting evidence without 
   assert.deepEqual(rows[0].health, [health[1]]);
   assert.deepEqual(rows[1].health, [health[0]]);
   assert.deepEqual(rows[1].evidence, []);
+});
+
+
+test("owned endpoint guards reject additional fields and preserve optional source/question fields", () => {
+  for (const [path, name] of [["/questions/next", "NextQuestion"], ["/entitlements", "Catalogue"], ["/rules/example", "Rule"], ["/sources/health", "SourceHealth"]]) {
+    const value = sample(schemas[name]) as Record<string, unknown>;
+    if (name === "NextQuestion") value.complete = false;
+    assert.equal(isResponseData(path, { ...value, unexpected: true }), false, name);
+    if (name === "NextQuestion") {
+      const question = value.question as Record<string, unknown>;
+      for (const key of ["unit", "minimum", "maximum"]) delete question[key];
+      assert.equal(isResponseData(path, value), true, "legal absent optional constraints");
+    }
+  }
 });

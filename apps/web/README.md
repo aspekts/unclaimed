@@ -92,3 +92,5 @@ Contract gaps / integration questions:
 - `/sources/health` can report a source without evidence metadata. Such entries remain visible with unavailable metadata stated plainly.
 - #22 makes both impact fields required server-side; the frontend intentionally accepts their absence for deployment compatibility. #23 assessment validation/rendering belongs to the assessment thread.
 - Full OpenAPI format assertions and cross-field assessment invariants remain backend responsibilities; frontend structural guards are not a replacement for backend validation.
+
+Browser evidence and reproducible QA setup: [questions and sources verification](../../docs/qa/source-question-fidelity/README.md).
