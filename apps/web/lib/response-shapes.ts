@@ -30,7 +30,10 @@ const fields =
     !Array.isArray(value) &&
     Object.entries(members).every(([key, check]) => check((value as Record<string, unknown>)[key]));
 
-export const isSource = fields({
+const exact = (members: Record<string, Check>): Check => (value) =>
+  fields(members)(value) && Object.keys(value as object).every((key) => key in members);
+
+export const isSource = exact({
   id: text,
   url: text,
   last_checked_at: nullable(text),
@@ -105,7 +108,7 @@ const assessment = fields({
   estimate_notice: text,
   referral_urls: strings,
 });
-const question = fields({
+const question = exact({
   id: text,
   prompt: text,
   why: text,
@@ -115,17 +118,27 @@ const question = fields({
   unit: optional(oneOf("pence", "count", "hours", null)),
   minimum: optional(nullable(integer)),
   maximum: optional(nullable(integer)),
+  decision_impact: optional(oneOf("changes_plan", "changes_amount", "completes_evidence")),
+  impact_note: optional(text),
 });
 const nextQuestion: Check = (value) => {
-  if (!fields({ complete: bool, question: nullable(question) })(value)) return false;
+  if (!exact({ complete: bool, question: nullable(question) })(value)) return false;
   const next = value as { complete: boolean; question: unknown };
   return next.complete === (next.question === null);
 };
-const catalogue = fields({
-  entitlements: list(fields({ id: text, name: text, scope: oneOf("core", "secondary_information") })),
+const catalogue = exact({
+  entitlements: list(exact({ id: text, name: text, scope: oneOf("core", "secondary_information"),
+    method: oneOf("policyengine", "own_rule", "curated", "signpost"),
+    required_inputs: strings, rule_ids: strings, source_ids: strings,
+    verification: oneOf("verified", "unverified_check_before_build"),
+  })),
   sources: list(isSource),
 });
-const rule = fields({
+const rule = exact({
+  exclusive_group: nullable(text),
+  prerequisite_ids: strings,
+  affected_amounts: strings,
+  value_base: text,
   id: text,
   version: text,
   jurisdiction: text,
@@ -136,9 +149,9 @@ const rule = fields({
   sources: list(isSource),
   verification: oneOf("verified", "unverified_check_before_build"),
 });
-const health = fields({
+const health = exact({
   sources: list(
-    fields({
+    exact({
       source_id: text,
       status: oneOf("available", "stale", "unavailable", "unknown"),
       checked_at: nullable(text),

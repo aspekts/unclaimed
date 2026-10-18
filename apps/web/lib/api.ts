@@ -47,7 +47,7 @@ export function parseRetryAfter(value: string | null): number | undefined {
 // one. So a 429 on any expensive POST pauses all of them, and a 429 on a GET (general bucket
 // empty) pauses everything. A POST's 429 can't say which bucket ran out, so GETs keep trying.
 type Bucket = "general" | "post";
-const EXPENSIVE_POSTS = new Set(["/assessments", "/questions/next"]);
+const EXPENSIVE_POSTS = new Set(["/assessments", "/questions/next", "/councils/resolve"]);
 type Limit = { until: number; result: Extract<Result<unknown>, { network: false }> };
 const rateLimits = new Map<Bucket, Limit>();
 const bucketsFor = (path: string, post: boolean): Bucket[] =>
@@ -107,6 +107,6 @@ export const assess = (mode: Mode, facts: Facts, signal?: AbortSignal) =>
     signal,
   );
 
-export const entitlements = () => call<Catalogue>("/entitlements");
-export const rule = (id: string) => call<Rule>(`/rules/${encodeURIComponent(id)}`);
-export const sourcesHealth = () => call<SourceHealth>("/sources/health");
+export const entitlements = (signal?: AbortSignal) => call<Catalogue>("/entitlements", undefined, signal);
+export const rule = (id: string, signal?: AbortSignal) => call<Rule>(`/rules/${encodeURIComponent(id)}`, undefined, signal);
+export const sourcesHealth = (signal?: AbortSignal) => call<SourceHealth>("/sources/health", undefined, signal);

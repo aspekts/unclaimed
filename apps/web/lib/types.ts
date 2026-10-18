@@ -143,6 +143,8 @@ export interface Question {
   unit?: "pence" | "count" | "hours" | null;
   minimum?: number | null;
   maximum?: number | null;
+  decision_impact?: "changes_plan" | "changes_amount" | "completes_evidence";
+  impact_note?: string;
 }
 
 export interface NextQuestion {
@@ -151,6 +153,11 @@ export interface NextQuestion {
 }
 
 export interface Entitlement {
+  method: "policyengine" | "own_rule" | "curated" | "signpost";
+  required_inputs: string[];
+  rule_ids: string[];
+  source_ids: string[];
+  verification: Source["verification"];
   id: string;
   name: string;
   scope: "core" | "secondary_information";
@@ -162,6 +169,10 @@ export interface Catalogue {
 }
 
 export interface Rule {
+  exclusive_group: string | null;
+  prerequisite_ids: string[];
+  affected_amounts: string[];
+  value_base: string;
   id: string;
   version: string;
   jurisdiction: string;
