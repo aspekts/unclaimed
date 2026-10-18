@@ -25,10 +25,9 @@ POSTCODE_FORMS = ("G12 8QQ", "G128QQ", "g12 8qq", "G12%208QQ")
 OTHER_COUNCIL_GSS = "S12000036"  # City of Edinburgh
 
 
-def found(code, country="Scotland"):
-    return httpx.Response(
-        200, json={"status": 200, "result": {"country": country, "codes": {"admin_district": code}}}
-    )
+def found(code, country="Scotland", name=None):
+    result = {"country": country, "admin_district": name, "codes": {"admin_district": code}}
+    return httpx.Response(200, json={"status": 200, "result": result})
 
 
 def build(*responses) -> tuple[PostcodesIoResolver, list[httpx.Request]]:
@@ -65,6 +64,11 @@ def printed(error: BaseException) -> str:
 def test_glasgow_is_matched_on_the_gss_code_whatever_the_country_says():
     resolver, _ = build(found(GLASGOW_CITY_GSS, country="England"))
     assert resolver.resolve(POSTCODE).council == "GLASGOW_CITY"
+
+
+def test_a_glasgow_name_on_another_gss_code_is_not_glasgow():
+    resolver, _ = build(found(OTHER_COUNCIL_GSS, name="Glasgow City"))
+    assert resolver.resolve(POSTCODE).council == "OTHER"
 
 
 def test_another_council_is_other_not_glasgow():
