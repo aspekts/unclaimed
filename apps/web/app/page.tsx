@@ -40,7 +40,7 @@ export default function Start() {
       <Header variant="start" />
       <PrivacyStrip />
       <main id="main" className={`container ${s.main}`}>
-        <Peek pose="wave">
+        <Peek pose="wave" autoplay={5000}>
           <section aria-labelledby="hero-title" className={`card ${s.hero}`}>
             <div className={s.heroCopy}>
               <span className={s.location}>
@@ -70,7 +70,7 @@ export default function Start() {
                 </li>
               </ol>
               <div className={s.cta}>
-                <Link href="/check/council" className="btn btn-primary btn-xl">
+                <Link href="/check/ready" className="btn btn-primary btn-xl">
                   Start
                   <Icon name="arrowRight" stroke={2.4} />
                 </Link>
