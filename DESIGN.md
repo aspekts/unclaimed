@@ -246,7 +246,7 @@ The palette is a cool, slightly blue-leaning neutral ramp with one saturated blu
 - **Deep Blue** (`brand-blue-deep`): text on blue tints, such as status chips, the coverage notice, the estimate notice and official-rule tags.
 - **Blue Wash** (`brand-blue-tint`): the selected-card fill, secondary-button hover, chip fill and text selection background. It is never used as a full page ground.
 - **Blue Wash Border / Blue Line** (`brand-blue-tint-border`, `brand-blue-line`): 1px edges on blue chips and tags, and the hatched "pending" segment of the council-tax bar.
-- **Soft Blue** (`brand-blue-soft`): used only for the dot inside the logo mark and the hatched pending segment of the council-tax bar. Never use it for text: it is 3.02:1 on white.
+- **Soft Blue** (`brand-blue-soft`): used only for the inner ear of the capybara logo mark and the hatched pending segment of the council-tax bar. Never use it for text: it is 3.02:1 on white.
 - **Info Wash** (`info-bg`, `info-border`): the privacy strip and informational notices, with Deep Blue text.
 
 ### Neutral
@@ -340,7 +340,7 @@ The world is mostly flat. Depth comes from tonal layers (ground, then white surf
 - **Controls (6px, `rounded.sm`):** every button (primary, secondary, utility, and the drawer close control), joined £-prefix inputs (6px on the outer corners), stepper nav rows, provenance tags, numbered list tiles, and the focus shape of text links and the logo link.
 - **Panels (10px, `rounded.lg`):** cards, sample-household cards, notices, the drawer's source cards, and the 40 to 44px group-icon tiles.
 - **Circles (`rounded.full`):** only on elements with equal width and height, such as step markers (44px), persona avatars (48px), stepper markers (28px), numbered conditions (24px), the error-screen icon (72px) and native radios.
-- **Logo tile:** a 34px square with a 9px corner. This is part of the mark, not a system radius.
+- **Logo tile:** a 34px square with a 9px corner. This is part of the mark, not a system radius. Inside it, a white capybara in profile (ear, eye, nostril, a blue tie) bleeds off the bottom edge. Below 32px, drop the inner ear, mouth and tie.
 
 **The Equal-Sides Circle Rule.** A fully round corner is allowed only on an element whose width equals its height. Anything with text running along it gets 4px, 6px or 10px.
 
