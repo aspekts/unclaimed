@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { assess, isEnvelope, nextQuestion, parseRetryAfter } from "./api.ts";
+import { assess, entitlements, isEnvelope, nextQuestion, parseRetryAfter, rule, sourcesHealth } from "./api.ts";
 import { isResponseData } from "./response-shapes.ts";
 import { emptyDraft, toFacts } from "./facts.ts";
 
@@ -88,6 +88,49 @@ test("client distinguishes network failures and invalid response bodies, preserv
   now += 30_001;
   await nextQuestion("live", toFacts(emptyDraft(), []), []);
   assert.equal(calls, 2, "requests resume after the supplied delay expires");
+});
+
+test("rate-limit pauses follow the API's per-client buckets, not the path or payload", async (t) => {
+  const original = globalThis.fetch;
+  let now = 1_000_000;
+  t.mock.method(Date, "now", () => now);
+  t.after(() => {
+    globalThis.fetch = original;
+  });
+  const fetched: string[] = [];
+  let status = 429;
+  globalThis.fetch = async (input) => {
+    fetched.push(String(input));
+    return new Response(JSON.stringify(envelope()), { status, headers: { "Retry-After": "10" } });
+  };
+  const draft = emptyDraft();
+  await nextQuestion("live", toFacts(draft, []), []);
+  status = 503;
+  // A different payload and a different expensive POST share the client's POST bucket.
+  draft.rent = "500";
+  const other = await nextQuestion("live", toFacts(draft, []), ["skipped"]);
+  const assessment = await assess("live", toFacts(draft, []));
+  assert.deepEqual(fetched, ["/api/v1/questions/next"]);
+  for (const result of [other, assessment]) {
+    assert.equal(result.network, false);
+    if (!result.network) assert.deepEqual([result.status, result.retryAfterSeconds], [429, 10]);
+  }
+  // A POST's 429 may come from the stricter bucket only, so reads still go out.
+  await entitlements();
+  assert.deepEqual(fetched, ["/api/v1/questions/next", "/api/v1/entitlements"]);
+
+  now += 10_001;
+  fetched.length = 0;
+  status = 429;
+  // A refused GET means the general bucket is empty, which every request draws from.
+  await sourcesHealth();
+  status = 503;
+  await assess("live", toFacts(draft, []));
+  await rule("example");
+  assert.deepEqual(fetched, ["/api/v1/sources/health"]);
+  now += 10_001;
+  await assess("live", toFacts(draft, []));
+  assert.deepEqual(fetched, ["/api/v1/sources/health", "/api/v1/assessments"]);
 });
 
 test("all response fixtures satisfy the six-field envelope contract and assessment/error shapes", () => {
