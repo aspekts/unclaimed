@@ -2,7 +2,7 @@
 
 **Money left on the table.** One app. Every source. One clear decision: **Which three should I claim first?**
 
-Status: **documentation only**. No application, dependencies, executable tests, provider snapshots or deployment are included. The target is a Glasgow-first entitlement action planner, led by **Jamie, 24, a single parent in Glasgow working about 20h/week**. Alex, a full-time UofG student, is a labelled “same engine, different answer” second run. The core target is six entitlement groups; no AI is needed for the core path.
+Status: **in build**. The backend (Python 3.13, FastAPI) is in [`services/`](services/README.md): all six API routes, the PolicyEngine adapter, the Glasgow 2026/27 rule pack, hashed band-bill and Ofcom snapshots and the postcodes.io resolver. The Next.js frontend is in [`apps/web/`](apps/web/README.md). Backend and frontend tests and a secret scan run in CI. Kay and Marcus signed off the rule pack on 18 October 2026 ([review record](docs/rule-review-glasgow-2026-27.md)), but three of its sources (issues #34–#36), the snapshots and the postcode resolver are still **Unverified — check before build**, so every assessment is `degraded=true`. There is no deployment. The target is a Glasgow-first entitlement action planner, led by **Jamie, 24, a single parent in Glasgow working about 20h/week**. Alex, a full-time UofG student, is a labelled “same engine, different answer” second run. The core target is six entitlement groups; no AI is needed for the core path.
 
 Start with [the technical PRD](docs/PRD.md), [team PRD index](docs/prd/README.md), [backend PRD](docs/prd/backend.md), [frontend PRD](docs/prd/frontend.md), [shared handoff contract](docs/prd/interfaces.md), [brief compliance](docs/brief-compliance.md) and [draft API contract](api/openapi.yaml).
 
@@ -19,17 +19,27 @@ Start with [the technical PRD](docs/PRD.md), [team PRD index](docs/prd/README.md
 | apps/web/ | Experience layer |
 | services/decision/ | Eligibility, reconciliation and ranking |
 | services/integration/ | Provider adapters and source resilience |
-| data/ | Future public snapshots, rule packs and synthetic fixtures |
+| data/ | Public snapshots, rule packs, PolicyEngine metadata and synthetic fixtures |
 | docs/ | Product, architecture, sources, testing and responsible AI |
 | docs/adr/ | Architectural decisions and review revision |
-| api/ | API-first contract; design only |
+| api/ | API-first contract; implemented by `services/` and validated in its tests |
 
 ## Review setup
 
-Prerequisites: Git and a Markdown/YAML viewer. Clone or open this repository, read docs/PRD.md, then review api/openapi.yaml alongside the architecture. No installation, environment variables or API keys are needed. There is no run command yet. The build must later supply one documented command or container for the entire offline demo, with pinned dependencies and fixtures; this is an unmet implementation gate, not an existing capability.
+Prerequisites: Git and a Markdown/YAML viewer for the documents; Python 3.13 and [uv](https://docs.astral.sh/uv/) for the backend; Node 22.18 or later for the frontend. Read docs/PRD.md, then review api/openapi.yaml alongside the architecture. No API keys are needed. Run, test and lint commands are in [services/README.md](services/README.md#run) and [apps/web/README.md](apps/web/README.md#run). CI runs [`services.yml`](.github/workflows/services.yml) (`uv sync --locked`, `ruff check`, `ruff format --check` and `pytest` on recorded synthetic fixtures, with no PolicyEngine install), [`web.yml`](.github/workflows/web.yml) (lint, type checks, tests and build) and [`secret-scan.yml`](.github/workflows/secret-scan.yml) (gitleaks). `services/scripts/serve.py` starts the backend offline in one command, and the frontend starts separately.
+
+## Run the offline demo
+
+One command, with Docker and no keys, runs the API and the web app together:
+
+```sh
+docker compose up --build    # http://localhost:3000
+```
+
+[`compose.yaml`](compose.yaml) builds [`services/Dockerfile`](services/Dockerfile) (recorded PolicyEngine fixtures, committed snapshots, synthetic postcode resolver) and [`apps/web/Dockerfile`](apps/web/Dockerfile), which proxies `/api/v1` to the API container. Only port 3000 is published. Both images build from the repository root.
 
 ## Evidence and status
 
-Specifications dated 17 October 2026. Supplied context records live API checks on that date; they were not re-run for this documentation task. The baseline documentation records review of both supplied challenge PDFs; the extended brief controls grading. The independent review supplies corrected facts; the source register distinguishes those from official pages checked during this revision. No application/model tests were rerun. **Unverified — check before build** means a release blocker for the affected rule. Proposed metrics, deadlines, schemas and heuristics are design decisions rather than measured behaviour.
+Specifications dated 17 October 2026. Supplied context records live API checks on that date; they were not re-run for this documentation task. The baseline documentation records review of both supplied challenge PDFs; the extended brief controls grading. The independent review supplies corrected facts; the source register distinguishes those from official pages checked during this revision. Backend tests replay recorded synthetic model fixtures; passing them is not evidence that any rule or source is verified. **Unverified — check before build** means a release blocker for the affected rule. Proposed metrics, deadlines, schemas and heuristics are design decisions rather than measured behaviour.
 
 Documentation changes use a branch and pull request against `main`, with independent teammate review before merging. Every output is an estimate, never a determination. LISA/Help to Save are unranked information excluded from the headline. See [liability policy](docs/PRD.md#9-liability-and-financial-information-policy), [sources](docs/data-sources.md) and [contributing](CONTRIBUTING.md).

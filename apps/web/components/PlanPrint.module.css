@@ -156,25 +156,16 @@
 /* Page 1: headline and the ranked steps */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   border: 1px solid var(--border);
   border-radius: 10px;
   break-inside: avoid;
 }
-.heroMain,
-.heroSide {
+.heroMain {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 16px 20px;
-}
-.hero[data-single] {
-  grid-template-columns: minmax(0, 1fr);
-}
-.heroSide {
-  border-left: 1px solid var(--divider);
-  background: var(--surface-alt);
-  border-radius: 0 10px 10px 0;
 }
 .figure {
   font-size: 34px;
@@ -193,33 +184,6 @@
 .unknown {
   font-size: 18px;
   font-weight: 600;
-}
-.sideTitle {
-  font-size: 14px;
-  font-weight: 600;
-}
-.sideFigure {
-  font-size: 22px;
-  line-height: 1.15;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-}
-.sideFigure span {
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--text-strong);
-}
-.bar {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--divider);
-  overflow: hidden;
-}
-.bar span {
-  display: block;
-  height: 100%;
-  background: var(--blue);
 }
 
 .sectionHead {

@@ -1,21 +1,24 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { moneyPoint } from "@/lib/citations";
 import {
+  actionName,
   COUNCILS,
   DECIDES,
   ENTITLEMENTS,
   EXCLUSIVE_GROUPS,
   LIKELIHOOD,
   VALUE_BASIS,
-  entitlementName,
   referral,
+  sourceTitle,
 } from "@/lib/copy";
-import { formatPence, formatRange, pounds, toldUs } from "@/lib/facts";
+import { formatRange, pounds, toldUs } from "@/lib/facts";
+import { relevantFacts } from "@/lib/plan-facts";
 import { useStore } from "@/lib/store";
 import type { Action, Assessment, Badge, Envelope, Source } from "@/lib/types";
 import { Icon, Logo } from "./Icon";
-import { BadgeTag, councilTaxSummary, EligibilityChip, planTitle, ROUTE, totalLabel, totalNote } from "./PlanView";
+import { BadgeTag, EvidenceCitations, TradeOffs, EligibilityChip, planHeading, ROUTE, totalLabel, totalNote } from "./PlanView";
 import p from "./plan.module.css";
 import s from "./PlanPrint.module.css";
 
@@ -27,7 +30,6 @@ const ROLE = { decision_data: "Rules data", calculation_provider: "Calculation",
 
 /** Printed URLs drop the scheme so they read and retype cleanly. */
 const printUrl = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
-const money = (pence: number) => formatPence(pence, true);
 const checked = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "not available";
 
@@ -143,7 +145,8 @@ function StepCard({ action, actions, name, adviceUrl, adjusted }: { action: Acti
   );
 }
 
-function StepDetail({ action, actions, name, sources }: { action: Action; actions: Action[]; name: (id: string) => string; sources: Record<string, Source> }) {
+function StepDetail({ action, actions, name, sources, data }: { action: Action; actions: Action[]; name: (id: string) => string; sources: Record<string, Source>; data: Assessment }) {
+  const { facts } = useStore();
   const id = action.entitlement_id;
   const badges = [...new Set(action.source_ids.map((sid) => sources[sid]?.badge).filter(Boolean))] as Badge[];
   const value = formatRange(action.value);
@@ -174,6 +177,12 @@ function StepDetail({ action, actions, name, sources }: { action: Action; action
           <span>{EXCLUSIVE_GROUPS[action.exclusive_group] ?? "Only one option in this group can apply."}</span>
         </p>
       )}
+      <dl className={s.answers}>
+        {relevantFacts(id, facts).map(([label, value]) => (
+          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+        ))}
+      </dl>
+      <EvidenceCitations ids={action.source_ids} data={data} />
       <div className={s.cols}>
         <Bullets title="We assumed" items={action.assumptions} empty="Nothing beyond your answers." />
         <Bullets title="Ongoing duties" items={action.ongoing_obligations} />
@@ -192,7 +201,7 @@ function StepDetail({ action, actions, name, sources }: { action: Action; action
 export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
   const { sample, facts, catalogue } = useStore();
   const data = result.data!;
-  const name = (id: string) => entitlementName(id, catalogue);
+  const name = (id: string) => actionName(id, catalogue, data.council_tax_liability.route);
   const sources = Object.fromEntries([...result.provenance, ...data.sources].map((src) => [src.id, src]));
   const actions = [...data.actions].sort((a, b) => a.rank - b.rank);
   const n = actions.length;
@@ -200,8 +209,8 @@ export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
   const headline = formatRange(data.headline);
   const created = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const liability = data.council_tax_liability;
-  const ctax = councilTaxSummary(liability);
-  const reliefStep = actions.find((a) => a.entitlement_id === "council-tax-relief")?.rank;
+  // Main shows the backend's figures verbatim, never derived arithmetic (assessment fidelity).
+  const ctax = liability.baseline_annual_pence !== null;
   const reasons = data.reconciliations.filter((r) => !actions.some((a) => a.entitlement_id === r.entitlement_id));
 
   return (
@@ -209,7 +218,7 @@ export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
       <section className={s.part}>
         <PageHead created={created} sample={sample !== null} />
         <div className={s.intro}>
-          <h1 className={s.title}>{planTitle(n, partial)}</h1>
+          <h1 className={s.title}>{planHeading(n, partial)}</h1>
           <p className={s.lede}>From your answers{facts.council === "GLASGOW_CITY" ? ", for a household in Glasgow City" : ""}.</p>
         </div>
 
@@ -231,7 +240,7 @@ export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
           </p>
         )}
 
-        <div className={s.hero} data-single={ctax ? undefined : true}>
+        <div className={s.hero}>
           <div className={s.heroMain}>
             <p className={s.muted}>{totalLabel(n, partial)}</p>
             {headline ? (
@@ -243,31 +252,6 @@ export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
             )}
             <p className={s.small}>{totalNote(n, "steps")}</p>
           </div>
-          {ctax && (
-            <div className={s.heroSide}>
-              <p className={s.sideTitle}>Your council tax</p>
-              {ctax.pay === null ? (
-                <p className={s.sideFigure}>Not checked</p>
-              ) : (
-                <>
-                  <p className={s.sideFigure}>
-                    {money(ctax.pay)} <span>a year</span>
-                  </p>
-                  {ctax.paid !== null && (
-                    <div className={s.bar} aria-hidden="true">
-                      <span style={{ width: `${ctax.paid}%` }} />
-                    </div>
-                  )}
-                </>
-              )}
-              <p className={s.small}>
-                {ctax.pay !== null && ctax.pay < ctax.baseline
-                  ? `Down from ${money(ctax.baseline)}${ctax.relief && reliefStep ? ` once you claim step ${reliefStep}` : ctax.ctr ? " if you're awarded Council Tax Reduction" : ""}.`
-                  : `Your bill is ${money(ctax.baseline)} a year.`}
-                {ctax.pay !== null && ctax.ctr === null && liability.route !== "exempt" && " Or less, after any reduction."}
-              </p>
-            </div>
-          )}
         </div>
 
         {n > 0 && (
@@ -301,7 +285,7 @@ export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
             </div>
           )}
           {actions.map((a) => (
-            <StepDetail key={a.entitlement_id} action={a} actions={actions} name={name} sources={sources} />
+            <StepDetail key={a.entitlement_id} action={a} actions={actions} name={name} sources={sources} data={data} />
           ))}
           {ctax && (
             <div className={`${s.section} ${s.keep}`}>
@@ -318,40 +302,23 @@ export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
                 </thead>
                 <tbody>
                   <tr>
-                    <td>
-                      Yearly bill <span>· without water and sewerage</span>
-                    </td>
-                    <td>{money(ctax.baseline)}</td>
+                    <td>Full bill, without water and sewerage</td>
+                    <td>{moneyPoint(liability.baseline_annual_pence)}</td>
                   </tr>
-                  {ctax.relief !== null && ctax.relief > 0 && (
-                    <tr>
-                      <td>
-                        {liability.route === "exempt" ? "Exemption" : liability.route === "single_person_discount" ? "Single person discount" : "Discount"}{" "}
-                        <span>· {reliefStep ? `once you claim step ${reliefStep}` : "already applied"}</span>
-                      </td>
-                      <td>−{money(ctax.relief)}</td>
-                    </tr>
-                  )}
-                  {liability.route !== "exempt" && (
-                    <tr>
-                      <td>
-                        Council Tax Reduction{" "}
-                        <span>
-                          · {ctax.ctr === null ? "we couldn't check this" : ctax.ctr === 0 ? "not expected from your answers" : "if you're awarded it"}
-                        </span>
-                      </td>
-                      <td>{ctax.ctr === null ? "Not checked" : ctax.ctr === 0 ? money(0) : `−${money(ctax.ctr)}`}</td>
-                    </tr>
-                  )}
-                </tbody>
-                <tfoot>
                   <tr>
-                    <th scope="row">You&apos;d pay</th>
-                    <td>{ctax.pay === null ? "Not checked" : money(ctax.pay)}</td>
+                    <td>Residual bill before Council Tax Reduction</td>
+                    <td>{moneyPoint(liability.residual_before_ctr_annual_pence)}</td>
                   </tr>
-                </tfoot>
+                  <tr>
+                    <td>Council Tax Reduction</td>
+                    <td>{moneyPoint(liability.ctr_annual_pence)}</td>
+                  </tr>
+                </tbody>
               </table>
-              <p className={s.muted}>Discounts and reductions never add up to more than your bill.</p>
+              <p className={s.muted}>
+                The liability figures supplied with your assessment. Check the council tax actions and their evidence
+                before relying on these figures.
+              </p>
             </div>
           )}
         </section>
@@ -392,6 +359,13 @@ export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
             <p className={s.small}>
               <strong>What could change the order:</strong> {data.ranking.sensitivity_note}
             </p>
+          </div>
+        )}
+
+        {data.trade_offs !== undefined && (
+          <div className={s.section}>
+            <h2 className={s.h2sm}>Why these steps beat the alternatives</h2>
+            <TradeOffs data={data} name={name} />
           </div>
         )}
 
@@ -443,7 +417,7 @@ export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
             {Object.values(sources).map((src) => (
               <div key={src.id} className={s.box}>
                 <div className={s.boxHead}>
-                  <strong>{src.role ? ROLE[src.role] : "Source"}</strong>
+                  <strong>{sourceTitle(src.id)}{src.role ? ` · ${ROLE[src.role]}` : ""}</strong>
                   <BadgeTag badge={src.badge} />
                 </div>
                 <span className={s.url}>{printUrl(src.url)}</span>

@@ -15,10 +15,10 @@ from decision.answers import REGISTRY
 from decision.assessment import CORE
 from decision.household import Household
 from decision.portfolio import Candidate, validate_graph
-from decision.rules import standin
+from decision.rules import glasgow, standin
 from integration.sources.standins import SyntheticOffers
 
-PACKS = [standin.load()]
+PACKS = [standin.load(), glasgow.load()]
 DAY = date(2026, 10, 17)
 
 

@@ -99,7 +99,7 @@ def council_tax_route(household: Household, rule: RuleData) -> LiabilityRoute:
     def result(adverse, favourable, status, reason, missing=()):
         return LiabilityRoute(adverse, favourable, _ev(rule, status, reason, missing), discounts)
 
-    if household.council_tax.get("liable") is False:
+    if household.not_liable:
         return result("none", "none", "pass", "The household is not liable.")
     adults = [p for p in household.people if p.age >= rule.params["adult_age"]]
     students = sum(p.full_time_student is True for p in adults)
@@ -158,7 +158,17 @@ def bus_travel(household: Household, rule: RuleData) -> OwnRuleValue:
         assumptions += ("A household bus spend is not split between people.",)
     value = None if None in spends else sum(spends)
     evaluation = _ev(rule, "pass", "Someone within the age range has no card yet.")
-    return OwnRuleValue(evaluation, value, 0, ("synthetic-rules",), assumptions)
+    return OwnRuleValue(evaluation, value, 0, rule.source_ids, assumptions)
+
+
+def _offer(offers: Sequence[BroadbandOffer], chosen: str | None) -> BroadbandOffer:
+    """The household's chosen offer, else the cheapest widely available unrestricted one."""
+    selected = next((o for o in offers if o.id == chosen), None)
+    if selected:
+        return selected
+    open_offers = [o for o in offers if o.nationwide and not o.restricted] or list(offers)
+    priced = [o for o in open_offers if o.monthly_pence is not None] or open_offers
+    return min(priced, key=lambda o: (o.monthly_pence or 0, o.id))
 
 
 @predicate("synthetic-broadband-offer")
@@ -170,7 +180,7 @@ def broadband(
         return OwnRuleValue(_ev(rule, "fail", "No offer is available at the home."), None)
     if not offers:
         return OwnRuleValue(_ev(rule, "unknown", "No reviewed offer is current."), None)
-    offer = next((o for o in offers if o.id == facts.get("offer_id")), offers[0])
+    offer = _offer(offers, facts.get("offer_id"))
     current = facts.get(
         "current_monthly_pence", household.answer("broadband-current-monthly-pence")
     )

@@ -1,0 +1,175 @@
+{
+  "schema": "unclaimed.broadband-offers/1",
+  "page_last_updated": "2 October 2026",
+  "qualifying_entitlement_ids": [
+    "universal-credit"
+  ],
+  "qualification_note": "Ofcom: anyone in a household claiming Universal Credit could switch to any listed tariff; other qualifying benefits are outside the core scope. Tariffs marked restricted carry an Ofcom footnote (for example zero-income Universal Credit only) and are not offered as a default.",
+  "offers": [
+    {
+      "id": "ofcom-bt-home-essentials-no-income",
+      "name": "BT Home Essentials No Income",
+      "monthly_pence": 1650,
+      "speed": "36 Mbit/s",
+      "availability": "UK",
+      "provider_url": "https://www.bt.com/broadband/home-essentials",
+      "restricted": true
+    },
+    {
+      "id": "ofcom-bt-home-essentials-unlimited-36-mbp-s",
+      "name": "BT Home Essentials Unlimited 36 Mbp/s",
+      "monthly_pence": 2200,
+      "speed": "36 Mbit/s",
+      "availability": "UK",
+      "provider_url": "https://www.bt.com/broadband/home-essentials",
+      "restricted": false
+    },
+    {
+      "id": "ofcom-bt-home-essentials-unlimited-67-mbp-s",
+      "name": "BT Home Essentials Unlimited 67 Mbp/s",
+      "monthly_pence": 2500,
+      "speed": "67 Mbit/s",
+      "availability": "UK",
+      "provider_url": "https://www.bt.com/broadband/home-essentials",
+      "restricted": false
+    },
+    {
+      "id": "ofcom-ee-basics",
+      "name": "EE Basics",
+      "monthly_pence": 1200,
+      "speed": "Up to 25 Mbit/s",
+      "availability": "UK",
+      "provider_url": "https://shop.ee.co.uk/basics",
+      "restricted": false
+    },
+    {
+      "id": "ofcom-fibrenest-social-tarrif",
+      "name": "FibreNest Social Tarrif",
+      "monthly_pence": 1450,
+      "speed": "36 Mbit/s",
+      "availability": "England, Wales and Scotland",
+      "provider_url": "https://www.fibrenest.com/social-tariff",
+      "restricted": false
+    },
+    {
+      "id": "ofcom-highland-broadband-social-tariff",
+      "name": "Highland Broadband Social Tariff",
+      "monthly_pence": 2399,
+      "speed": "100 Mbit/s",
+      "availability": "Scotland",
+      "provider_url": "https://highlandbroadband.com/blog/worried-about-rising-costs-highland-broadband-are-here-to-help-2/",
+      "restricted": false
+    },
+    {
+      "id": "ofcom-hyperoptic-fair-fibre-fast",
+      "name": "Hyperoptic Fair Fibre Fast",
+      "monthly_pence": 1200,
+      "speed": "50 Mbit/s",
+      "availability": "England, Scotland, Wales",
+      "provider_url": "https://www.hyperoptic.com/broadband/home/price-plans/social-tariff-broadband/",
+      "restricted": false
+    },
+    {
+      "id": "ofcom-hyperoptic-fair-fibre-superfast",
+      "name": "Hyperoptic Fair Fibre Superfast",
+      "monthly_pence": 1300,
+      "speed": "150 Mbit/s",
+      "availability": "England, Scotland, Wales",
+      "provider_url": "https://www.hyperoptic.com/broadband/home/price-plans/social-tariff-broadband/",
+      "restricted": false
+    },
+    {
+      "id": "ofcom-hyperoptic-fair-fibre-ultrafast",
+      "name": "Hyperoptic Fair Fibre Ultrafast",
+      "monthly_pence": 1700,
+      "speed": "500 Mbit/s",
+      "availability": "England, Scotland, Wales",
+      "provider_url": "https://www.hyperoptic.com/broadband/home/price-plans/social-tariff-broadband/",
+      "restricted": false
+    },
+    {
+      "id": "ofcom-hyperoptic-fair-fibre-hyperfast",
+      "name": "Hyperoptic Fair Fibre Hyperfast",
+      "monthly_pence": 2000,
+      "speed": "1Gb/s",
+      "availability": "England, Scotland, Wales",
+      "provider_url": "https://www.hyperoptic.com/broadband/home/price-plans/social-tariff-broadband/",
+      "restricted": false
+    },
+    {
+      "id": "ofcom-now-broadband-basics",
+      "name": "NOW Broadband Basics",
+      "monthly_pence": 2000,
+      "speed": "36 Mbit/s",
+      "availability": "UK",
+      "provider_url": "https://help.nowtv.com/article/now-broadband-basics",
+      "restricted": false
+    },
+    {
+      "id": "ofcom-sky-full-fibre-75",
+      "name": "Sky Full Fibre 75",
+      "monthly_pence": 2400,
+      "speed": "75 Mbps",
+      "availability": "UK",
+      "provider_url": "https://www.sky.com/help/articles/sky-social-tariff",
+      "restricted": false
+    },
+    {
+      "id": "ofcom-sky-superfast-35",
+      "name": "Sky Superfast 35",
+      "monthly_pence": 2000,
+      "speed": "35 Mbps",
+      "availability": "UK",
+      "provider_url": "https://www.sky.com/help/articles/sky-social-tariff",
+      "restricted": false
+    },
+    {
+      "id": "ofcom-virgin-media-essential-broadband",
+      "name": "Virgin Media Essential Broadband",
+      "monthly_pence": 1250,
+      "speed": "15 Mbit/s",
+      "availability": "UK",
+      "provider_url": "https://www.virginmedia.com/help/register-for-essential-broadband",
+      "restricted": false
+    },
+    {
+      "id": "ofcom-virgin-media-essential-broadband-plus",
+      "name": "Virgin Media Essential Broadband Plus",
+      "monthly_pence": 2000,
+      "speed": "54 Mbit/s",
+      "availability": "UK",
+      "provider_url": "https://www.virginmedia.com/broadband/low-income-families",
+      "restricted": false
+    },
+    {
+      "id": "ofcom-vodafone-fibre-2-essentials",
+      "name": "Vodafone Fibre 2 Essentials",
+      "monthly_pence": 2000,
+      "speed": "80 Mbps",
+      "availability": "UK",
+      "provider_url": "https://www.vodafone.co.uk/broadband/essentials-broadband",
+      "restricted": false
+    },
+    {
+      "id": "ofcom-youfibre-social-tariff",
+      "name": "YouFibre Social Tariff",
+      "monthly_pence": 1699,
+      "speed": "50 Mbit/s",
+      "availability": "UK (various locations)",
+      "provider_url": "https://www.youfibre.com/socialtariff/",
+      "restricted": false
+    }
+  ],
+  "source": {
+    "id": "ofcom-social-tariffs",
+    "url": "https://www.ofcom.org.uk/phones-and-broadband/saving-money/social-tariffs",
+    "last_checked_at": "2026-10-17T19:16:53+00:00",
+    "verification": "unverified_check_before_build",
+    "badge": "curated_official_rule",
+    "effective_from": null,
+    "effective_to": null,
+    "licence": "Ofcom copyright (not OGL): free reproduction if accurate, not misleading, acknowledged as Ofcom copyright",
+    "role": "decision_data"
+  },
+  "page_sha256": "167cef79aacb1a46c94b8d76cab7560cde792473a2d0942e7161d50c2eea0794"
+}

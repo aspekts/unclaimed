@@ -1,6 +1,6 @@
 # Team PRDs
 
-17 October 2026 · Documentation only; no application, snapshots or executable tests are delivered here.
+17 October 2026 · These PRDs are documentation. The backend, hashed source snapshots and backend tests are in [`services/`](../../services/README.md) and [`data/`](../../data/README.md); the frontend and its tests are in [`apps/web/`](../../apps/web/README.md). All persona sign-offs below remain pending.
 
 The [technical PRD](../PRD.md) fixes the product scope and acceptance gates. These team PRDs translate it into work and handoffs; they do not supersede it. Read the [architecture](../architecture.md), [decision engine](../decision-engine.md), [source register](../data-sources.md), [PolicyEngine adapter](../policyengine-integration.md), [test strategy](../testing-strategy.md), [brief compliance](../brief-compliance.md), [ADRs](../adr/README.md) and [OpenAPI](../../api/openapi.yaml) alongside them. The extended challenge brief controls grading. Repository decisions take precedence over the background review, which takes precedence over the original context brief.
 
@@ -32,7 +32,7 @@ Pedro (`PedroMarkFernandes`) is PM across the backend (Marcus, Kay) and frontend
 3. **Brief compliance:** maintain [the compliance matrix](../brief-compliance.md) and check the submission checklist before each milestone; record evidence and gaps.
 4. **Organiser questions:** own the [day-one checklist](../PRD.md#day-1-organiser-checklist-answers-pending), obtain answers on collection/scraping, source counting, AI disclosure and demo expectations, and record dated answers in the docs.
 5. **Scope decisions:** make the final decision on scope cuts under time pressure after input from the affected owners; record the cut, reason, persona impact and affected acceptance criteria so engineering can proceed.
-6. **Demo and pitch:** own the shared demo script, pitch narrative and judging story, including the live **“disable a data source”** moment and useful degraded results.
+6. **Demo and pitch:** own the shared demo script, pitch narrative and judging story, including the live **“disable a data source”** moment and useful degraded results. Lead with [ADR 0012](../adr/0012-explain-trade-offs.md): “Each source tells Jamie what they might get; none can say which three first, because the claims interact. We compare every feasible combination, pick the best, and show what it beat and why.” Use the final clause only once `trade_offs[]` is merged.
 7. **User testing:** recruit and run quick student tests and Jamie-like parent proxy sessions; seek a money adviser's review of Jamie's case, and feed findings and resulting decisions back into the PRDs.
 
 Pedro is the escalation point for scope and persona questions. He has final scope-cut authority and persona sign-off; Marcus/Kay retain backend engineering ownership and two-person policy review, while Abdu/Sophina retain frontend design and engineering ownership. Owners bring evidence, feasibility and proposed cuts to Pedro; he records decisions across the PRDs and handoff contract. PM sign-off does not waive verification, privacy or correctness gates. Any proposed change to the six-group baseline or brief requirements must be recorded as a conflict and compliance gap before affected acceptance criteria change.

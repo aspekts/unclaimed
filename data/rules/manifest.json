@@ -7,6 +7,12 @@
       "path": "synthetic-b2-standin/pack.json",
       "label": "synthetic",
       "sha256": "c4f433f6c39112c4581c28456bd87f05d2c12132f4167153925222cb5629a6e0"
+    },
+    {
+      "version": "glasgow-2026-27",
+      "path": "glasgow-2026-27/pack.json",
+      "label": "reviewed",
+      "sha256": "c5a8bf73720e90d4c7ba5ac10f63322f29b10c027493cb915e0f0e934bd1b9f0"
     }
   ]
 }

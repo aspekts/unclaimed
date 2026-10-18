@@ -11,6 +11,7 @@ import copy
 from typing import Any
 
 from decision import contract
+from decision.answers import NO_CTR_EXCEPTION
 
 BILL = 140_000  # illustrative band B, council-tax component only
 
@@ -42,8 +43,27 @@ PROFILES: dict[str, dict[str, Any]] = {
         "rent_annual_pence": 540_000,
         "council_tax_annual_pence": BILL,
         "answers": _no(
-            "student-dependent-child", "student-disability-exception", "other-student-uc-exception"
-        ),
+            "student-dependent-child",
+            "student-disability-exception",
+            "other-student-uc-exception",
+        )
+        + [{"question_id": "student-ctr-other-exception", "value": NO_CTR_EXCEPTION}],
+    },
+    # Jamie with the official 2026/27 Glasgow band B charge instead of the illustrative bill.
+    "jamie-band-b-2026-27": {
+        "council": "GLASGOW_CITY",
+        "people": [
+            {
+                "id": "jamie",
+                "age": 24,
+                "full_time_student": False,
+                "employment_income_annual_pence": 1_400_000,
+                "relationship_to_applicant": "self",
+            },
+            {"id": "child", "age": 3, "relationship_to_applicant": "child"},
+        ],
+        "rent_annual_pence": 720_000,
+        "answers": [{"question_id": "council-tax-band", "value": "B"}],
     },
     # Alex before answering the exception questions: both worlds are modelled, nothing excluded.
     "alex-exceptions-unanswered": {

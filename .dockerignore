@@ -1,0 +1,19 @@
+# Both images build from the repository root (services/Dockerfile, apps/web/Dockerfile).
+**/.git
+**/.DS_Store
+**/.env
+**/.env.*
+**/node_modules
+**/__pycache__
+**/.venv
+**/.pytest_cache
+**/.ruff_cache
+apps/web/.next
+apps/web/out
+.claude
+.github
+.impeccable
+docs
+data/private
+services/tests
+uploads
