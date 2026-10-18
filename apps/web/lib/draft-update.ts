@@ -1,4 +1,4 @@
-import { toFacts, type Draft } from "./facts.ts";
+import { clearHiddenFields, toFacts, type Draft } from "./facts.ts";
 import type { Sample } from "./samples";
 import type { AnswerRecord } from "./store";
 import type { Assessment, Envelope } from "./types";
@@ -38,6 +38,7 @@ export function commitDraftEdit(state: IntakeState): IntakeState {
   const changed = committedFacts !== state.committedFacts;
   return {
     ...state,
+    draft: clearHiddenFields(state.draft),
     committedFacts,
     answers: changed ? [] : state.answers,
     answersCleared: state.answersCleared || (changed && state.answers.length > 0),

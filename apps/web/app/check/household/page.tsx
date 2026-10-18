@@ -7,7 +7,8 @@ import s from "@/components/intake.module.css";
 import {
   MAX_PEOPLE,
   PERIODS,
-  newPerson,
+  addPerson,
+  asksStudyAndEarnings,
   validateHousehold,
   type PersonDraft,
   type Student,
@@ -62,9 +63,11 @@ export default function HouseholdStep() {
 
   const setPerson = (key: number, patch: Partial<PersonDraft>) => {
     const fields = Object.keys(patch).map((field) => `${field === "relationship" ? "rel" : field.startsWith("earnings") ? "earnings" : field}-${key}`);
+    const person = draft.people.find((p) => p.key === key);
+    const hidden = person && !asksStudyAndEarnings({ ...person, ...patch });
     setErrors((errors) => errors.filter((e) => !fields.includes(e.field)
       && !(patch.relationship !== undefined && e.field.startsWith("rel-"))
-      && !(patch.relationship === "child" && [`student-${key}`, `earnings-${key}`].includes(e.field))));
+      && !(hidden && [`student-${key}`, `earnings-${key}`].includes(e.field))));
     updateDraft((d) => ({
       ...d,
       people: d.people.map((p) => (p.key === key ? { ...p, ...patch } : p)),
@@ -160,6 +163,8 @@ export default function HouseholdStep() {
 
               {p.relationship === "child" ? (
                 <p className={s.help}>We don&apos;t ask about a child&apos;s earnings or studies.</p>
+              ) : !asksStudyAndEarnings(p) ? (
+                <p className={s.help}>We don&apos;t ask about earnings or studies for anyone under 16.</p>
               ) : (
                 <>
                   <Pills<Student>
@@ -220,12 +225,7 @@ export default function HouseholdStep() {
         <button
           type="button"
           className={s.add}
-          onClick={() =>
-            updateDraft((d) => ({
-              ...d,
-              people: [...d.people, newPerson(Math.max(...d.people.map((p) => p.key)) + 1)],
-            }))
-          }
+          onClick={() => updateDraft(addPerson)}
         >
           <Icon name="plus" stroke={2.4} />
           Add another person
