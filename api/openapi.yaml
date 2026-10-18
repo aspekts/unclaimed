@@ -453,6 +453,7 @@
       "post": {
         "operationId": "nextQuestion",
         "summary": "Choose a question using the current facts",
+        "description": "Returns the highest-impact missing question: changes_plan before changes_amount before completes_evidence, with rule-pack order breaking ties. Answered and skipped questions are excluded. When complete is true, question is null.",
         "responses": {
           "200": {
             "description": "Successful response; may contain partial results.",
@@ -757,8 +758,7 @@
               }
             }
           }
-        },
-        "description": "Returns the highest-impact missing question: changes_plan before changes_amount before completes_evidence, with rule-pack order breaking ties. Answered and skipped questions are excluded. When complete is true, question is null."
+        }
       }
     },
     "/v1/entitlements": {
