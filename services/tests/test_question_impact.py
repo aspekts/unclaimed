@@ -8,8 +8,14 @@ from unittest.mock import Mock
 
 import pytest
 
-from decision import profiles
-from decision.assessment import Dependencies, assess, missing_questions, question_impacts
+from decision import contract, profiles
+from decision.assessment import (
+    IMPACT_ORDER,
+    Dependencies,
+    assess,
+    missing_questions,
+    question_impacts,
+)
 from decision.questions import IMPACT_NOTES, next_question
 from decision.rules import glasgow, standin
 from integration.policyengine import make_provider
@@ -20,6 +26,13 @@ from tests.conftest import assert_contract
 @pytest.fixture(params=[glasgow.load, standin.load])
 def deps(request):
     return Dependencies(Mock(), request.param(), SyntheticBandBills(), SyntheticOffers())
+
+
+def test_impact_order_is_explicit_and_covers_every_note():
+    assert IMPACT_ORDER == ("changes_plan", "changes_amount", "completes_evidence")
+    assert set(IMPACT_NOTES) == set(IMPACT_ORDER)
+    question = contract.spec()["components"]["schemas"]["Question"]["properties"]
+    assert question["decision_impact"]["enum"] == list(IMPACT_ORDER)
 
 
 def test_amount_only_question(deps):

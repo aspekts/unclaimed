@@ -79,6 +79,8 @@ WEEKS = 52
 EVIDENCE = {"certain": 3, "likely": 2, "possible": 1}
 WAIT_INDEX = {"high": 0, "base": 1, "low": 2}  # shortest, typical, longest
 ADVERSE, FAVOURABLE = "adverse", "favourable"
+# Question decision impacts, highest first: the order questions are asked in (ADR 0013).
+IMPACT_ORDER = ("changes_plan", "changes_amount", "completes_evidence")
 
 RANKING_ASSUMPTIONS = (
     "No calibrated award probabilities exist, so expected values are null and the base "
@@ -898,11 +900,9 @@ def question_impacts(request: dict[str, Any], deps: Dependencies) -> dict[str, s
     """
     ctx = _context(request, deps)
     impacts: dict[str, str] = {}
-    priority = {"completes_evidence": 0, "changes_amount": 1, "changes_plan": 2}
 
     def record(question: str, impact: str) -> None:
-        previous = impacts.get(question, "completes_evidence")
-        impacts[question] = max((previous, impact), key=priority.__getitem__)
+        impacts[question] = min(impacts.get(question, impact), impact, key=IMPACT_ORDER.index)
 
     for entitlement in set(ctx.candidates) | {UC, CTR}:
         evaluation = ctx.evaluations[entitlement]
