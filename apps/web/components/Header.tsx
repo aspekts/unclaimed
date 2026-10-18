@@ -9,7 +9,7 @@ import { StartAgain } from "./ResetDialog";
 import s from "./shell.module.css";
 
 export function Header({ variant }: { variant: "start" | "intake" | "plan" }) {
-  const { facts, draft, sample } = useStore();
+  const { facts } = useStore();
   return (
     <header className={s.header}>
       <div className={`container ${s.headerRow}`}>
@@ -27,7 +27,7 @@ export function Header({ variant }: { variant: "start" | "intake" | "plan" }) {
             {variant === "plan" && (
               <span className={s.councilChip}>
                 <Icon name="pin" size={16} />
-                {sample || draft.councilUnknown ? COUNCILS[facts.council] : draft.council}
+                {COUNCILS[facts.council]}
               </span>
             )}
             <StartAgain />
