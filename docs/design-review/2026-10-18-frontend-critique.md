@@ -137,7 +137,7 @@ All P0, P1 and P2 rows above were implemented in two packages on separate worktr
   - linked API errors appear inline
   - dashed stepper markers for unreachable steps
   - a redundant `MutationObserver` title guard was removed
-- **Re-verification:** a final Opus pass re-ran the R2 reproductions against the merged branch.
+- **Re-verification (Opus):** confirmed all 14 R2 fixes and found one regression introduced by the R2-1 fix (N-1). A fact edit left without Continue, such as browser Back, still sent the old follow-up answers. Five nits came with it. All were fixed in `ee3ac37`: answers are reconciled against the committed facts wherever they're used, and incomplete drafts are gated before `questions/next`. The orchestrator re-checked the council-change → Back → See my plan path independently, and no stale answers were sent. N-7 was kept as a deliberate trade-off: changing an earlier answer truncates every later one, including independent answers.
 
 The P3 and deferred rows, and the disagreements below, are unchanged.
 
