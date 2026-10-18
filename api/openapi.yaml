@@ -2449,7 +2449,7 @@
             "items": {
               "$ref": "#/components/schemas/TradeOff"
             },
-            "description": "Every unselected candidate appears here or in omitted_entitlement_ids, exactly once. Ordered by base difference ascending, nulls last, then entitlement_id."
+            "description": "Every unselected candidate appears here or in omitted_entitlement_ids, exactly once. Ordered by base difference ascending, nulls last, then entitlement_id. Explanation only; the selected plan is unchanged (ADR 0012)."
           }
         },
         "required": [
@@ -3519,6 +3519,7 @@
       "TradeOff": {
         "type": "object",
         "additionalProperties": false,
+        "description": "A candidate left out of the selected plan and why (ADR 0012). Reasons are defined in docs/decision-engine.md; explanations are deterministic templates.",
         "properties": {
           "entitlement_id": {
             "type": "string",
@@ -3536,6 +3537,7 @@
           },
           "versus_entitlement_ids": {
             "type": "array",
+            "uniqueItems": true,
             "items": {
               "type": "string"
             },
@@ -3546,6 +3548,8 @@
               "array",
               "null"
             ],
+            "maxItems": 3,
+            "uniqueItems": true,
             "items": {
               "type": "string"
             },
