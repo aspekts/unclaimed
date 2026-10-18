@@ -20,7 +20,7 @@ from decision.assessment import (
     plan_requests,
     question_impacts,
 )
-from decision.questions import next_question
+from decision.questions import IMPACT_NOTES, next_question
 from decision.rules import glasgow
 from integration.policyengine import make_provider
 from integration.sources.snapshots import SnapshotBandBills, SnapshotOffers
@@ -203,6 +203,26 @@ def test_served_as_an_optional_single_choice_question_through_the_api(client):
         "choice",
         list(CTR_OTHER_EXCEPTIONS),
         True,
+    )
+    # ADR 0013: an unknown CTR gate on a candidate can add or remove CTR from the plan.
+    assert question["decision_impact"] == "changes_plan"
+    assert question["impact_note"] == IMPACT_NOTES["changes_plan"]
+
+
+def test_a_claimed_ctr_question_only_completes_evidence_and_waits_its_turn(client):
+    body = request(_already_claimed)
+    del body["consent_hosted_calculation"]
+    served = []
+    while not served or served[-1]["id"] != OTHER_CTR:
+        response = client.post("/v1/questions/next", json=body)
+        question = assert_contract(response, "/v1/questions/next")["data"]["question"]
+        served.append(question)
+        body["skipped_question_ids"].append(question["id"])
+    *before, last = served
+    assert before and all(q["decision_impact"] != "completes_evidence" for q in before)
+    assert (last["decision_impact"], last["impact_note"]) == (
+        "completes_evidence",
+        IMPACT_NOTES["completes_evidence"],
     )
 
 
