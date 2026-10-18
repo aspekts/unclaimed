@@ -31,7 +31,7 @@ export function ErrorSummary({ errors }: { errors: FieldError[] }) {
                   document.getElementById(e.field)?.focus();
                 }}
               >
-                {e.message}
+                {e.summaryMessage ?? e.message}
               </a>
             </li>
           ))}

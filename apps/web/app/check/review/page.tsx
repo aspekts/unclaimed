@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { hasUncommittedFacts } from "@/lib/draft-update";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
 import { ENTITLEMENTS } from "@/lib/copy";
@@ -62,10 +64,20 @@ function Summary({ title, edit, rows, onEdit, unknown }: { title: string; edit: 
 }
 
 export default function Review() {
-  const { draft, answers, setQuestionIndex, clearAnswersNotice } = useStore();
+  const store = useStore();
+  const { draft, answers, setQuestionIndex, clearAnswersNotice, commitDraft } = store;
+  const pending = hasUncommittedFacts(store);
+  const router = useRouter();
+  const returningToQuestions = useRef(false);
   const missing = validateDraft(draft);
   useDocumentTitle("Check your answers", missing.length > 0);
-  useEffect(() => { clearAnswersNotice(); }, [clearAnswersNotice]);
+  useEffect(() => {
+    if (pending && !missing.length) {
+      returningToQuestions.current = true;
+      commitDraft();
+      router.replace("/check/questions");
+    } else if (!pending && !returningToQuestions.current) clearAnswersNotice();
+  }, [pending, missing.length, commitDraft, clearAnswersNotice, router]);
 
   return (
     <>
@@ -103,7 +115,7 @@ export default function Review() {
           ],
         ]}
       />
-      {answers.length > 0 && (
+      {!pending && answers.length > 0 && (
         <Summary
           title="A few questions"
           edit="questions"
@@ -124,11 +136,15 @@ export default function Review() {
         </Link>
         <Link
           href="/checking"
-          aria-disabled={missing.length > 0 || undefined}
+          aria-disabled={missing.length > 0 || pending || undefined}
           onClick={(event) => {
             if (missing.length) {
               event.preventDefault();
               document.getElementById("missing-answers")?.focus();
+            } else if (pending) {
+              event.preventDefault();
+              commitDraft();
+              router.replace("/check/questions");
             }
           }}
           className="btn btn-primary btn-xl"

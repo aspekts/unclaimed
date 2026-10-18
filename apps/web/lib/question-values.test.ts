@@ -54,7 +54,7 @@ test("money accepts a space after £ and plays back pence and the stated period"
   assert.deepEqual(questionValue(q, "0.07"), { value: 7, display: "£0.07 a week" });
   const invalid = questionValue(q, "1000001");
   assert.ok("error" in invalid);
-  assert.equal(invalid.error, "Your weekly cost: enter an amount from £0 to £1,000,000 a week");
+  assert.equal(invalid.error, "Enter an amount from £0 to £1,000,000 a week");
   assert.deepEqual(questionValue(q, "-1"), invalid);
 });
 
@@ -65,7 +65,7 @@ test("ID choices use public entitlement names while preserving the ID on the wir
   assert.equal(entitlementLabel("unknown-id"), "unknown-id");
 });
 
-test("numeric range errors name their question", () => {
+test("numeric range errors stay short for inline display", () => {
   const q = { ...question, answer_type: "integer" as const, minimum: 1, maximum: 10, prompt: "Number of adults" };
-  assert.deepEqual(questionValue(q, "11"), { error: "Number of adults: enter a whole number from 1 to 10" });
+  assert.deepEqual(questionValue(q, "11"), { error: "Enter a whole number from 1 to 10" });
 });

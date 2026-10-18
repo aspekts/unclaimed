@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyDraftEdit, commitDraftEdit, commitAnswer, factsSnapshot, type IntakeState } from "./draft-update.ts";
+import { applyDraftEdit, commitDraftEdit, commitAnswer, factsSnapshot, hasUncommittedFacts, intakeRequest, type IntakeState } from "./draft-update.ts";
 import { emptyDraft } from "./facts.ts";
 
 function answered(): IntakeState {
   const draft = emptyDraft();
   draft.council = "Glasgow City";
   draft.people[0].age = "24";
+  draft.people[0].student = "unknown";
+  draft.people[0].earningsUnknown = true;
+  draft.rentUnknown = true;
+  draft.councilTaxUnknown = true;
+  draft.savingsUnknown = true;
   return {
     draft,
     answers: [{ question_id: "broadband-cost", value: 3000, prompt: "Monthly cost", display: "£30", skipped: false }],
@@ -32,12 +37,14 @@ test("edit then revert retains answers on Continue and never announces while typ
   for (const edit of [
     { ...state.draft, people: [{ ...state.draft.people[0], age: "2" }] },
     { ...state.draft, council: "" },
-    { ...state.draft, rent: "600" },
+    { ...state.draft, rent: "600", rentUnknown: false },
   ]) {
     const typing = applyDraftEdit(state, edit);
     assert.equal(typing.answers, state.answers);
     assert.equal(typing.answersCleared, false);
     const reverted = applyDraftEdit(typing, state.draft);
+    assert.equal(hasUncommittedFacts(reverted), false);
+    assert.deepEqual(intakeRequest(reverted), intakeRequest(state));
     assert.equal(commitDraftEdit(reverted).answers, state.answers);
     assert.equal(commitDraftEdit(reverted).answersCleared, false);
   }
@@ -45,7 +52,7 @@ test("edit then revert retains answers on Continue and never announces while typ
 
 test("only changed committed facts clear follow-ups, including an edit left via browser Back", () => {
   const state = answered();
-  const typing = applyDraftEdit(state, { ...state.draft, rent: "600" });
+  const typing = applyDraftEdit(state, { ...state.draft, rent: "600", rentUnknown: false });
   const updated = commitDraftEdit(typing);
   assert.deepEqual(updated.answers, []);
   assert.equal(updated.questionIndex, null);
@@ -64,4 +71,25 @@ test("an unchanged follow-up retains its suffix; a changed value or skip truncat
   assert.equal(commitAnswer(answers, 0, { ...first, value: null, skipped: true }).length, 1);
   assert.equal(commitAnswer(answers, 0, { ...first, question_id: "different-question" }).length, 1);
   assert.equal(answers.length, 3, "saved records are not mutated");
+});
+
+test("uncommitted fact edits never send the old answers or skips, even without Continue", () => {
+  const state = answered();
+  state.answers.push({ question_id: "exit-cost", value: null, prompt: "Exit cost", display: "Not sure", skipped: true });
+  assert.equal(intakeRequest(state).facts.answers?.length, 1);
+  assert.deepEqual(intakeRequest(state).skipped, ["exit-cost"]);
+  for (const draft of [
+    { ...state.draft, council: "City of Edinburgh" },
+    { ...state.draft, people: [{ ...state.draft.people[0], student: "no" as const }] },
+    { ...state.draft, people: [{ ...state.draft.people[0], age: "67" }] },
+    { ...state.draft, rentUnknown: false, rent: "600" },
+  ]) {
+    const edited = applyDraftEdit(state, draft);
+    assert.equal(hasUncommittedFacts(edited), true);
+    const request = intakeRequest(edited);
+    assert.equal(request.facts.answers, undefined);
+    assert.deepEqual(request.skipped, []);
+    assert.equal(edited.answers, state.answers, "typing preserves records until commit");
+    assert.equal(edited.answersCleared, false);
+  }
 });

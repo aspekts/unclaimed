@@ -38,7 +38,7 @@ export function linkErrors(errors: ApiError[], draft: Draft, answers: { question
               relationship_to_applicant: ["rel", "Relationship"],
             };
             const [field, label] = fields[person[2]];
-            target = ["household", `${field}-${key}`, `Person ${Number(person[1]) + 1}: ${label.toLowerCase()}`];
+            target = ["household", `${field}-${key}`, Number(person[1]) === 0 ? `Your ${label.toLowerCase()}` : `Person ${Number(person[1]) + 1}: ${label.toLowerCase()}`];
           }
           const answer = detail.path.match(/^\/facts\/answers\/(\d+)(?:\/(?:value|question_id))?$/);
           if (answer && answers[Number(answer[1])])
@@ -73,6 +73,6 @@ export function stepErrors(details: LinkedError[], step: string, field?: string)
   return details.flatMap((detail) => {
     if (detail.step !== step || !detail.field || (field && detail.field !== field) || seen.has(detail.field)) return [];
     seen.add(detail.field);
-    return [{ field: detail.field, message: `${detail.label}: ${detail.message}` }];
+    return [{ field: detail.field, message: detail.message, summaryMessage: detail.label ? `${detail.label}: ${detail.message}` : detail.message }];
   });
 }

@@ -8,6 +8,7 @@ import { assess } from "@/lib/api";
 import { ADVICE_URL } from "@/lib/copy";
 import { intakeFailure, type IntakeFailure } from "@/lib/intake-failure";
 import { IntakeFailureDetails, MissingAnswers, RetryWait } from "@/components/IntakeFailureDetails";
+import { hasUncommittedFacts } from "@/lib/draft-update";
 import { assessmentFacts, validateDraft } from "@/lib/facts";
 import { useStore } from "@/lib/store";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
@@ -19,13 +20,15 @@ type PhaseState = { name: "loading" } | { name: "ready" } | { name: "failed"; fa
 type Phase = { tag: string } & PhaseState;
 
 export default function Checking() {
-  const { facts, mode, sample, draft, setResult } = useStore();
+  const store = useStore();
+  const { facts, mode, sample, draft, setResult, setLinkedErrors } = store;
+  const pending = !sample && hasUncommittedFacts(store);
   const [done, setDone] = useState<Phase | null>(null);
   const [attempt, setAttempt] = useState(0);
   const readyRef = useRef<HTMLAnchorElement>(null);
   const problemRef = useRef<HTMLHeadingElement>(null);
   const answersHref = sample ? "/" : "/check/review";
-  const requestFacts = sample ? facts : assessmentFacts(draft, facts.answers ?? []);
+  const requestFacts = sample ? facts : pending ? null : assessmentFacts(draft, facts.answers ?? []);
   const incomplete = requestFacts === null;
   const missing = sample ? [] : validateDraft(draft);
   const tag = `${JSON.stringify([mode, requestFacts])}#${attempt}`;
@@ -33,7 +36,7 @@ export default function Checking() {
   const failure = phase.name === "failed" ? phase.failure : undefined;
   const wait = useRetryWait(failure?.retryUntil);
   const title =
-    incomplete ? "Some answers are missing" : phase.name === "loading"
+    incomplete ? missing.length ? "Some answers are missing" : "Your follow-up answers need checking" : phase.name === "loading"
       ? sample
         ? "Checking the sample household"
         : "Checking your answers"
@@ -61,6 +64,7 @@ export default function Checking() {
         if (controller.signal.aborted) return;
         if (!result.network && result.status === 200 && result.envelope.data) {
           setResult(result.envelope);
+          setLinkedErrors([]);
           setDone({ tag, name: "ready" });
         } else setDone({ tag, name: "failed", failure: intakeFailure(result, draft, f.answers ?? []) });
       })
@@ -68,7 +72,11 @@ export default function Checking() {
     return () => controller.abort();
     // Draft is used only to resolve response pointers; the request tag owns this response.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tag, incomplete, setResult]);
+  }, [tag, incomplete, setResult, setLinkedErrors]);
+
+  useEffect(() => {
+    if (incomplete && !missing.length) problemRef.current?.focus();
+  }, [incomplete, missing.length]);
 
   useEffect(() => {
     if (phase.name === "loading") return;
@@ -80,7 +88,10 @@ export default function Checking() {
       <Header variant="intake" />
       <main className={`container ${s.main}`}>
         {incomplete && <div className={`card ${s.problem}`}>
-          <MissingAnswers issues={missing} heading="h1" />
+          {missing.length ? <MissingAnswers issues={missing} heading="h1" /> : <>
+            <h1 ref={problemRef} tabIndex={-1} className={s.title}>{title}</h1>
+            <p className={s.text}>Your household facts changed. Go back to your answers so we can ask the follow-up questions again.</p>
+          </>}
           <Link href="/check/review" className="btn btn-secondary btn-lg">Back to your answers</Link>
         </div>}
         {!incomplete && phase.name === "loading" && (

@@ -31,14 +31,14 @@ export function questionValue(q: Question, raw: string, catalogue: Record<string
         const pence = parsePounds(raw);
         if (pence === null || pence < min || pence > max)
           return {
-            error: `${q.prompt}: enter an amount from ${formatPence(min, min % 100 !== 0)} to ${formatPence(moneyMax, moneyMax % 100 !== 0)}${questionPeriod(q)}`,
+            error: `Enter an amount from ${formatPence(min, min % 100 !== 0)} to ${formatPence(moneyMax, moneyMax % 100 !== 0)}${questionPeriod(q)}`,
           };
         return { value: pence, display: `${formatPence(pence, pence % 100 !== 0)}${questionPeriod(q)}` };
       }
       const n = Number(raw.trim());
       const whole = q.answer_type === "integer";
       if (raw.trim() === "" || !Number.isFinite(n) || (whole && !Number.isSafeInteger(n)) || n < min || n > max) {
-        return { error: `${q.prompt}: enter a ${whole ? "whole number" : "number"} from ${min} to ${max}` };
+        return { error: `Enter a ${whole ? "whole number" : "number"} from ${min} to ${max}` };
       }
       return { value: n, display: q.unit === "hours" ? `${n} hours a week` : String(n) };
     }

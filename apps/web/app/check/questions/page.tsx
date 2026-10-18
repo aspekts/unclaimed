@@ -18,7 +18,8 @@ import s from "@/components/intake.module.css";
 import { nextQuestion } from "@/lib/api";
 import { intakeFailure, type IntakeFailure } from "@/lib/intake-failure";
 import { IntakeFailureDetails, RetryWait } from "@/components/IntakeFailureDetails";
-import { commitAnswer } from "@/lib/draft-update";
+import { validateDraft } from "@/lib/facts";
+import { commitAnswer, hasUncommittedFacts } from "@/lib/draft-update";
 import { useStepErrors } from "@/lib/useStepErrors";
 import { entitlementLabel, questionSuffix, questionValue, SKIP } from "@/lib/question-values";
 import { useStore, type AnswerRecord } from "@/lib/store";
@@ -29,22 +30,33 @@ import type { Question } from "@/lib/types";
 type Load = { tag: string } & ({ state: "ready"; question: Question } | { state: "failed"; failure: IntakeFailure });
 
 export default function QuestionsStep() {
-  const { facts, mode, draft, answers, questionIndex, setQuestionIndex } = useStore();
+  const store = useStore();
+  const { facts, mode, draft, answers, questionIndex, setQuestionIndex, commitDraft } = store;
+  const pending = hasUncommittedFacts(store);
+  const incomplete = validateDraft(draft).length > 0;
   const [loaded, setLoaded] = useState<Load | null>(null);
   const [attempt, setAttempt] = useState(0);
   const router = useRouter();
-  const index = questionIndex ?? answers.length;
-  const saved = answers[index];
-  const prefix = answers.slice(0, index);
+  const index = pending ? 0 : questionIndex ?? answers.length;
+  const saved = pending ? undefined : answers[index];
+  const prefix = pending ? [] : answers.slice(0, index);
   const requestFacts = {
     ...facts,
     answers: prefix.filter((a) => !a.skipped).map(({ question_id, value }) => ({ question_id, value })),
   };
   const tag = `${JSON.stringify([mode, requestFacts, prefix.filter((a) => a.skipped).map((a) => a.question_id)])}#${attempt}`;
   const load = loaded?.tag === tag ? loaded : null;
-  const question = saved?.question ?? (load?.state === "ready" ? load.question : null);
+  const question = incomplete || pending ? null : saved?.question ?? (load?.state === "ready" ? load.question : null);
 
   useEffect(() => {
+    if (incomplete) {
+      router.replace("/check/review");
+      return;
+    }
+    if (pending) {
+      commitDraft();
+      return;
+    }
     if (saved?.question) return;
     const controller = new AbortController();
     const [m, f, skipped] = JSON.parse(tag.slice(0, tag.lastIndexOf("#")));
@@ -73,7 +85,7 @@ export default function QuestionsStep() {
     return () => controller.abort();
     // The request tag contains the complete prefix; later answers remain untouched while editing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tag, saved?.question, router, setQuestionIndex]);
+  }, [tag, saved?.question, incomplete, pending, commitDraft, router, setQuestionIndex]);
 
   if (question) return <QuestionForm key={`${index}-${question.id}`} question={question} index={index} saved={saved} />;
   return (
@@ -143,7 +155,7 @@ function QuestionForm({ question: q, index, saved }: { question: Question; index
 
   const submit = () => {
     const result = questionValue(q, raw, catalogue);
-    if ("error" in result) return setErrors([{ field: q.id, message: result.error }]);
+    if ("error" in result) return setErrors([{ field: q.id, message: result.error, summaryMessage: `${q.prompt} ${result.error}` }]);
     const record: AnswerRecord = {
       question_id: q.id,
       prompt: q.prompt,
