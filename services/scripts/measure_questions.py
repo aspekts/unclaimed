@@ -3,7 +3,9 @@
     uv run python scripts/measure_questions.py [--runs 100]
 
 Uses default rule/snapshot wiring and `--runs` distinct synthetic ten-person households,
-then `--runs` Alex requests with open student exceptions. Rate limiting is disabled.
+then `--runs` Alex requests with open student exceptions, then `--runs` Alex requests
+with every exception and the broadband spend answered (the longest replay before an
+open question). Rate limiting is disabled.
 tests/test_measure_questions.py runs one iteration in CI so the script cannot rot.
 """
 
@@ -37,7 +39,16 @@ def main(runs: int = 100) -> dict:
     alex = profiles.request("alex-all-student-flat", mode="live")
     alex.pop("consent_hosted_calculation")
     alex["facts"]["answers"] = []
-    groups = {"ten_person": requests, "alex_open_exceptions": [alex] * runs}
+    answered = profiles.request("alex-all-student-flat", mode="live")
+    answered.pop("consent_hosted_calculation")
+    answered["facts"]["answers"].append(
+        {"question_id": "broadband-current-monthly-pence", "value": 3_000}
+    )
+    groups = {
+        "ten_person": requests,
+        "alex_open_exceptions": [alex] * runs,
+        "alex_answered_replay": [answered] * runs,
+    }
     provider = make_provider("fixture")
     app = create_app(
         provider,
