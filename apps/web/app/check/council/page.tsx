@@ -1,9 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { errorFor, FieldErrorText, FormStep, NotSure } from "@/components/Form";
-import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
 import { matchCouncil, SCOTTISH_COUNCILS, validateCouncil, type FieldError } from "@/lib/facts";
 import { useStore } from "@/lib/store";
@@ -17,9 +16,27 @@ export default function CouncilStep() {
 
   return (
     <FormStep
+      mascot="pin"
       eyebrow="Step 1 of 4"
       title="Which council area do you live in?"
       lede="We use this to pick the Scottish and local rules that apply to you. We never ask for your address."
+      say={
+        match === "Glasgow City" && !draft.councilUnknown ? (
+          <Fragment key="covered">
+            <strong>Fully covered.</strong> We&apos;ll check UK, Scottish and Glasgow City support.
+          </Fragment>
+        ) : match || draft.councilUnknown ? (
+          <Fragment key="partial">
+            <strong>Some support won&apos;t be checked.</strong> We only cover council tax help in Glasgow City. Your
+            plan will show it as not checked.
+          </Fragment>
+        ) : (
+          <Fragment key="ask">
+            <strong>Glasgow City is fully covered.</strong> Elsewhere in Scotland, some council tax help can&apos;t be
+            checked.
+          </Fragment>
+        )
+      }
       errors={errors}
       back="/"
       onSubmit={() => {
@@ -63,24 +80,6 @@ export default function CouncilStep() {
         </div>
         <FieldErrorText id="council-error" message={error} />
       </div>
-      {match === "Glasgow City" && !draft.councilUnknown ? (
-        <div role="status" className="notice notice-info">
-          <Icon name="info" size={22} />
-          <p>
-            <strong>Fully covered.</strong> We&apos;ll check UK, Scottish and Glasgow City support.
-          </p>
-        </div>
-      ) : (
-        (match || draft.councilUnknown) && (
-          <div role="status" className="notice notice-info">
-            <Icon name="info" size={22} />
-            <p>
-              <strong>Some support won&apos;t be checked.</strong> Council Tax Reduction and council tax discounts
-              depend on local rules we only cover for Glasgow City. Your plan will list them as not checked.
-            </p>
-          </div>
-        )
-      )}
     </FormStep>
   );
 }

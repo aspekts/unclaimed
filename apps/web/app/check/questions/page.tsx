@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Capybara, poseFor } from "@/components/Capybara";
 import { errorFor, FieldErrorText, FormStep, MoneyInput, NotSure, RadioCards } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
@@ -88,6 +89,11 @@ export default function QuestionsStep() {
     return (
       <section className={s.formStep} aria-live="polite">
         <div className={s.heading}>
+          {load.state === "loading" ? (
+            <Capybara pose="reading" size={104} className={s.spotLate} />
+          ) : (
+            <Capybara pose="sorry" size={104} />
+          )}
           <p className={s.eyebrow}>A few more questions</p>
           {load.state === "loading" ? (
             <h1 className={s.title}>Finding the next question…</h1>
@@ -131,7 +137,16 @@ export default function QuestionsStep() {
   };
 
   return (
-    <FormStep eyebrow="A few more questions" title={q.prompt} lede={q.why} errors={errors} back={back} onSubmit={submit}>
+    <FormStep
+      key={q.id} // a new question is a new arrival, so the capybara plays again
+      mascot={poseFor(q)}
+      eyebrow="A few more questions"
+      title={q.prompt}
+      lede={q.why}
+      errors={errors}
+      back={back}
+      onSubmit={submit}
+    >
       {choiceLike ? (
         <RadioCards
           name={q.id}

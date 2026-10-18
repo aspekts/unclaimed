@@ -19,6 +19,7 @@ export default function MoneyStep() {
 
   return (
     <FormStep
+      mascot="money"
       eyebrow="Step 3 of 4"
       title="Your home and money"
       lede="Rent and council tax decide how much help with housing costs you could get. If you don't know an amount, tick Not sure."

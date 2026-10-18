@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Peek } from "@/components/Capybara";
 import { EstimateFootnote, Header, PrivacyStrip } from "@/components/Header";
 import { Icon } from "@/components/Icon";
 import { ENTITLEMENTS } from "@/lib/copy";
@@ -37,73 +38,75 @@ export default function Start() {
       <Header variant="start" />
       <PrivacyStrip />
       <main className={`container ${s.main}`}>
-        <section aria-labelledby="hero-title" className={`card ${s.hero}`}>
-          <div className={s.heroCopy}>
-            <span className={s.location}>
-              <Icon name="pin" size={14} stroke={2.4} />
-              Glasgow City first
-            </span>
-            <h1 id="hero-title" className={s.title}>
-              Which three should I claim first?
-            </h1>
-            <p className={s.lede}>
-              Tell us about your household. We&apos;ll show up to three things to claim this week, the order to do them in,
-              and why.
-            </p>
-            <ol aria-label="How it works" className={s.how}>
-              <li>
-                <span>Your household</span>
-                <Icon name="arrowRight" size={18} style={{ color: "var(--text-subtle)" }} />
-              </li>
-              <li>
-                <span>A few questions</span>
-                <Icon name="arrowRight" size={18} style={{ color: "var(--text-subtle)" }} />
-              </li>
-              <li>Your plan</li>
-              <li className={s.time}>
-                <Icon name="clock" size={16} />
-                About 10 minutes
-              </li>
-            </ol>
-            <div className={s.cta}>
-              <Link href="/check/council" className="btn btn-primary btn-xl">
-                Start
-                <Icon name="arrowRight" stroke={2.4} />
-              </Link>
-              <p className={s.small}>
-                No account needed. Every figure is an estimate; the awarding body always decides.
-                <a href="#estimate-note" className={s.footnoteRef} aria-label="Read the estimate notice">
-                  ¹
-                </a>
+        <Peek pose="wave">
+          <section aria-labelledby="hero-title" className={`card ${s.hero}`}>
+            <div className={s.heroCopy}>
+              <span className={s.location}>
+                <Icon name="pin" size={14} stroke={2.4} />
+                Glasgow City first
+              </span>
+              <h1 id="hero-title" className={s.title}>
+                Which three should I claim first?
+              </h1>
+              <p className={s.lede}>
+                Tell us about your household. We&apos;ll show up to three things to claim this week, the order to do them in,
+                and why.
               </p>
-            </div>
-            <div className="notice notice-info">
-              <Icon name="info" size={22} />
-              <p>
-                <strong>Glasgow City is fully covered.</strong> Elsewhere in Scotland we show UK and Scotland-wide support only,
-                and tell you what we couldn&apos;t check.
-              </p>
-            </div>
-          </div>
-
-          <div className={s.checks}>
-            <h2 className={s.checksTitle}>What we check</h2>
-            <p className={s.small}>Six kinds of support, checked together so nothing is counted twice.</p>
-            <ul>
-              {Object.values(ENTITLEMENTS).map((e) => (
-                <li key={e.name}>
-                  <span className={s.groupTile}>
-                    <Icon name={e.icon} size={22} />
-                  </span>
-                  <span className={s.groupText}>
-                    <strong>{e.name}</strong>
-                    <span>{e.blurb}</span>
-                  </span>
+              <ol aria-label="How it works" className={s.how}>
+                <li>
+                  <span>Your household</span>
+                  <Icon name="arrowRight" size={18} style={{ color: "var(--text-subtle)" }} />
                 </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+                <li>
+                  <span>A few questions</span>
+                  <Icon name="arrowRight" size={18} style={{ color: "var(--text-subtle)" }} />
+                </li>
+                <li>Your plan</li>
+                <li className={s.time}>
+                  <Icon name="clock" size={16} />
+                  About 10 minutes
+                </li>
+              </ol>
+              <div className={s.cta}>
+                <Link href="/check/council" className="btn btn-primary btn-xl">
+                  Start
+                  <Icon name="arrowRight" stroke={2.4} />
+                </Link>
+                <p className={s.small}>
+                  No account needed. Every figure is an estimate; the awarding body always decides.
+                  <a href="#estimate-note" className={s.footnoteRef} aria-label="Read the estimate notice">
+                    ¹
+                  </a>
+                </p>
+              </div>
+              <div className="notice notice-info">
+                <Icon name="info" size={22} />
+                <p>
+                  <strong>Glasgow City is fully covered.</strong> Elsewhere in Scotland we show UK and Scotland-wide support only,
+                  and tell you what we couldn&apos;t check.
+                </p>
+              </div>
+            </div>
+
+            <div className={s.checks}>
+              <h2 className={s.checksTitle}>What we check</h2>
+              <p className={s.small}>Six kinds of support, checked together so nothing is counted twice.</p>
+              <ul>
+                {Object.values(ENTITLEMENTS).map((e) => (
+                  <li key={e.name}>
+                    <span className={s.groupTile}>
+                      <Icon name={e.icon} size={22} />
+                    </span>
+                    <span className={s.groupText}>
+                      <strong>{e.name}</strong>
+                      <span>{e.blurb}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        </Peek>
 
         <section aria-labelledby="sample-title" className={s.samples}>
           <div>

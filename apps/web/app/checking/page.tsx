@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Capybara } from "@/components/Capybara";
 import { Header } from "@/components/Header";
 import { Icon } from "@/components/Icon";
 import { assess } from "@/lib/api";
@@ -63,7 +64,7 @@ export default function Checking() {
       <main className={`container ${s.main}`}>
         {phase.name === "loading" && (
           <div role="status" aria-live="polite" className={s.status}>
-            <span className={s.spinner} aria-hidden="true" />
+            <Capybara pose="reading" size={132} idle />
             <h1 className={s.title}>Checking your answers</h1>
             <p className={s.text}>
               We&apos;re matching your household against UK, Scottish and Glasgow City rules. This usually takes a few seconds.
@@ -76,9 +77,7 @@ export default function Checking() {
 
         {phase.name === "ready" && (
           <div role="status" aria-live="polite" className={s.status}>
-            <span className={s.done} aria-hidden="true">
-              <Icon name="check" size={28} stroke={3} />
-            </span>
+            <Capybara pose="cheer" size={148} idle autoplay={3000} />
             <h1 className={s.title}>Your plan is ready</h1>
             <p className={s.text}>Up to three things to claim, in the order to do them.</p>
             <Link ref={readyRef} href="/plan" className="btn btn-primary btn-xl">
@@ -90,9 +89,7 @@ export default function Checking() {
 
         {(phase.name === "unavailable" || phase.name === "invalid") && (
           <div role="alert" className={`card ${s.problem}`}>
-            <span className={s.problemIcon} aria-hidden="true">
-              <Icon name="warning" size={32} />
-            </span>
+            <Capybara pose="sorry" size={112} />
             <h1 ref={problemRef} tabIndex={-1} className={s.title}>
               {phase.name === "invalid" ? "Some answers need checking" : "We can't show your plan right now"}
             </h1>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Peek } from "@/components/Capybara";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
 import { ENTITLEMENTS } from "@/lib/copy";
@@ -65,7 +66,9 @@ export default function Review() {
         <p className={s.lede}>Change anything that&apos;s wrong. &ldquo;Not sure&rdquo; is fine: we&apos;ll show a range where it matters.</p>
       </div>
 
-      <Summary title="Council" edit="council" rows={[["Council area", draft.councilUnknown ? <Unknown key="u" /> : draft.council]]} />
+      <Peek pose="review" autoplay>
+        <Summary title="Council" edit="council" rows={[["Council area", draft.councilUnknown ? <Unknown key="u" /> : draft.council]]} />
+      </Peek>
       <Summary
         title="Household"
         edit="household"

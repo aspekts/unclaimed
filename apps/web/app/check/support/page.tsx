@@ -15,6 +15,13 @@ export default function SupportStep() {
 
   return (
     <FormStep
+      mascot="support"
+      say={
+        <>
+          <strong>Not sure if you get one?</strong> Leave it unticked. At worst, we&apos;ll suggest something you
+          already get.
+        </>
+      }
       eyebrow="Step 4 of 4"
       title="Do you already get any of these?"
       lede="We'll leave out anything you already get, so we don't suggest it twice. Tick all that apply."

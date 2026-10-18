@@ -72,6 +72,12 @@ export default function HouseholdStep() {
 
   return (
     <FormStep
+      mascot="household"
+      say={
+        <>
+          <strong>Not sure what someone earns?</strong> Tick Not sure. We&apos;ll treat it as unknown, not £0.
+        </>
+      }
       eyebrow="Step 2 of 4"
       title="Who lives with you?"
       lede="Support depends on who's in your household. Include everyone who lives in your home, up to 10 people."
