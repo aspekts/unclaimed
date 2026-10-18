@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Capybara } from "@/components/Capybara";
 import { Header } from "@/components/Header";
 import { Icon } from "@/components/Icon";
@@ -14,6 +14,7 @@ import { assessmentFacts, validateDraft } from "@/lib/facts";
 import { useStore } from "@/lib/store";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useRetryWait } from "@/lib/useRetryWait";
+import type { Answer } from "@/lib/types";
 import s from "./checking.module.css";
 
 // Tagged with the request it answers, so a retry or new facts show loading without a reset.
@@ -55,6 +56,10 @@ export default function Checking() {
                 ? "We couldn't read the response"
                 : "We can't show your plan right now";
   useDocumentTitle(title, incomplete || !!failure);
+  // The draft only resolves error pointers; the request tag decides when to fetch.
+  const failureFor = useEffectEvent((result: Parameters<typeof intakeFailure>[0], sent: Answer[]) =>
+    intakeFailure(result, draft, sent),
+  );
 
   useEffect(() => {
     if (incomplete) return;
@@ -67,12 +72,10 @@ export default function Checking() {
           setResult(result.envelope);
           setLinkedErrors([]);
           setDone({ tag, name: "ready" });
-        } else setDone({ tag, name: "failed", failure: intakeFailure(result, draft, f.answers ?? []) });
+        } else setDone({ tag, name: "failed", failure: failureFor(result, f.answers ?? []) });
       })
       .catch(() => {});
     return () => controller.abort();
-    // Draft is used only to resolve response pointers; the request tag owns this response.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tag, incomplete, setResult, setLinkedErrors]);
 
   useEffect(() => {

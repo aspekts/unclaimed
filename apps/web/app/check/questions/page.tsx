@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   errorFor,
   FieldErrorText,
@@ -26,7 +26,7 @@ import { entitlementLabel, questionSuffix, questionValue, SKIP } from "@/lib/que
 import { useStore, type AnswerRecord } from "@/lib/store";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useRetryWait } from "@/lib/useRetryWait";
-import type { Question } from "@/lib/types";
+import type { Answer, Question } from "@/lib/types";
 
 type Load = { tag: string } & ({ state: "ready"; question: Question } | { state: "failed"; failure: IntakeFailure });
 
@@ -48,6 +48,10 @@ export default function QuestionsStep() {
   const tag = `${JSON.stringify([mode, requestFacts, prefix.filter((a) => a.skipped).map((a) => a.question_id)])}#${attempt}`;
   const load = loaded?.tag === tag ? loaded : null;
   const question = incomplete || pending ? null : saved?.question ?? (load?.state === "ready" ? load.question : null);
+  // The draft only resolves error pointers; the request tag decides when to fetch.
+  const failureFor = useEffectEvent((result: Parameters<typeof intakeFailure>[0], sent: Answer[]) =>
+    intakeFailure(result, draft, sent),
+  );
 
   useEffect(() => {
     if (incomplete) {
@@ -68,11 +72,7 @@ export default function QuestionsStep() {
           setLoaded({
             tag,
             state: "failed",
-            failure: intakeFailure(
-              result,
-              draft,
-              prefix.filter((a) => !a.skipped),
-            ),
+            failure: failureFor(result, f.answers),
           });
           return;
         }
@@ -84,8 +84,6 @@ export default function QuestionsStep() {
       })
       .catch(() => {});
     return () => controller.abort();
-    // The request tag contains the complete prefix; later answers remain untouched while editing.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tag, saved?.question, incomplete, pending, commitDraft, router, setQuestionIndex]);
 
   if (question) return <QuestionForm key={`${index}-${question.id}`} question={question} index={index} saved={saved} />;
