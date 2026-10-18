@@ -8,7 +8,7 @@ import { useStore } from "@/lib/store";
 import type { LinkedError } from "@/lib/request-errors";
 
 export function IntakeFailureDetails({ details }: { details: LinkedError[] }) {
-  const { answers, setQuestionIndex, setLinkedErrors } = useStore();
+  const { answers, setFollowUps, setLinkedErrors } = useStore();
   if (!details.length) return null;
   return (
     <ul>
@@ -23,7 +23,7 @@ export function IntakeFailureDetails({ details }: { details: LinkedError[] }) {
                   const index = answers.findIndex(
                     (a) => a.question_id === detail.questionId,
                   );
-                  if (index >= 0) setQuestionIndex(index);
+                  if (index >= 0) setFollowUps(f => ({ ...f, cursor: detail.questionId ?? null }));
                 }
               }}
             >

@@ -21,7 +21,8 @@ import { nextQuestion } from "@/lib/api";
 import { intakeFailure, type IntakeFailure } from "@/lib/intake-failure";
 import { IntakeFailureDetails, RetryWait } from "@/components/IntakeFailureDetails";
 import { validateDraft } from "@/lib/facts";
-import { commitAnswer, hasUncommittedFacts } from "@/lib/draft-update";
+import { hasUncommittedFacts } from "@/lib/draft-update";
+import { back, requestKey } from "@/lib/question-flow";
 import { useStepErrors } from "@/lib/useStepErrors";
 import { entitlementLabel, questionSuffix, questionValue, SKIP } from "@/lib/question-values";
 import { useStore, type AnswerRecord } from "@/lib/store";
@@ -29,26 +30,30 @@ import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useRetryWait } from "@/lib/useRetryWait";
 import type { Answer, Question } from "@/lib/types";
 
-type Load = { tag: string } & ({ state: "ready"; question: Question } | { state: "failed"; failure: IntakeFailure });
+type Load = { tag: string; state: "failed"; failure: IntakeFailure };
 
 export default function QuestionsStep() {
   const store = useStore();
-  const { facts, mode, draft, answers, questionIndex, setQuestionIndex, commitDraft } = store;
+  const { facts, mode, draft, followUps, acceptQuestions, commitDraft, announce } = store;
   const pending = hasUncommittedFacts(store);
   const incomplete = validateDraft(draft).length > 0;
   const [loaded, setLoaded] = useState<Load | null>(null);
   const [attempt, setAttempt] = useState(0);
   const router = useRouter();
-  const index = pending ? 0 : questionIndex ?? answers.length;
-  const saved = pending ? undefined : answers[index];
-  const prefix = pending ? [] : answers.slice(0, index);
-  const requestFacts = {
-    ...facts,
-    answers: prefix.filter((a) => !a.skipped).map(({ question_id, value }) => ({ question_id, value })),
-  };
-  const tag = `${JSON.stringify([mode, requestFacts, prefix.filter((a) => a.skipped).map((a) => a.question_id)])}#${attempt}`;
+  const key = requestKey(facts, followUps.byId);
+  const tag = `${JSON.stringify([mode, facts, store.skipped])}#${attempt}`;
+  const cached = followUps.last?.key === key ? followUps.last : null;
+  const saved = !pending && cached && followUps.cursor ? followUps.byId[followUps.cursor] : undefined;
+  const index = saved ? followUps.path.indexOf(saved.question_id) : followUps.path.length;
   const load = loaded?.tag === tag ? loaded : null;
-  const question = incomplete || pending ? null : saved?.question ?? (load?.state === "ready" ? load.question : null);
+  const question = incomplete || pending || !cached ? null : saved?.question ?? cached.next;
+  const seenQuestion = useRef(false);
+  useEffect(() => {
+    if (!question) return;
+    if (seenQuestion.current && !document.querySelector('[role="alert"]'))
+      document.querySelector<HTMLElement>('main h1')?.focus();
+    seenQuestion.current = true;
+  }, [question]);
   // The draft only resolves error pointers; the request tag decides when to fetch.
   const failureFor = useEffectEvent((result: Parameters<typeof intakeFailure>[0], sent: Answer[]) =>
     intakeFailure(result, draft, sent),
@@ -63,13 +68,18 @@ export default function QuestionsStep() {
       commitDraft();
       return;
     }
-    if (saved?.question) return;
+    if (cached) {
+      if (cached.complete && !saved) router.replace("/check/review");
+      return;
+    }
+    announce("Finding the next question…");
     const controller = new AbortController();
     const [m, f, skipped] = JSON.parse(tag.slice(0, tag.lastIndexOf("#")));
     nextQuestion(m, f, skipped, controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
         if (result.network || result.status !== 200 || !result.envelope.data) {
+          announce("");
           setLoaded({
             tag,
             state: "failed",
@@ -77,15 +87,11 @@ export default function QuestionsStep() {
           });
           return;
         }
-        const data = result.envelope.data;
-        if (data.complete || !data.question) {
-          setQuestionIndex(null);
-          router.replace("/check/review");
-        } else setLoaded({ tag, state: "ready", question: data.question });
+        acceptQuestions(result.envelope.data, key);
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [tag, saved?.question, incomplete, pending, commitDraft, router, setQuestionIndex]);
+  }, [tag, key, cached, saved, incomplete, pending, commitDraft, router, acceptQuestions, announce]);
 
   if (question) return <QuestionForm key={`${index}-${question.id}`} question={question} index={index} saved={saved} />;
   return (
@@ -129,7 +135,7 @@ function QuestionStatus({ failure, retry }: { failure?: IntakeFailure; retry: ()
 }
 
 function QuestionForm({ question: q, index, saved }: { question: Question; index: number; saved?: AnswerRecord }) {
-  const { answers, setAnswers, setQuestionIndex, catalogue } = useStore();
+  const { saveAnswer, setFollowUps, catalogue } = useStore();
   const [raw, setRaw] = useState(
     saved?.raw ??
       (saved?.skipped
@@ -165,19 +171,19 @@ function QuestionForm({ question: q, index, saved }: { question: Question; index
       ...result,
       skipped: raw === SKIP,
     };
-    setAnswers(commitAnswer(answers, index, record));
-    setQuestionIndex(index + 1);
+    saveAnswer(record);
   };
 
   return (
     <FormStep
+
       mascot={poseFor(q)}
       eyebrow={`${stepProgress(5)} · Question ${index + 1}`}
       title={q.prompt}
       lede={q.why}
       note={q.impact_note}
       errors={errors}
-      back={() => (index ? setQuestionIndex(index - 1) : router.push("/check/support"))}
+      back={() => (index ? setFollowUps(back) : router.push("/check/support"))}
       onSubmit={submit}
     >
       {(q.decision_impact || q.impact_note !== undefined) && <div className={impact.impact}>

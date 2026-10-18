@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { Header } from "@/components/Header";
 import { Capybara } from "@/components/Capybara";
@@ -8,15 +7,14 @@ import { Stepper } from "@/components/Stepper";
 import s from "@/components/intake.module.css";
 
 export default function IntakeLayout({ children }: LayoutProps<"/check">) {
-  const path = usePathname();
-  const { answersCleared } = useStore();
+  const { announcement } = useStore();
   return (
     <>
       <Header variant="intake" />
       <div className={`container ${s.body}`}>
         <Stepper />
         <main className={s.main}>
-          {answersCleared && path !== "/check/review" && <p role="status" className={s.help}>Your household facts changed, so we cleared the follow-up answers. We’ll ask those questions again.</p>}
+          <p role="status" aria-live="polite" aria-atomic="true" className={s.help}>{announcement}</p>
           {children}
         </main>
         <p className={s.privacy}>

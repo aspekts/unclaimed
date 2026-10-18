@@ -67,7 +67,7 @@ function Summary({ title, edit, rows, onEdit, unknown }: { title: string; edit: 
 
 export default function Review() {
   const store = useStore();
-  const { draft, answers, setQuestionIndex, clearAnswersNotice, commitDraft } = store;
+  const { draft, answers, followUps, setFollowUps, commitDraft } = store;
   const pending = hasUncommittedFacts(store);
   const router = useRouter();
   const returningToQuestions = useRef(false);
@@ -78,8 +78,10 @@ export default function Review() {
       returningToQuestions.current = true;
       commitDraft();
       router.replace("/check/questions");
-    } else if (!pending && !returningToQuestions.current) clearAnswersNotice();
-  }, [pending, missing.length, commitDraft, clearAnswersNotice, router]);
+    } else if (!pending && !returningToQuestions.current && followUps.last === null && !missing.length) {
+      router.replace("/check/questions");
+    }
+  }, [pending, missing.length, commitDraft, followUps.last, router]);
 
   return (
     <>
@@ -120,32 +122,32 @@ export default function Review() {
         ]}
       />
       {!pending && answers.length > 0 && (
-        <Summary
-          title="A few questions"
-          edit="questions"
-          onEdit={() => setQuestionIndex(0)}
-          unknown={answers.some((a) => a.skipped)}
-          rows={answers.map((a) => [a.prompt, a.skipped ? <Unknown key="u" /> : a.display])}
-        />
+        <section className={s.summary} aria-label="A few questions">
+          <h2>A few questions</h2>
+          <dl>{answers.map(a => <div key={a.question_id}>
+            <dt>{a.prompt}</dt>
+            <dd>{a.skipped ? <Unknown /> : a.display} <Link href="/check/questions" onClick={() => setFollowUps(f => ({ ...f, cursor: a.question_id }))}>Edit<span className="sr-only"> {a.prompt}</span></Link></dd>
+          </div>)}</dl>
+        </section>
       )}
 
       <div className={s.reviewFooter}>
         <Link
           href={answers.length ? "/check/questions" : "/check/support"}
           className="btn btn-link"
-          onClick={() => answers.length && setQuestionIndex(answers.length - 1)}
+          onClick={() => answers.length && setFollowUps(f => ({ ...f, cursor: f.path.at(-1) ?? null }))}
         >
           <Icon name="arrowLeft" size={18} stroke={2.4} />
           Back
         </Link>
         <Link
           href="/checking"
-          aria-disabled={missing.length > 0 || pending || undefined}
+          aria-disabled={missing.length > 0 || pending || followUps.last === null || undefined}
           onClick={(event) => {
             if (missing.length) {
               event.preventDefault();
               document.getElementById("missing-answers")?.focus();
-            } else if (pending) {
+            } else if (pending || followUps.last === null) {
               event.preventDefault();
               commitDraft();
               router.replace("/check/questions");
