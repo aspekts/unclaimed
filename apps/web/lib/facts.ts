@@ -27,6 +27,8 @@ export interface Draft {
   council: string;
   councilUnknown: boolean;
   people: PersonDraft[];
+  /** Never reused, so a person keeps their id after someone else is removed. */
+  nextPersonKey: number;
   rent: string;
   rentPeriod: Period;
   rentUnknown: boolean;
@@ -90,6 +92,7 @@ export function emptyDraft(): Draft {
     council: "",
     councilUnknown: false,
     people: [newPerson(1, "self")],
+    nextPersonKey: 2,
     rent: "",
     rentPeriod: "month",
     rentUnknown: false,
@@ -99,6 +102,33 @@ export function emptyDraft(): Draft {
     savingsUnknown: false,
     claimed: [],
   };
+}
+
+export function addPerson(draft: Draft): Draft {
+  const key = Math.max(draft.nextPersonKey, ...draft.people.map((p) => p.key + 1));
+  return { ...draft, people: [...draft.people, newPerson(key)], nextPersonKey: key + 1 };
+}
+
+const isUnder16 = (age: string) => /^\d{1,3}$/.test(age.trim()) && Number(age) < 16;
+
+/**
+ * Form shape, not eligibility: nobody is asked about a child's or an under-16's studies or earnings.
+ * You and a partner must be 16 or over, which validation reports instead, so typing your own age never hides your fields.
+ */
+export const asksStudyAndEarnings = (p: Pick<PersonDraft, "relationship" | "age">) =>
+  p.relationship !== "child" && !(p.relationship !== "self" && p.relationship !== "partner" && isUnder16(p.age));
+
+/** Committing a step drops values the form no longer shows, so switching a person back never restores them. */
+export function clearHiddenFields(draft: Draft): Draft {
+  let changed = false;
+  const people = draft.people.map((p) => {
+    if (asksStudyAndEarnings(p)) return p;
+    const cleared = { ...newPerson(p.key, p.relationship), age: p.age };
+    if (JSON.stringify(cleared) === JSON.stringify(p)) return p;
+    changed = true;
+    return cleared;
+  });
+  return changed ? { ...draft, people } : draft;
 }
 
 /** "£1,400.50" → 140050. Null when it isn't a plain amount within API bounds. */
@@ -122,18 +152,18 @@ function annual(value: string, period: Period, unknown: boolean): number | undef
 
 const STUDENT = { yes: true, no: false, unknown: null } as const;
 
-export const personId = (p: PersonDraft, i: number) => (p.relationship === "self" ? "you" : `person_${i + 1}`);
+export const personId = (p: PersonDraft) => (p.relationship === "self" ? "you" : `person_${p.key}`);
 
 /** Unknown amounts are omitted, never sent as 0 or null (those fields disallow null). */
 export function toFacts(draft: Draft, answers: Answer[]): Facts {
-  const people: Person[] = draft.people.flatMap((p, i) => {
+  const people: Person[] = draft.people.flatMap((p) => {
     if (!p.relationship || !/^\d{1,3}$/.test(p.age.trim())) return [];
     const person: Person = {
-      id: personId(p, i),
+      id: personId(p),
       age: Number(p.age),
       relationship_to_applicant: p.relationship,
     };
-    if (p.relationship !== "child") {
+    if (asksStudyAndEarnings(p)) {
       if (p.student) person.full_time_student = STUDENT[p.student];
       const earnings = annual(p.earnings, p.earningsPeriod, p.earningsUnknown);
       if (earnings !== undefined) person.employment_income_annual_pence = earnings;
@@ -149,7 +179,8 @@ export function toFacts(draft: Draft, answers: Answer[]): Facts {
   if (councilTax !== undefined) facts.council_tax_annual_pence = councilTax;
   const savings = annual(draft.savings, "year", draft.savingsUnknown);
   if (savings !== undefined) facts.capital_pence = savings;
-  if (draft.claimed.length) facts.already_claimed_ids = draft.claimed;
+  // A set: unticking and re-ticking must not change the facts.
+  if (draft.claimed.length) facts.already_claimed_ids = [...new Set(draft.claimed)].sort();
   if (answers.length) facts.answers = answers;
   return facts;
 }
@@ -188,7 +219,7 @@ export function validateHousehold(draft: Draft): FieldError[] {
     } else if ((p.relationship === "self" || p.relationship === "partner") && Number(age) < 16) {
       errors.push({ field, message: `${p.relationship === "self" ? "You" : "A partner"} must be 16 or over to use this` });
     }
-    if (p.relationship !== "child") {
+    if (asksStudyAndEarnings(p)) {
       if (!p.student) {
         errors.push({
           field: `student-${p.key}`,

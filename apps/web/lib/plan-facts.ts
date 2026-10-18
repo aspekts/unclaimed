@@ -33,7 +33,8 @@ function children(facts: Facts): FactRow {
 }
 
 function earnings(facts: Facts): FactRow[] {
-  const earners = facts.people.filter((p) => p.relationship_to_applicant !== "child");
+  // The form never asks about a child's or an under-16's earnings, so they aren't played back as Not sure.
+  const earners = facts.people.filter((p) => p.relationship_to_applicant !== "child" && p.age >= 16);
   if (earners.length === 1) return [["Earnings from work", money(earners[0].employment_income_annual_pence, " a year")]];
   return earners.map((p) => [`Earnings from work: ${cap(who(p))}`, money(p.employment_income_annual_pence, " a year")]);
 }

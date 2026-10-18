@@ -8,7 +8,7 @@ import { Peek } from "@/components/Capybara";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
 import { ENTITLEMENTS } from "@/lib/copy";
-import { formatPence, parsePounds, periodLabel, validateDraft, type Period, type PersonDraft } from "@/lib/facts";
+import { asksStudyAndEarnings, formatPence, parsePounds, periodLabel, validateDraft, type Period, type PersonDraft } from "@/lib/facts";
 import { stepProgress } from "@/components/Stepper";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { MissingAnswers } from "@/components/IntakeFailureDetails";
@@ -38,7 +38,7 @@ function describe(p: PersonDraft): ReactNode {
     ? <>earnings <Unanswered step="household" /></>
     : `earning ${formatPence(pence, pence % 100 !== 0)} ${periodLabel(p.earningsPeriod)}`;
   return <>{p.relationship === "self" ? "Aged " : <>{relationship}, aged </>}{age}
-    {p.relationship !== "child" && <>, {student}, {earnings}</>}
+    {asksStudyAndEarnings(p) && <>, {student}, {earnings}</>}
   </>;
 }
 
@@ -95,7 +95,7 @@ export default function Review() {
       <Summary
         title="Household"
         edit="household"
-        unknown={draft.people.some((p) => p.relationship !== "child" && (p.student === "unknown" || p.earningsUnknown))}
+        unknown={draft.people.some((p) => asksStudyAndEarnings(p) && (p.student === "unknown" || p.earningsUnknown))}
         rows={draft.people.map((p, i) => [p.relationship === "self" ? "You" : `Person ${i + 1}`, describe(p)])}
       />
       <Summary
