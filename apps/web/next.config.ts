@@ -27,7 +27,12 @@ export default function config(phase: string): NextConfig {
     // Self-contained server for the container image (apps/web/Dockerfile).
     output: "standalone",
     async rewrites() {
-      return [{ source: "/api/v1/:path*", destination: `${api}/v1/:path*` }];
+      return [
+        { source: "/api/docs", destination: `${api}/docs` },
+        { source: "/api/redoc", destination: `${api}/redoc` },
+        { source: "/api/openapi.json", destination: `${api}/openapi.json` },
+        { source: "/api/v1/:path*", destination: `${api}/v1/:path*` },
+      ];
     },
   };
 }

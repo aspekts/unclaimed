@@ -319,7 +319,7 @@ dialog::backdrop {
   size: A4;
   margin: 12mm 14mm 16mm;
   @bottom-left {
-    content: "Estimate only — not an eligibility determination. Confirm with the awarding body before claiming.";
+    content: "Demo estimates. Final awards are confirmed by the relevant provider.";
     font: 8pt/1.4 var(--font-inter), -apple-system, "Segoe UI", sans-serif;
     color: #3d434d;
     vertical-align: top;
@@ -332,4 +332,10 @@ dialog::backdrop {
     vertical-align: top;
     padding-top: 4mm;
   }
+}
+
+.estimate-note {
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
 }

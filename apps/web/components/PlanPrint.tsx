@@ -223,7 +223,7 @@ export function PlanPrint({ result }: { result: Envelope<Assessment> }) {
 
         <p className="notice notice-info">
           <Icon name="info" size={20} />
-          <strong>{data.estimate_notice}</strong>
+          <strong>Demo estimates. Final awards are confirmed by the relevant provider.</strong>
         </p>
 
         {partial && (

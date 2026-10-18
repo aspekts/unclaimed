@@ -1,7 +1,7 @@
 """Public HTTP API. Run from services/: uv run uvicorn decision.app:app --port 8000
 
-Routes, statuses and bodies follow api/openapi.yaml; FastAPI's generated schema and
-docs are disabled so the hand-written contract stays the only description.
+Routes, statuses, bodies and interactive docs follow api/openapi.yaml. The committed
+contract stays the only schema; FastAPI's inferred schema is not used.
 """
 
 from __future__ import annotations
@@ -10,14 +10,16 @@ import json
 import logging
 import re
 from contextlib import asynccontextmanager, suppress
+from copy import deepcopy
 
 from fastapi import FastAPI, Request
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
-from starlette.responses import Response
+from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from decision import assessment, evidence, profiles, public_rules, questions, wiring
+from decision import assessment, contract, evidence, profiles, public_rules, questions, wiring
 from decision.contract import Detail
 from decision.envelope import NO_STORE, ApiError, Code, envelope, error, error_response, respond
 from decision.rate_limit import RateLimiter, RateLimitMiddleware
@@ -133,6 +135,37 @@ def create_app(
         # future middleware above it still gets the envelope, not Starlette's plain text.
         # Never expose stack traces or provider text.
         return error_response(ApiError(500, Code.INTERNAL_ERROR))
+
+    def canonical_openapi():
+        document = deepcopy(contract.spec())
+        # Relative to the schema URL: /v1 locally, /api/v1 through the web proxy.
+        # Do not mutate the shared contract used by request/response validation.
+        document["servers"] = [{"url": ".", "description": "Current API"}]
+        return document
+
+    app.openapi = canonical_openapi
+
+    @app.get("/openapi.json", include_in_schema=False)
+    async def openapi_document():
+        return JSONResponse(app.openapi(), headers=NO_STORE)
+
+    @app.get("/docs", include_in_schema=False)
+    async def swagger_docs():
+        response = get_swagger_ui_html(
+            openapi_url="openapi.json",
+            title="Unclaimed API · Swagger UI",
+            swagger_ui_parameters={"validatorUrl": None},
+        )
+        response.headers.update(NO_STORE)
+        return response
+
+    @app.get("/redoc", include_in_schema=False)
+    async def redoc_docs():
+        response = get_redoc_html(
+            openapi_url="openapi.json", title="Unclaimed API · ReDoc", with_google_fonts=False
+        )
+        response.headers.update(NO_STORE)
+        return response
 
     @app.post("/v1/assessments")
     async def assess(request: Request):
