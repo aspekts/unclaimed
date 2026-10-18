@@ -1,17 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Header } from "@/components/Header";
 import { Icon } from "@/components/Icon";
 import { assess } from "@/lib/api";
 import { ADVICE_URL } from "@/lib/copy";
 import { intakeFailure, type IntakeFailure } from "@/lib/intake-failure";
-import { IntakeFailureDetails } from "@/lib/IntakeFailureDetails";
+import { IntakeFailureDetails, MissingAnswers, RetryWait } from "@/components/IntakeFailureDetails";
+import { assessmentFacts, validateDraft } from "@/lib/facts";
 import { useStore } from "@/lib/store";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
-import { useKeepDocumentTitle } from "@/lib/useKeepDocumentTitle";
 import { useRetryWait } from "@/lib/useRetryWait";
 import s from "./checking.module.css";
 
@@ -23,17 +22,18 @@ export default function Checking() {
   const { facts, mode, sample, draft, setResult } = useStore();
   const [done, setDone] = useState<Phase | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const router = useRouter();
   const readyRef = useRef<HTMLAnchorElement>(null);
   const problemRef = useRef<HTMLHeadingElement>(null);
   const answersHref = sample ? "/" : "/check/review";
-  const empty = !sample && draft.people[0].age === "";
-  const tag = `${JSON.stringify([mode, facts])}#${attempt}`;
+  const requestFacts = sample ? facts : assessmentFacts(draft, facts.answers ?? []);
+  const incomplete = requestFacts === null;
+  const missing = sample ? [] : validateDraft(draft);
+  const tag = `${JSON.stringify([mode, requestFacts])}#${attempt}`;
   const phase: Phase = done?.tag === tag ? done : { tag, name: "loading" };
   const failure = phase.name === "failed" ? phase.failure : undefined;
   const wait = useRetryWait(failure?.retryUntil);
   const title =
-    phase.name === "loading"
+    incomplete ? "Some answers are missing" : phase.name === "loading"
       ? sample
         ? "Checking the sample household"
         : "Checking your answers"
@@ -50,14 +50,10 @@ export default function Checking() {
               : failure?.kind === "response"
                 ? "We couldn't read the response"
                 : "We can't show your plan right now";
-  useDocumentTitle(title, !!failure);
-  useKeepDocumentTitle(title, !!failure);
+  useDocumentTitle(title, incomplete || !!failure);
 
   useEffect(() => {
-    if (empty) {
-      router.replace("/check/council");
-      return;
-    }
+    if (incomplete) return;
     const controller = new AbortController();
     const [m, f] = JSON.parse(tag.slice(0, tag.lastIndexOf("#")));
     assess(m, f, controller.signal)
@@ -72,7 +68,7 @@ export default function Checking() {
     return () => controller.abort();
     // Draft is used only to resolve response pointers; the request tag owns this response.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tag, empty, router, setResult]);
+  }, [tag, incomplete, setResult]);
 
   useEffect(() => {
     if (phase.name === "loading") return;
@@ -83,7 +79,11 @@ export default function Checking() {
     <>
       <Header variant="intake" />
       <main className={`container ${s.main}`}>
-        {phase.name === "loading" && (
+        {incomplete && <div className={`card ${s.problem}`}>
+          <MissingAnswers issues={missing} heading="h1" />
+          <Link href="/check/review" className="btn btn-secondary btn-lg">Back to your answers</Link>
+        </div>}
+        {!incomplete && phase.name === "loading" && (
           <div role="status" aria-live="polite" className={s.status}>
             <span className={s.spinner} aria-hidden="true" />
             <h1 className={s.title}>{title}</h1>
@@ -97,7 +97,7 @@ export default function Checking() {
             </Link>
           </div>
         )}
-        {phase.name === "ready" && (
+        {!incomplete && phase.name === "ready" && (
           <div role="status" aria-live="polite" className={s.status}>
             <span className={s.done} aria-hidden="true">
               <Icon name="check" size={28} stroke={3} />
@@ -114,20 +114,18 @@ export default function Checking() {
             </Link>
           </div>
         )}
-        {failure && (
-          <div role="alert" className={`card ${s.problem}`}>
+        {!incomplete && failure && (
+          <div className={`card ${s.problem}`}>
             <span className={s.problemIcon} aria-hidden="true">
               <Icon name="warning" size={32} />
             </span>
-            <h1 ref={problemRef} tabIndex={-1} className={s.title}>
+            <h1 ref={problemRef} tabIndex={-1} aria-describedby="assessment-failure-message" className={s.title}>
               {title}
             </h1>
-            <p className={s.text}>{failure.message}</p>
+            <p id="assessment-failure-message" className={s.text}>{failure.message}</p>
             <IntakeFailureDetails details={failure.details} />
             {failure.kind === "rate" && (
-              <p className={s.text} role="status">
-                {wait ? `Try again in ${wait} seconds.` : "You can try again when you're ready."}
-              </p>
+              <RetryWait wait={wait} />
             )}
             <div className={s.actions}>
               {failure.kind !== "invalid" && (

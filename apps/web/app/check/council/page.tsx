@@ -1,22 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { errorFor, FieldErrorText, FormStep, NotSure } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
-import { matchCouncil, SCOTTISH_COUNCILS, validateCouncil, type FieldError } from "@/lib/facts";
+import { matchCouncil, SCOTTISH_COUNCILS, validateCouncil } from "@/lib/facts";
 import { stepProgress } from "@/components/Stepper";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
-import { useKeepDocumentTitle } from "@/lib/useKeepDocumentTitle";
+import { useStepErrors } from "@/lib/useStepErrors";
 import { useStore } from "@/lib/store";
 
 export default function CouncilStep() {
-  const { draft, updateDraft } = useStore();
-  const [errors, setErrors] = useState<FieldError[]>([]);
+  const { draft, updateDraft, commitDraft } = useStore();
+  const [errors, setErrors] = useStepErrors("council");
   const router = useRouter();
   useDocumentTitle("Which council area do you live in?", errors.length > 0);
-  useKeepDocumentTitle("Which council area do you live in?", errors.length > 0);
   const error = errorFor(errors, "council");
   const match = matchCouncil(draft.council);
 
@@ -32,6 +30,7 @@ export default function CouncilStep() {
         setErrors(found);
         if (found.length) return;
         if (match && match !== draft.council) updateDraft((d) => ({ ...d, council: match }));
+        commitDraft();
         router.push("/check/household");
       }}
     >

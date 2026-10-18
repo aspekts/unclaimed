@@ -60,10 +60,10 @@ async function call<T>(path: string, body?: unknown, signal?: AbortSignal): Prom
     try {
       envelope = await res.json();
     } catch {
-      return { network: true, invalid: true };
+      return res.ok ? { network: true, invalid: true } : { network: true };
     }
     if (!isEnvelope(envelope) || (envelope.data !== null && !isResponseData(path, envelope.data)))
-      return { network: true, invalid: true };
+      return res.ok ? { network: true, invalid: true } : { network: true };
     const result = {
       network: false as const,
       status: res.status,
