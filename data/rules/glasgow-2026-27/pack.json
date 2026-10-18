@@ -50,6 +50,28 @@
       "role": "decision_data"
     },
     {
+      "id": "lgfa-1992-section-79",
+      "url": "https://www.legislation.gov.uk/ukpga/1992/14/section/79",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "council-tax-discounts-order-2003",
+      "url": "https://www.legislation.gov.uk/ssi/2003/176",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": "2003-04-01",
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
       "id": "mygov-scottish-child-payment",
       "url": "https://www.mygov.scot/scottish-child-payment",
       "last_checked_at": "2026-10-18T00:00:00+00:00",
@@ -422,6 +444,7 @@
       "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
+      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states no effective date: legislation.gov.uk/uksi/2013/376/regulation/14 lists amendment versions from 2013-04-29 with no commencement note or end date; gov.uk/universal-credit/eligibility states none (checked 2026-10-18). Nulling the placeholders is issue #52.",
       "verification": "verified",
       "source_ids": [
         "gov-uk-uc-students",
@@ -470,6 +493,7 @@
       "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
+      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states in force 2022-04-01, no end date, amended 2022-03-31 and 2023-04-01: legislation.gov.uk/ssi/2021/249/regulation/20 (checked 2026-10-18). Nulling the placeholders is issue #52.",
       "verification": "unverified_check_before_build",
       "source_ids": [
         "ctr-scotland-regulations-2021",
@@ -522,6 +546,7 @@
       "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
+      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states no effective date: depends on SAAS funding rules, saas.gov.uk/files/447/saas-student-funding-key-facts.pdf, which is not date-checked (checked 2026-10-18). Nulling the placeholders is issue #52.",
       "verification": "verified",
       "source_ids": [
         "gov-uk-uc-students",
@@ -573,9 +598,12 @@
       "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
+      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states no effective date; page last updated 2026-04-01 only: mygov.scot/council-tax/discounts-exemptions-and-reductions (checked 2026-10-18). Nulling the placeholders is issue #52.",
       "verification": "unverified_check_before_build",
       "source_ids": [
-        "mygov-council-tax-discounts"
+        "mygov-council-tax-discounts",
+        "lgfa-1992-section-79",
+        "council-tax-discounts-order-2003"
       ],
       "exclusive_group": "council-tax-liability-route",
       "prerequisite_ids": [],
@@ -609,8 +637,10 @@
       "review": {
         "drafted": "2026-10-18",
         "evidence": [
-          "mygov.scot discounts page checked 2026-10-18: all-student homes exempt; student, apprentice, carer and other disregards when counting adults. The page states no SPD percentage: 25% (1/4) rests on the Council Tax (Discounts) (Scotland) Order 1993 and must be confirmed against legislation.gov.uk",
-          "Open at two-person sign-off, 2026-10-18 (#34), so the rule stays unverified until it is resolved: the 25% single person discount rests on the Council Tax (Discounts) (Scotland) Order 1993 and was not confirmed on legislation.gov.uk",
+          "mygov.scot discounts page checked 2026-10-18: all-student homes exempt; student, apprentice, carer and other disregards when counting adults. The page states no SPD percentage.",
+          "Resolved for #34, checked 2026-10-18: the 25% rate is Local Government Finance Act 1992 s.79(3) ('the appropriate percentage' means 25 per cent), applied by s.79(1)(a) (only one resident, not disregarded): https://www.legislation.gov.uk/ukpga/1992/14/section/79 (revised version current to 17 October 2026; no publisher effective date, rate is in the Act as enacted; s.79(2)(a) repealed 2005-04-01 by SSI 2005/51 does not affect it)",
+          "Disregards are in the Council Tax (Discounts) (Scotland) Consolidation and Amendment Order 2003, SSI 2003/176 (made 2003-03-11, in force 2003-04-01): students art. 6 and Schedules 1 to 3, apprentices art. 5, student nurses art. 7, youth training trainees art. 8, severely mentally impaired art. 4, military detention art. 3; https://www.legislation.gov.uk/ssi/2003/176 checked 2026-10-18. legislation.gov.uk shows only the original version, so later amendments are not confirmed. No 1993 Discounts Order is current: the 1992 Order and its 1993 amendment were revoked by this Order (art. 10, Sch. 4)",
+          "Open at two-person sign-off, 2026-10-18 (#34) and stays unverified pending the two-person change that resolves it: the rate and disregards are now cited to primary legislation above, but no one has re-signed them; the draft had cited a Discounts Order 1993 that is not current",
           "Accepted as-is at two-person sign-off, 2026-10-18: effective dates 2026-04-01 to 2027-03-31 are financial-year placeholders, not taken from a publisher"
         ],
         "sign_offs": [
@@ -631,6 +661,7 @@
       "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
+      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states no effective date; page last updated 2022-11-14 only: mygov.scot/scottish-child-payment (checked 2026-10-18). Nulling the placeholders is issue #52.",
       "verification": "unverified_check_before_build",
       "source_ids": [
         "mygov-scottish-child-payment"
@@ -675,6 +706,7 @@
       "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
+      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states no effective or last-updated date: transport.gov.scot/concessionary-travel/under-22s-free-bus-travel (checked 2026-10-18). Nulling the placeholders is issue #52.",
       "verification": "unverified_check_before_build",
       "source_ids": [
         "transport-scotland-ypfbt"
@@ -718,6 +750,7 @@
       "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
+      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states no offer effective dates; page last updated 2026-10-02 only: ofcom.org.uk/phones-and-broadband/saving-money/social-tariffs (checked 2026-10-18). Nulling the placeholders is issue #52.",
       "verification": "verified",
       "source_ids": [
         "ofcom-social-tariffs-guidance"

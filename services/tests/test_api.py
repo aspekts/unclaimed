@@ -310,6 +310,34 @@ def test_typed_answer_registry(client, jamie_request, answer, message):
     assert_422(client, jamie_request, {(path, message)})
 
 
+ISSUE_38_IDS = [
+    "student-limited-capability-before-course",
+    "scp-income-based-jsa-held",
+    "scp-claimant-sole-named-benefit",
+]
+
+
+@pytest.mark.parametrize("question_id", ISSUE_38_IDS)
+def test_issue_38_boolean_answers_are_accepted(client, jamie_request, question_id):
+    jamie_request["mode"] = "live"
+    jamie_request["facts"]["answers"] = [{"question_id": question_id, "value": True}]
+    assert post(client, ASSESS, jamie_request).status_code == 200
+
+
+@pytest.mark.parametrize("question_id", ISSUE_38_IDS)
+def test_issue_38_answers_must_be_boolean(client, jamie_request, question_id):
+    jamie_request["mode"] = "live"
+    jamie_request["facts"]["answers"] = [{"question_id": question_id, "value": "yes"}]
+    assert_422(client, jamie_request, {("/facts/answers/0/value", "has the wrong type or range")})
+
+
+@pytest.mark.parametrize("question_id", ["student-lone-parent", "scp-qualifying-benefit-held"])
+def test_unagreed_issue_38_ids_stay_unregistered(client, jamie_request, question_id):
+    jamie_request["mode"] = "live"
+    jamie_request["facts"]["answers"] = [{"question_id": question_id, "value": True}]
+    assert_422(client, jamie_request, {("/facts/answers/0", "is not a known question")})
+
+
 def test_null_answer_means_unknown_and_is_accepted(client, jamie_request):
     jamie_request["mode"] = "live"
     jamie_request["facts"]["answers"] = [
@@ -670,3 +698,32 @@ def test_student_gate_is_asked_before_amounts(client):
     question = assert_contract(post(client, QUESTIONS, request), QUESTIONS)["data"]["question"]
     assert question["id"] == "student-dependent-child"
     assert question["answer_type"] == "boolean"
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        lambda facts: facts.update(
+            benefit_awards=[{"entitlement_id": "universal-credit", "status": "awarded"}]
+        ),
+        lambda facts: facts.update(council="OTHER"),
+    ],
+    ids=["uc-awarded", "council-not-covered"],
+)
+def test_gates_that_cannot_change_the_plan_are_not_asked(client, edit):
+    from decision import profiles
+
+    request = profiles.request("alex-all-student-flat", mode="live")
+    del request["consent_hosted_calculation"]
+    request["facts"]["answers"] = []
+    edit(request["facts"])  # CTR is already excluded by the all-student exemption
+    asked = []
+    while True:
+        data = assert_contract(post(client, QUESTIONS, request), QUESTIONS)["data"]
+        if data["complete"]:
+            break
+        asked.append(data["question"]["id"])
+        request["skipped_question_ids"] = list(asked)
+    exceptions = {"student-dependent-child", "student-disability-exception"}
+    exceptions |= {"other-student-uc-exception", "student-ctr-other-exception"}
+    assert not exceptions & set(asked)

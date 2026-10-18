@@ -1,7 +1,7 @@
 // Run: npm test (node --test with native type stripping)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { assessmentFacts, emptyDraft, formatRange, newPerson, parsePounds, toFacts, validateDraft, validateCouncil, validateHousehold, validateMoney } from "./facts.ts";
+import { addPerson, asksStudyAndEarnings, assessmentFacts, clearHiddenFields, emptyDraft, formatRange, newPerson, parsePounds, toFacts, validateDraft, validateCouncil, validateHousehold, validateMoney } from "./facts.ts";
 
 test("parsePounds", () => {
   assert.equal(parsePounds("1,400"), 140000);
@@ -172,4 +172,62 @@ test("range messages name each field and give the limit in its selected period",
   ]);
   d.rentPeriod = "four-weeks";
   assert.match(validateMoney(d)[0].message, /£76,923.07 every 4 weeks/);
+});
+
+test("claimed support is a set, so tick order never changes the facts", () => {
+  const d = emptyDraft();
+  d.claimed = ["universal-credit", "council-tax-reduction"];
+  const ticked = toFacts(d, []);
+  d.claimed = ["council-tax-reduction", "universal-credit", "council-tax-reduction"];
+  assert.deepEqual(toFacts(d, []), ticked);
+  assert.deepEqual(ticked.already_claimed_ids, ["council-tax-reduction", "universal-credit"]);
+  assert.deepEqual(d.claimed, ["council-tax-reduction", "universal-credit", "council-tax-reduction"], "the draft is not mutated");
+});
+
+test("person ids stay with the person when someone else is removed, and are never reused", () => {
+  let d = emptyDraft();
+  d = addPerson(addPerson(d));
+  Object.assign(d.people[0], { age: "30", student: "no", earningsUnknown: true });
+  d.people[1] = { ...d.people[1], relationship: "partner", age: "31", student: "no", earningsUnknown: true };
+  d.people[2] = { ...d.people[2], relationship: "child", age: "4" };
+  assert.deepEqual(toFacts(d, []).people.map((p) => p.id), ["you", "person_2", "person_3"]);
+  d = { ...d, people: d.people.filter((p) => p.relationship !== "partner") };
+  assert.deepEqual(toFacts(d, []).people.map((p) => p.id), ["you", "person_3"]);
+  d = addPerson(d);
+  assert.equal(d.people[2].key, 4, "a removed person's key is not handed to someone new");
+  assert.equal(new Set(d.people.map((p) => p.key)).size, 3);
+});
+
+test("children and under-16s aren't asked about studies or earnings; you and a partner get the age error instead", () => {
+  const ask = (relationship: "self" | "partner" | "child" | "other" | "", age: string) => asksStudyAndEarnings({ relationship, age });
+  assert.equal(ask("child", "19"), false, "a child of any age");
+  assert.equal(ask("other", "5"), false);
+  assert.equal(ask("", "15"), false);
+  assert.equal(ask("other", "16"), true);
+  assert.equal(ask("other", ""), true, "shown until an age is entered");
+  assert.equal(ask("self", "15"), true);
+  assert.equal(ask("partner", "4"), true);
+
+  const d = emptyDraft();
+  Object.assign(d.people[0], { age: "30", student: "no", earningsUnknown: true });
+  d.people.push({ ...newPerson(2, "other"), age: "5", student: "yes", earnings: "100" });
+  assert.deepEqual(validateHousehold(d), []);
+  assert.deepEqual(toFacts(d, []).people[1], { id: "person_2", age: 5, relationship_to_applicant: "other" });
+  d.people[0].age = "15";
+  assert.deepEqual(validateHousehold(d).map((e) => e.field), ["age-1"]);
+});
+
+test("clearing hidden fields drops a child's or under-16's study and earnings values and keeps everything else", () => {
+  const d = emptyDraft();
+  Object.assign(d.people[0], { age: "30", student: "no", earnings: "14000" });
+  d.people.push({ ...newPerson(2, "child"), age: "17", student: "yes", earnings: "50", earningsPeriod: "week", earningsUnknown: true });
+  d.people.push({ ...newPerson(3, "other"), age: "12", student: "unknown" });
+  d.people.push({ ...newPerson(4, "other"), age: "40", student: "yes", earnings: "900" });
+  const cleared = clearHiddenFields(d);
+  assert.deepEqual(cleared.people[1], { ...newPerson(2, "child"), age: "17" });
+  assert.deepEqual(cleared.people[2], { ...newPerson(3, "other"), age: "12" });
+  assert.equal(cleared.people[0], d.people[0]);
+  assert.equal(cleared.people[3], d.people[3]);
+  assert.equal(clearHiddenFields(cleared), cleared, "nothing left to clear keeps the same draft");
+  assert.deepEqual(toFacts(cleared, []), toFacts(d, []), "hidden values never reached the facts");
 });

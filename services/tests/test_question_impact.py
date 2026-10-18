@@ -89,12 +89,83 @@ def test_alex_student_exception_changes_plan(deps):
     deps.provider.calculate.assert_not_called()
 
 
-def test_gate_only_settles_evidence_when_action_already_in_baseline(deps):
+STUDENT_EXCEPTIONS = (
+    "student-dependent-child",
+    "student-disability-exception",
+    "other-student-uc-exception",
+    "student-ctr-other-exception",  # Glasgow pack only
+)
+UC_AWARD = {"entitlement_id": "universal-credit", "status": "awarded"}
+
+
+def _student(uc_awarded=False, ctr_awarded=False, flatmate=True):
+    request = profiles.request("alex-exceptions-unanswered", mode="live")
+    facts = request["facts"]
+    if flatmate:  # a working adult keeps the home liable, so CTR stays a candidate
+        facts["people"].append(
+            {
+                "id": "pat",
+                "age": 30,
+                "full_time_student": False,
+                "relationship_to_applicant": "other",
+            }
+        )
+    if uc_awarded:
+        facts["benefit_awards"] = [dict(UC_AWARD)]
+    if ctr_awarded:
+        facts["council_tax"] = {"liable": True, "current_ctr_annual_pence": 10_000}
+    return request
+
+
+def _exceptions(impacts):
+    return {q: i for q, i in impacts.items() if q in STUDENT_EXCEPTIONS}
+
+
+def test_gate_is_not_asked_when_its_action_is_settled(deps):
     request = profiles.request("alex-all-student-flat", mode="live")
     request["facts"]["answers"] = []
-    request["facts"]["already_claimed_ids"] = ["universal-credit"]
-    # CTR is excluded by the known exemption; UC is already in progress.
-    assert question_impacts(request, deps)["student-dependent-child"] == "completes_evidence"
+    request["facts"]["benefit_awards"] = [dict(UC_AWARD)]
+    # CTR is excluded by the known exemption and UC is already awarded (Q1).
+    assert _exceptions(question_impacts(request, deps)) == {}
+
+
+def test_awarded_uc_and_ctr_ask_no_student_exception(deps):
+    request = _student(uc_awarded=True, ctr_awarded=True)
+    assert _exceptions(question_impacts(request, deps)) == {}
+    question = next_question(request, deps)["data"]["question"]
+    assert question["id"] == "broadband-current-monthly-pence"
+    deps.provider.calculate.assert_not_called()
+
+
+def test_awarded_ctr_asks_only_the_uc_exceptions(deps):
+    impacts = _exceptions(question_impacts(_student(ctr_awarded=True), deps))
+    uc_exceptions = set(STUDENT_EXCEPTIONS) - {"student-ctr-other-exception"}
+    assert impacts == dict.fromkeys(uc_exceptions, "changes_plan")
+
+
+def test_claimed_but_not_awarded_gates_only_complete_evidence(deps):
+    # A claim in progress is no candidate, but its open gate still brackets the modelled
+    # amount (#42), so its exceptions are asked after everything that could change the plan.
+    request = _student()
+    request["facts"]["already_claimed_ids"] = ["universal-credit", "council-tax-reduction"]
+    impacts = _exceptions(question_impacts(request, deps))
+    assert impacts and set(impacts.values()) == {"completes_evidence"}
+    assert next_question(request, deps)["data"]["question"]["id"] not in impacts
+
+
+@pytest.mark.parametrize("council", ["OTHER", "UNKNOWN"])
+@pytest.mark.parametrize(
+    "answers", [[], [("student-dependent-child", True)]], ids=["open", "funding"]
+)
+def test_uncovered_council_asks_nothing(deps, council, answers):
+    # An exception answered yes would otherwise leave student funding open.
+    request = _student(flatmate=False)
+    request["facts"]["council"] = council
+    request["facts"].pop("council_tax_annual_pence")
+    request["facts"]["answers"] = [{"question_id": q, "value": v} for q, v in answers]
+    assert question_impacts(request, deps) == {}
+    assert next_question(request, deps)["data"]["complete"] is True
+    deps.provider.calculate.assert_not_called()
 
 
 def test_student_funding_and_bill_refine_amounts(deps):

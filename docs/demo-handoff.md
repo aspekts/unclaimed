@@ -4,6 +4,14 @@ For Pedro (persona sign-off) and Abdu/Sophina (presentation). Everything runs of
 
 ## Run
 
+Whole demo (API and web app) in one command, with Docker:
+
+```
+docker compose up --build             # http://localhost:3000; synthetic geography, recorded PolicyEngine fixtures
+```
+
+API only, without Docker:
+
 ```
 cd services
 uv sync --locked
