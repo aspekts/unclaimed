@@ -11,6 +11,7 @@ from decision import contract
 from decision.app import create_app
 from decision.rate_limit import RateLimitConfig, RateLimiter
 from integration.policyengine import make_provider
+from integration.sources.standins import SyntheticCouncilResolver
 from tests.conftest import assert_contract
 
 ASSESS = "/v1/assessments"
@@ -32,7 +33,11 @@ def limited(clock: Clock, **config) -> RateLimiter:
 
 
 def client_for(limiter: RateLimiter, host: str = "203.0.113.7") -> TestClient:
-    app = create_app(make_provider("fixture"), limiter=limiter)
+    app = create_app(
+        make_provider("fixture"),
+        resolver=SyntheticCouncilResolver(),  # no live network in CI
+        limiter=limiter,
+    )
     return TestClient(app, raise_server_exceptions=False, client=(host, 50000))
 
 

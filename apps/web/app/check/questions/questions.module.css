@@ -1,0 +1,10 @@
+.impact {
+  margin-bottom: 24px;
+  padding-left: 16px;
+  border-left: 3px solid var(--border);
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.impact p { margin: 0; }
+.impact .label { color: var(--ink); font-weight: 600; margin-bottom: 4px; }

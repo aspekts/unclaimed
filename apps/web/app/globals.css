@@ -1,0 +1,298 @@
+/* Tokens from DESIGN.md (normative). */
+:root {
+  --blue: #1f5fbf;
+  --blue-hover: #184c99;
+  --blue-deep: #133c7a;
+  --blue-tint: #eaf1fb;
+  --blue-tint-border: #afc6ec;
+  --blue-line: #c7d7f0;
+  --blue-soft: #6f95d6;
+  --info-bg: #eef3fb;
+  --info-border: #c3d3ee;
+  --ink: #111318;
+  --ink-soft: #1f2329;
+  --text-strong: #3d434d;
+  --text-muted: #555c67;
+  --text-subtle: #6b727d;
+  --border-control: #8a919b;
+  --border-mid: #b4b9c1;
+  --border: #d6d9de;
+  --divider: #e4e6ea;
+  --tint: #eef0f3;
+  --ground: #f6f7f9;
+  --surface-alt: #fafafb;
+  --surface: #ffffff;
+  --caution-bg: #fff6e8;
+  --caution-border: #f0cf94;
+  --caution-ink: #5c3b00;
+  --caution-icon: #8f5a00;
+  --error: #b42318;
+  --error-ink: #912018;
+  --error-deep: #6a150f;
+  --error-bg: #fef0ee;
+  --error-border: #f2b8b0;
+
+  /* Mascot only (DESIGN.md, Mascot): never UI colours. */
+  --mascot-fur: #c9aa8b;
+  --mascot-line: #3a2a1a;
+  --mascot-dark: #2e1a0a;
+  --mascot-shade: #8a6a4d;
+  --mascot-ear: #7a5a3c;
+  --mascot-tongue: #c98872;
+
+  /* DESIGN.md rounded scale. Full circles only on equal-sided marks. */
+  --radius-chip: 4px;
+  --radius-sm: 6px;
+  --radius-lg: 10px;
+  --radius-full: 999px;
+
+  /* DESIGN.md shadow vocabulary. */
+  --shadow-card: 0 1px 2px rgba(17, 19, 24, 0.04);
+  --shadow-drawer: -24px 0 56px rgba(17, 19, 24, 0.22);
+  --shadow-modal: 0 24px 64px rgba(17, 19, 24, 0.28);
+  --shadow-bubble: 0 4px 12px -6px rgba(17, 19, 24, 0.18);
+  --gutter: clamp(16px, 4vw, 40px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  accent-color: var(--blue);
+  caret-color: var(--blue);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-inter), -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+h1, h2, h3, p, dl, dd, ul, ol {
+  margin: 0;
+}
+
+/* Three-Weight Rule: the UA's bold (700) is retired. */
+strong, b {
+  font-weight: 600;
+}
+
+::selection {
+  background: var(--blue-tint);
+  color: var(--ink);
+}
+
+a {
+  color: var(--blue);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  color: var(--blue-hover);
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+}
+
+/* Skip link: off screen until focused, then the first thing on the page. */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 10;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--blue);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+/* The skip link's target: focused by script, not a control, so no ring. */
+main:focus {
+  outline: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+}
+
+/* Buttons (DESIGN.md: 6px corners, 600 weight, trailing icon 8–12px after label). */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: var(--radius-sm);
+  border: 0;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  background: transparent;
+}
+.btn:focus-visible {
+  outline-offset: 3px;
+}
+.btn-lg {
+  min-height: 52px;
+  padding: 0 28px;
+  font-size: 18px;
+}
+.btn-xl {
+  min-height: 56px;
+  padding: 0 32px;
+  font-size: 19px;
+}
+.btn-primary {
+  background: var(--blue);
+  color: var(--surface);
+}
+.btn-primary:hover {
+  background: var(--blue-hover);
+  color: var(--surface);
+}
+.btn-secondary {
+  border: 2px solid var(--blue);
+  background: var(--surface);
+  color: var(--blue);
+}
+.btn-secondary:hover {
+  background: var(--blue-tint);
+  color: var(--blue-hover);
+}
+.btn-utility {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--border-control);
+  background: var(--surface);
+  color: var(--ink);
+}
+.btn-utility:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.btn-link {
+  min-height: 44px;
+  padding: 0;
+  gap: 8px;
+  color: var(--blue);
+}
+.btn-link:hover {
+  text-decoration: underline;
+  color: var(--blue-hover);
+}
+
+/* Chips and tags */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 8px;
+  border-radius: var(--radius-chip);
+  border: 1px solid;
+  font-weight: 600;
+  font-size: 15px;
+}
+.chip-blue {
+  background: var(--blue-tint);
+  border-color: var(--blue-tint-border);
+  color: var(--blue-deep);
+}
+.chip-caution {
+  background: var(--caution-bg);
+  border-color: var(--caution-border);
+  color: var(--caution-ink);
+}
+.chip-neutral {
+  background: var(--tint);
+  border-color: var(--border-mid);
+  color: var(--text-strong);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Notices: leading icon, bold lead-in, 10px corners. */
+.notice {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid;
+  font-size: 16px;
+}
+.notice > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.notice-info {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--blue-deep);
+}
+.notice-caution {
+  background: var(--caution-bg);
+  border-color: var(--caution-border);
+  color: var(--caution-ink);
+}
+.notice-caution > svg {
+  color: var(--caution-icon);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* Native <dialog> overlays (Reset, Why drawer, Source status). */
+dialog {
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: var(--surface);
+}
+dialog::backdrop {
+  background: rgba(17, 19, 24, 0.48);
+}

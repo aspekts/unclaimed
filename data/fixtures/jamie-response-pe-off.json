@@ -44,8 +44,8 @@
       {
         "id": "gov-uk-uc-students",
         "url": "https://www.gov.uk/guidance/universal-credit-and-students",
-        "last_checked_at": "2026-10-17T00:00:00+00:00",
-        "verification": "unverified_check_before_build",
+        "last_checked_at": "2026-10-18T00:00:00+00:00",
+        "verification": "verified",
         "badge": "curated_official_rule",
         "effective_from": null,
         "effective_to": null,
@@ -55,8 +55,8 @@
       {
         "id": "uc-regulations-2013-reg-14",
         "url": "https://www.legislation.gov.uk/uksi/2013/376/regulation/14",
-        "last_checked_at": "2026-10-17T00:00:00+00:00",
-        "verification": "unverified_check_before_build",
+        "last_checked_at": "2026-10-18T00:00:00+00:00",
+        "verification": "verified",
         "badge": "curated_official_rule",
         "effective_from": null,
         "effective_to": null,
@@ -65,9 +65,9 @@
       },
       {
         "id": "ctr-scotland-regulations-2021",
-        "url": "https://www.legislation.gov.uk/ssi/2021/249/contents",
-        "last_checked_at": "2026-10-17T00:00:00+00:00",
-        "verification": "unverified_check_before_build",
+        "url": "https://www.legislation.gov.uk/ssi/2021/249/regulation/20",
+        "last_checked_at": "2026-10-18T00:00:00+00:00",
+        "verification": "verified",
         "badge": "curated_official_rule",
         "effective_from": null,
         "effective_to": null,
@@ -77,7 +77,7 @@
       {
         "id": "mygov-council-tax-discounts",
         "url": "https://www.mygov.scot/council-tax/discounts-exemptions-and-reductions",
-        "last_checked_at": "2026-10-17T00:00:00+00:00",
+        "last_checked_at": "2026-10-18T00:00:00+00:00",
         "verification": "unverified_check_before_build",
         "badge": "curated_official_rule",
         "effective_from": null,
@@ -88,7 +88,7 @@
       {
         "id": "mygov-scottish-child-payment",
         "url": "https://www.mygov.scot/scottish-child-payment",
-        "last_checked_at": "2026-10-17T00:00:00+00:00",
+        "last_checked_at": "2026-10-18T00:00:00+00:00",
         "verification": "unverified_check_before_build",
         "badge": "curated_official_rule",
         "effective_from": null,
@@ -98,8 +98,8 @@
       },
       {
         "id": "transport-scotland-ypfbt",
-        "url": "https://www.transport.gov.scot/concessionary-travel/young-persons-free-bus-travel-scheme/",
-        "last_checked_at": "2026-10-17T00:00:00+00:00",
+        "url": "https://transport.gov.scot/concessionary-travel/under-22s-free-bus-travel",
+        "last_checked_at": "2026-10-18T00:00:00+00:00",
         "verification": "unverified_check_before_build",
         "badge": "curated_official_rule",
         "effective_from": null,
@@ -110,12 +110,12 @@
       {
         "id": "ofcom-social-tariffs-guidance",
         "url": "https://www.ofcom.org.uk/phones-and-broadband/saving-money/social-tariffs",
-        "last_checked_at": "2026-10-17T00:00:00+00:00",
-        "verification": "unverified_check_before_build",
+        "last_checked_at": "2026-10-18T00:00:00+00:00",
+        "verification": "verified",
         "badge": "curated_official_rule",
         "effective_from": null,
         "effective_to": null,
-        "licence": "OGL-UK-3.0",
+        "licence": "Ofcom copyright (not OGL): free reproduction if accurate, not misleading, acknowledged as Ofcom copyright",
         "role": "decision_data"
       }
     ],
@@ -126,12 +126,13 @@
       "scottish-child-payment",
       "universal-credit"
     ],
-    "rule_pack_version": "glasgow-2026-27-draft",
+    "rule_pack_version": "glasgow-2026-27",
     "model_version": null,
     "financial_information": [],
     "ranking": {
       "objective": "expected_first_year_incremental_value",
       "calibrated": false,
+      "feasible_portfolio_count": 2,
       "assumptions": [
         "No calibrated award probabilities exist, so expected values are null and the base scenario orders the plan provisionally.",
         "First-year amounts use the model's 2026 annual rates as a proxy for the next 12 months, less the waiting time before the first payment or bill change.",
@@ -151,6 +152,16 @@
     "referral_urls": [
       "https://www.cas.org.uk/",
       "https://www.gla.ac.uk/myglasgow/registry/finance/funds/financial%20advice/"
+    ],
+    "trade_offs": [
+      {
+        "entitlement_id": "broadband-social-tariff",
+        "reason": "unknown_value",
+        "versus_entitlement_ids": [],
+        "best_plan_with_it": null,
+        "base_difference_first_year_pence": null,
+        "explanation": "Broadband social tariff has an unknown value and did not get a slot in this plan."
+      }
     ]
   },
   "errors": [
@@ -165,8 +176,8 @@
     {
       "id": "gov-uk-uc-students",
       "url": "https://www.gov.uk/guidance/universal-credit-and-students",
-      "last_checked_at": "2026-10-17T00:00:00+00:00",
-      "verification": "unverified_check_before_build",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "verified",
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
@@ -176,8 +187,8 @@
     {
       "id": "uc-regulations-2013-reg-14",
       "url": "https://www.legislation.gov.uk/uksi/2013/376/regulation/14",
-      "last_checked_at": "2026-10-17T00:00:00+00:00",
-      "verification": "unverified_check_before_build",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "verified",
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
@@ -186,9 +197,9 @@
     },
     {
       "id": "ctr-scotland-regulations-2021",
-      "url": "https://www.legislation.gov.uk/ssi/2021/249/contents",
-      "last_checked_at": "2026-10-17T00:00:00+00:00",
-      "verification": "unverified_check_before_build",
+      "url": "https://www.legislation.gov.uk/ssi/2021/249/regulation/20",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "verified",
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
@@ -198,7 +209,7 @@
     {
       "id": "mygov-council-tax-discounts",
       "url": "https://www.mygov.scot/council-tax/discounts-exemptions-and-reductions",
-      "last_checked_at": "2026-10-17T00:00:00+00:00",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
       "verification": "unverified_check_before_build",
       "badge": "curated_official_rule",
       "effective_from": null,
@@ -209,7 +220,7 @@
     {
       "id": "mygov-scottish-child-payment",
       "url": "https://www.mygov.scot/scottish-child-payment",
-      "last_checked_at": "2026-10-17T00:00:00+00:00",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
       "verification": "unverified_check_before_build",
       "badge": "curated_official_rule",
       "effective_from": null,
@@ -219,8 +230,8 @@
     },
     {
       "id": "transport-scotland-ypfbt",
-      "url": "https://www.transport.gov.scot/concessionary-travel/young-persons-free-bus-travel-scheme/",
-      "last_checked_at": "2026-10-17T00:00:00+00:00",
+      "url": "https://transport.gov.scot/concessionary-travel/under-22s-free-bus-travel",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
       "verification": "unverified_check_before_build",
       "badge": "curated_official_rule",
       "effective_from": null,
@@ -231,12 +242,12 @@
     {
       "id": "ofcom-social-tariffs-guidance",
       "url": "https://www.ofcom.org.uk/phones-and-broadband/saving-money/social-tariffs",
-      "last_checked_at": "2026-10-17T00:00:00+00:00",
-      "verification": "unverified_check_before_build",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "verified",
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
-      "licence": "OGL-UK-3.0",
+      "licence": "Ofcom copyright (not OGL): free reproduction if accurate, not misleading, acknowledged as Ofcom copyright",
       "role": "decision_data"
     }
   ],
