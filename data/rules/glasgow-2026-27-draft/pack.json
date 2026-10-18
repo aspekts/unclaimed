@@ -347,6 +347,13 @@
       "choices": []
     },
     {
+      "id": "student-ctr-other-exception",
+      "prompt": "Do any of these apply to you: you or your partner get PIP, Adult Disability Payment, DLA, Attendance Allowance or a similar disability benefit, or are registered blind; you have been assessed as unable to work, or as having limited capability for work, for at least 28 weeks in a row; you are under 21 (or turned 21 during your course) and your course is not higher education, such as a degree; a council has placed a child with you and you have no partner; your partner is also a full-time student and is responsible for a child; or you get extra student support because you are deaf?",
+      "why": "Council Tax Reduction has more student exceptions than Universal Credit. If you are not sure, skip this: Council Tax Reduction is then shown as uncertain, not ruled out.",
+      "can_skip": true,
+      "choices": []
+    },
+    {
       "id": "student-funding-annual-pence",
       "prompt": "How much student funding do you get in a year?",
       "why": "Student income counts in the means test, and the model cannot see it.",
@@ -451,7 +458,8 @@
       "exclusive_group": null,
       "prerequisite_ids": [],
       "predicates": [
-        "Full-time students are generally excluded from Council Tax Reduction unless an exception applies, such as a Universal Credit award, being a lone parent, responsibility for a child or disability.",
+        "Full-time students are generally excluded from Council Tax Reduction unless an exception applies, such as a Universal Credit award, being a lone parent, responsibility for a child, disability or another reg 20(3)(c)-(j) exception (an optional question).",
+        "An unanswered or skipped exception question leaves CTR unknown; only a confirmed no excludes.",
         "Enforced in the input plan: the model has no CTR eligibility input."
       ],
       "explanation_template": "Your student status is compared with the Scottish Council Tax Reduction student rule.",
@@ -462,14 +470,16 @@
       "params": {
         "exception_question_ids": [
           "student-dependent-child",
-          "student-disability-exception"
+          "student-disability-exception",
+          "student-ctr-other-exception"
         ],
         "lone_parent_max_child_age": 15
       },
       "review": {
         "drafted": "2026-10-18",
         "evidence": [
-          "SSI 2021/249 reg 20(2)-(3) checked 2026-10-18: exceptions also include a UC award and lone parents; paragraphs 3(f),(h),(j) amended 2022-23"
+          "SSI 2021/249 reg 20(2)-(3) checked 2026-10-18: exceptions also include a UC award and lone parents; paragraphs 3(f),(h),(j) amended 2022-23",
+          "Reg 20(3)(c)-(j) as amended checked 2026-10-18 for student-ctr-other-exception: disability premium (Sch. 1 paras 11-12: PIP, ADP, DLA, AA and similar, applicant or partner, or certified blind), incapable of work or limited capability for work for 196 days, student couple responsible for a child, child placed with a single applicant, under 21 not in higher education or a qualifying young person, and student support on account of deafness ((j) as amended by SSI 2023/38)"
         ],
         "sign_offs": []
       }
@@ -501,7 +511,8 @@
         "exception_question_ids": [
           "other-student-uc-exception",
           "student-dependent-child",
-          "student-disability-exception"
+          "student-disability-exception",
+          "student-ctr-other-exception"
         ],
         "lone_parent_max_child_age": 15
       },

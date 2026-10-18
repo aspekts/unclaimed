@@ -103,8 +103,9 @@ def ctr_student_gate(household: Household, rule: RuleData) -> Evaluation:
     """Council Tax Reduction (Scotland) Regulations 2021 (SSI 2021/249) reg 20(2)-(3).
 
     Wider than the UC rule: a full-time student is also not excluded if they have an award of
-    Universal Credit, or are a lone parent. The remaining listed exceptions that the model can
-    ask about are responsibility for a child and disability.
+    Universal Credit, or are a lone parent. The other exceptions are asked as responsibility
+    for a child, disability, and one optional question for the rest of (3)(c)-(j). That
+    question is unanswered (so CTR is unknown, never excluded) until answered no.
     """
     exception = _ctr_award_or_lone_parent(household, rule)
     return _student_status(household, rule, "CTR") or _exception_outcome(
@@ -117,7 +118,8 @@ def student_income(household: Household, rule: RuleData) -> Evaluation:
     """Student funding counts in the means test and the model has no input for it.
 
     Passes unless a claimant is an excepted full-time student whose funding is not confirmed
-    as nil. A UC award or lone parenthood excepts a student from CTR, so it counts too.
+    as nil. A UC award, lone parenthood or another CTR exception excepts a student from CTR,
+    so each counts too.
     """
     claimants_study = any(p.full_time_student for p in household.claimants)
     excepted = claimants_study and (
