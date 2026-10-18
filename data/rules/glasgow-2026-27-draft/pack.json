@@ -50,6 +50,17 @@
       "role": "decision_data"
     },
     {
+      "id": "lgfa-1992-section-79",
+      "url": "https://www.legislation.gov.uk/ukpga/1992/14/section/79",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
       "id": "mygov-scottish-child-payment",
       "url": "https://www.mygov.scot/scottish-child-payment",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
@@ -519,7 +530,8 @@
       "effective_to": "2027-03-31",
       "verification": "unverified_check_before_build",
       "source_ids": [
-        "mygov-council-tax-discounts"
+        "mygov-council-tax-discounts",
+        "lgfa-1992-section-79"
       ],
       "exclusive_group": "council-tax-liability-route",
       "prerequisite_ids": [],
@@ -553,7 +565,8 @@
       "review": {
         "drafted": "2026-10-18",
         "evidence": [
-          "mygov.scot discounts page checked 2026-10-18: all-student homes exempt; student, apprentice, carer and other disregards when counting adults. The page states no SPD percentage: 25% (1/4) rests on the Council Tax (Discounts) (Scotland) Order 1993 and must be confirmed against legislation.gov.uk"
+          "mygov.scot discounts page checked 2026-10-18: all-student homes exempt; student, apprentice, carer and other disregards when counting adults. The page states no SPD percentage.",
+          "Local Government Finance Act 1992 s.79(1)(a) (one resident not disregarded) and s.79(3) ('the appropriate percentage' means 25 per cent), https://www.legislation.gov.uk/ukpga/1992/14/section/79, checked 2026-10-18 against the revised version current to 17 October 2026. 25% is not stated in the Discounts Order 1993 (disregards only, not independently re-checked here); s.79(2)(a) was repealed from 2005-04-01 by SSI 2005/51 and does not affect the one-resident discount. No publisher effective date: the rate is in the Act as enacted."
         ],
         "sign_offs": []
       }
