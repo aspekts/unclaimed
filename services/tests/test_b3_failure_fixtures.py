@@ -34,6 +34,7 @@ from integration.health import aggregate
 from integration.policyengine import make_provider
 from integration.sources.snapshots import (
     BAND_BILLS,
+    OFFER_CHECKS,
     OFFERS,
     SOURCES_DIR,
     SnapshotBandBills,
@@ -140,6 +141,9 @@ def broadband(facts: dict, offers=None):
         (SnapshotBandBills, BAND_BILLS, lambda d: d["council_tax_pence"].update(B="1326.89")),
         (SnapshotOffers, OFFERS, lambda d: d["offers"][0].pop("monthly_pence")),
         (SnapshotOffers, OFFERS, lambda d: d.pop("offers")),
+        (SnapshotOffers, OFFER_CHECKS, lambda d: d.update(schema="unclaimed.offer-checks/2")),
+        (SnapshotOffers, OFFER_CHECKS, lambda d: d.update(valid_until="soon")),
+        (SnapshotOffers, OFFER_CHECKS, lambda d: d.update(offers=[])),
     ],
     ids=[
         "bands-new-schema",
@@ -150,6 +154,9 @@ def broadband(facts: dict, offers=None):
         "bands-text-charge",
         "offers-no-price-key",
         "offers-no-offers",
+        "checks-new-schema",
+        "checks-bad-date",
+        "checks-not-a-map",
     ],
 )
 def test_a_snapshot_the_adapter_cannot_read_is_a_typed_malformed_failure(
