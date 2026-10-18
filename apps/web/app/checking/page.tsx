@@ -7,6 +7,7 @@ import { Header } from "@/components/Header";
 import { Icon } from "@/components/Icon";
 import { assess } from "@/lib/api";
 import { ADVICE_URL } from "@/lib/copy";
+import { partialResultImpact } from "@/lib/request-errors";
 import { intakeFailure, type IntakeFailure } from "@/lib/intake-failure";
 import { IntakeFailureDetails, MissingAnswers, RetryWait } from "@/components/IntakeFailureDetails";
 import { hasUncommittedFacts } from "@/lib/draft-update";
@@ -130,7 +131,7 @@ export default function Checking() {
             {(store.result?.degraded || !!store.result?.errors.length) && <div className="notice notice-caution">
               <div><strong>Your plan has limitations.</strong>
                 <p>Some estimates or evidence could not be confirmed. Any independent results are still shown; missing estimates are unknown.</p>
-                {store.result.errors.length > 0 ? <ul className={s.messages}>{store.result.errors.map((error, i) => <li key={i}>{error.message} ({error.code}){error.details.length > 0 && <ul>{error.details.map((detail, j) => <li key={j}>{detail.message}</li>)}</ul>}</li>)}</ul> : <p>The service flagged this result as degraded without supplying a reason.</p>}
+                {store.result.errors.length > 0 ? <ul className={s.messages}>{store.result.errors.map((error, i) => <li key={i}>{partialResultImpact(error.code) && <p>{partialResultImpact(error.code)}</p>}{error.message} ({error.code}){error.details.length > 0 && <ul>{error.details.map((detail, j) => <li key={j}>{detail.message}</li>)}</ul>}</li>)}</ul> : <p>The service flagged this result as degraded without supplying a reason.</p>}
               </div>
             </div>}
             <p className={s.text}>Estimate only — not an eligibility determination. Confirm with the awarding body before claiming.</p>

@@ -8,11 +8,13 @@ export type Result<T> =
 
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+const onlyKeys = (value: Record<string, unknown>, keys: string[]) => Object.keys(value).every((key) => keys.includes(key));
+const ERROR_CODES = new Set(["INVALID_REQUEST", "NOT_FOUND", "UNSUPPORTED_MEDIA_TYPE", "PAYLOAD_TOO_LARGE", "RATE_LIMITED", "UNAVAILABLE", "INTERNAL_ERROR", "ADAPTER_ERROR", "SOURCE_UNAVAILABLE", "RULE_CONFLICT"]);
 const nullableString = (value: unknown) => value === null || typeof value === "string";
 
 /** The shared six-field wire envelope, including fatal responses with null data. */
 export function isEnvelope(value: unknown): value is Envelope<unknown> {
-  if (!object(value) || !("data" in value) || !(value.data === null || object(value.data))) return false;
+  if (!object(value) || !onlyKeys(value, ["data", "errors", "degraded", "provenance", "engine_version", "snapshot_id"]) || !("data" in value) || !(value.data === null || object(value.data))) return false;
   if (
     typeof value.degraded !== "boolean" ||
     !nullableString(value.engine_version) ||
@@ -24,10 +26,11 @@ export function isEnvelope(value: unknown): value is Envelope<unknown> {
     !value.errors.every(
       (e) =>
         object(e) &&
-        typeof e.code === "string" &&
+        onlyKeys(e, ["code", "message", "details"]) &&
+        typeof e.code === "string" && ERROR_CODES.has(e.code) &&
         typeof e.message === "string" &&
         Array.isArray(e.details) &&
-        e.details.every((d) => object(d) && typeof d.path === "string" && typeof d.message === "string"),
+        e.details.every((d) => object(d) && onlyKeys(d, ["path", "message"]) && typeof d.path === "string" && typeof d.message === "string"),
     )
   )
     return false;
