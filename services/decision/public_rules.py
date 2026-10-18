@@ -7,20 +7,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from decision import evidence
 from decision.envelope import ApiError, Code, envelope
 from decision.rules.types import RulePack
-
-DEGRADING = {"synthetic", "stale", "conflict"}
-
-
-def _degraded(sources) -> bool:
-    return any(s["badge"] in DEGRADING or s["verification"] != "verified" for s in sources)
 
 
 def entitlements(pack: RulePack) -> dict[str, Any]:
     sources = list(pack.sources())
     data = {"entitlements": list(pack.catalogue()), "sources": sources}
-    return envelope(data, degraded=_degraded(sources), provenance=sources)
+    return envelope(data, degraded=evidence.degraded(sources), provenance=sources)
 
 
 def rule(pack: RulePack, rule_id: str) -> dict[str, Any]:
@@ -28,4 +23,4 @@ def rule(pack: RulePack, rule_id: str) -> dict[str, Any]:
     if definition is None:
         raise ApiError(404, Code.NOT_FOUND)
     sources = definition["sources"]
-    return envelope(definition, degraded=_degraded(sources), provenance=sources)
+    return envelope(definition, degraded=evidence.degraded(sources), provenance=sources)

@@ -22,6 +22,9 @@ from integration.policyengine.types import CalculationRequest, CalculationResult
 
 REGION = "SCOTLAND"
 LOCAL_AUTHORITY = "GLASGOW_CITY"
+# Broad rental market area for the Local Housing Allowance cap. PE's default is LOTHIAN,
+# found by the independent validation check (docs/validation/ctr-independent-check.md).
+BRMA = "GREATER_GLASGOW"
 CASH_OUTPUTS = ("universal_credit", "scottish_child_payment", "child_benefit")
 CTR = "council_tax_reduction"
 
@@ -134,6 +137,7 @@ def _add(situation: dict, prefix: str, scenario: ScenarioInput, period: str, ctr
         "members": ids,
         "region": year(REGION),
         "local_authority": year(LOCAL_AUTHORITY),
+        "brma": year(BRMA),
     }
     if scenario.rent_annual_pence is not None:
         home["rent"] = year(to_gbp(scenario.rent_annual_pence))

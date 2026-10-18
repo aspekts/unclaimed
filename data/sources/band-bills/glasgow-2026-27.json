@@ -1,0 +1,45 @@
+{
+  "schema": "unclaimed.band-bills/1",
+  "council": "GLASGOW_CITY",
+  "period": {
+    "effective_from": "2026-04-01",
+    "effective_to": "2027-03-31"
+  },
+  "component": "council tax only; water and sewerage charges are separate and excluded",
+  "council_tax_pence": {
+    "A": 113733,
+    "B": 132689,
+    "C": 151644,
+    "D": 170600,
+    "E": 224149,
+    "F": 277225,
+    "G": 334092,
+    "H": 417970
+  },
+  "raw_row": [
+    "Glasgow City ",
+    "1137.3333333333333",
+    "1326.8888888888889",
+    "1516.4444444444443",
+    "1706",
+    "2241.4944444444445",
+    "2772.25",
+    "3340.9166666666665",
+    "4179.7000000000007"
+  ],
+  "source": {
+    "id": "gov-scot-council-tax-by-band-2026-27",
+    "url": "https://www.gov.scot/publications/council-tax-datasets/",
+    "last_checked_at": "2026-10-17T19:16:53+00:00",
+    "verification": "unverified_check_before_build",
+    "badge": "curated_official_rule",
+    "effective_from": "2026-04-01",
+    "effective_to": "2027-03-31",
+    "licence": "OGL-UK-3.0",
+    "role": "decision_data"
+  },
+  "workbook": {
+    "url": "https://www.gov.scot/binaries/content/documents/govscot/publications/statistics/2019/04/council-tax-datasets/documents/average-council-tax-per-dwelling/council-tax-by-band-2026-27/council-tax-by-band-2026-27/govscot%3Adocument/CTAS%2B2026%2B-%2BCouncil%2BTax%2BAssumptions%2B-%2BCouncil%2BTax%2Bby%2BBand%2B-%2B2026-27.xlsx",
+    "sha256": "fa3f5ed1b3261293bb4603d0a3f5dff5d76ca65c10583af754c7701f7443b1ad"
+  }
+}
