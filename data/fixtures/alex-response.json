@@ -119,6 +119,17 @@
         "role": "decision_data"
       },
       {
+        "id": "lgfa-1992-section-79",
+        "url": "https://www.legislation.gov.uk/ukpga/1992/14/section/79",
+        "last_checked_at": "2026-10-18T00:00:00+00:00",
+        "verification": "unverified_check_before_build",
+        "badge": "curated_official_rule",
+        "effective_from": null,
+        "effective_to": null,
+        "licence": "OGL-UK-3.0",
+        "role": "decision_data"
+      },
+      {
         "id": "mygov-scottish-child-payment",
         "url": "https://www.mygov.scot/scottish-child-payment",
         "last_checked_at": "2026-10-17T00:00:00+00:00",
@@ -244,6 +255,17 @@
       "id": "mygov-council-tax-discounts",
       "url": "https://www.mygov.scot/council-tax/discounts-exemptions-and-reductions",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "lgfa-1992-section-79",
+      "url": "https://www.legislation.gov.uk/ukpga/1992/14/section/79",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
       "verification": "unverified_check_before_build",
       "badge": "curated_official_rule",
       "effective_from": null,
