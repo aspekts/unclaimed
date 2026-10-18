@@ -43,6 +43,17 @@ test("Universal Credit shows earnings, rent and children", () => {
   ]);
 });
 
+test("an under-16 who isn't a child has no earnings row, because the form never asks", () => {
+  const facts: Facts = {
+    council: "OTHER",
+    people: [
+      { id: "you", age: 30, relationship_to_applicant: "self", employment_income_annual_pence: 0 },
+      { id: "person_2", age: 12, relationship_to_applicant: "other" },
+    ],
+  };
+  assert.deepEqual(relevantFacts("universal-credit", facts)[0], ["Earnings from work", "£0 a year"]);
+});
+
 test("unknown is never zero, and unknown student status is said plainly", () => {
   const facts: Facts = {
     council: "UNKNOWN",

@@ -48,7 +48,7 @@ Resolving trade-offs is not enough; the response must show them ([ADR 0012](adr/
 
 Each item names the selected actions it lost to, the best feasible plan containing it, the non-negative base-scenario difference in pence (null when unknown) and a deterministic template explanation. Every left-out candidate appears in exactly one of `trade_offs[]` or `omitted_entitlement_ids[]`. Financial products never appear. Explanation never changes the selected plan or tie-breaks. Also report how many feasible portfolios were compared. `trade_offs[]` and `ranking.feasible_portfolio_count` are required from OpenAPI 0.5.0.
 
-Questions are ordered by decision impact: `changes_plan` (the plan set or order depends on the answer), then `changes_amount`, then `completes_evidence`, with rule-pack order as the tie-break. Classify without new PE calls in the common path, reusing the unanswered-gate scenario worlds and rule structure; where only a structural approximation is possible, prefer the conservative label and record the method in an ADR. [ADR 0013](adr/0013-question-decision-impact.md) records the structural method and its limits. It supersedes [ADR 0009](adr/0009-b2-orchestration-decisions.md) decision 6's rule that the student exception question is always asked first: student exceptions lead only when they could change the plan, and otherwise fall to their impact tier.
+Questions are ordered by decision impact: `changes_plan` (the plan set or order depends on the answer), then `changes_amount`, then `completes_evidence`, with rule-pack order as the tie-break. Classify without new PE calls in the common path, reusing the unanswered-gate scenario worlds and rule structure; where only a structural approximation is possible, prefer the conservative label and record the method in an ADR. [ADR 0013](adr/0013-question-decision-impact.md) records the structural method and its limits. It supersedes [ADR 0009](adr/0009-b2-orchestration-decisions.md) decision 6's rule that the student exception question is always asked first: student exceptions lead only when they could change the plan, and otherwise fall to their impact tier. A gate on a settled action (excluded, already awarded, or an uncovered council) is not asked.
 
 ## Reconciliation and golden cases
 
@@ -64,7 +64,7 @@ region chooses Scotland's CTR scheme; local_authority does not. The supplied Jam
 
 | IDs | Value type / units or choices |
 | --- | --- |
-| student-dependent-child, student-disability-exception, other-student-uc-exception | Boolean; incomplete legal exception mapping blocks confident exclusion |
+| student-dependent-child, student-disability-exception, other-student-uc-exception, student-limited-capability-before-course, scp-income-based-jsa-held, scp-claimant-sole-named-benefit | Boolean; incomplete legal exception mapping blocks confident exclusion |
 | student-ctr-other-exception | Single choice, optional: one choice per remaining CTR student exception (SSI 2021/249 reg 20(3)(c)-(j)) plus "None of these"; the choice strings are the copy and live in `answers.CTR_OTHER_EXCEPTIONS` and the pack. Any listed exception excepts; "None of these" excludes; unanswered or skipped leaves CTR unknown, never excluded. Asked only while CTR is open for a student with no other exception, or claimed but not yet awarded |
 | student-course-start, student-course-end | ISO date string |
 | student-funding-annual-pence, household-other-income-annual-pence | Non-negative integer GBP pence |
