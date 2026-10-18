@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { CloseButton, Dialog } from "@/components/Dialog";
+import { EstimateNotice } from "@/components/EstimateNotice";
 import { SAMPLE_NAME, SampleTag } from "@/components/Header";
 import { Icon } from "@/components/Icon";
 import { EligibilityChip, PERIOD, SourceTag, whyLinkId } from "@/components/PlanView";
@@ -53,10 +54,7 @@ export default function Why() {
         <div className={s.drawerBody}>
           {/* The exact notice comes before any amount, because the drawer covers the plan's own notice. */}
           <section className={s.drawerSection} aria-label="Estimate">
-            <p className={`notice notice-info ${s.drawerNotice}`}>
-              <Icon name="info" size={20} />
-              <strong>{data.estimate_notice}</strong>
-            </p>
+            <EstimateNotice text={data.estimate_notice} iconSize={20} className={s.drawerNotice} />
             <div className={s.drawerSummary}>
               <EligibilityChip eligibility={action.eligibility} />
               {value ? (

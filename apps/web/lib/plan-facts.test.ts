@@ -61,5 +61,21 @@ test("unknown is never zero, and unknown student status is said plainly", () => 
 test("other actions get their own short list", () => {
   assert.deepEqual(labels(relevantFacts("scottish-child-payment", SAMPLES.jamie)), ["Children"]);
   assert.deepEqual(relevantFacts("young-persons-free-bus", SAMPLES.alex), [["Ages", "You aged 20 and someone else aged 20"]]);
-  assert.deepEqual(labels(relevantFacts("broadband-social-tariff", SAMPLES.jamie)), ["Your age", "Lives with you"]);
+});
+
+test("broadband plays back existing support and the bill answers, never a zero", () => {
+  const base = SAMPLES.jamie;
+  assert.deepEqual(
+    relevantFacts("broadband-social-tariff", {
+      ...base,
+      already_claimed_ids: ["universal-credit"],
+      answers: [{ question_id: "broadband-current-monthly-pence", value: 4050 }],
+    }),
+    [
+      ["Support you already get", "Universal Credit"],
+      ["Current broadband bill", "£40.50 a month"],
+      ["Cost to leave your contract", "Not sure"],
+    ],
+  );
+  assert.deepEqual(relevantFacts("broadband-social-tariff", { ...base, already_claimed_ids: [], answers: [] })[0], ["Support you already get", "None selected"]);
 });

@@ -26,6 +26,7 @@ import { useStore } from "@/lib/store";
 import type { Action, Assessment, Badge, CouncilTaxLiability, Envelope, Reconciliation, Source } from "@/lib/types";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { EstimateFootnote, Header, SAMPLE_NAME, SampleBanner } from "./Header";
+import { EstimateNotice } from "./EstimateNotice";
 import { HalfCircle, Icon } from "./Icon";
 import s from "./plan.module.css";
 
@@ -462,10 +463,7 @@ export function PlanView({ result, onExit }: { result: Envelope<Assessment>; onE
       )}
       <Header variant="plan" />
       <main id="main" className={`container ${s.main}`}>
-        <p className="notice notice-info">
-          <Icon name="info" size={22} />
-          <strong>{data.estimate_notice}</strong>
-        </p>
+        <EstimateNotice text={data.estimate_notice} />
 
         {partial && (
           <div role="status" className={`notice notice-caution ${s.partial}`}>
