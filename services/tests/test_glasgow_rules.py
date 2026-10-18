@@ -60,12 +60,26 @@ def test_every_rule_records_its_evidence_and_review_slot():
 
 def test_verification_flips_only_after_two_distinct_dated_sign_offs():
     document = raw_pack()
-    for item in [*document["rules"], *document["entitlements"], *document["sources"]]:
-        if item["verification"] == UNVERIFIED:
+    for rule in document["rules"]:
+        if rule["verification"] == UNVERIFIED:
             continue
-        sign_offs = item.get("review", {}).get("sign_offs", [])
-        assert len({s["reviewer"] for s in sign_offs}) >= 2, item["id"]
-        assert all(date.fromisoformat(s["date"]) for s in sign_offs), item["id"]
+        sign_offs = rule["review"]["sign_offs"]
+        assert len({s["reviewer"] for s in sign_offs}) >= 2, rule["id"]
+        assert all(date.fromisoformat(s["date"]) for s in sign_offs), rule["id"]
+
+
+def test_entitlements_and_sources_flip_only_with_every_rule_using_them():
+    # Sign-offs live on rules, so an entitlement or source is verified through its rules.
+    document = raw_pack()
+    verified = {r["id"] for r in document["rules"] if r["verification"] != UNVERIFIED}
+    for entitlement in document["entitlements"]:
+        if entitlement["verification"] != UNVERIFIED:
+            assert set(entitlement["rule_ids"]) <= verified, entitlement["id"]
+    for source in document["sources"]:
+        if source["verification"] == UNVERIFIED:
+            continue
+        citing = {r["id"] for r in document["rules"] if source["id"] in r["source_ids"]}
+        assert citing and citing <= verified, source["id"]
 
 
 def test_no_rule_is_verified_before_sign_off():
