@@ -15,6 +15,7 @@ from scripts.build_consumer_fixtures import GENERATED, build, render
 
 FIXTURES = Path(__file__).resolve().parents[2] / "data" / "fixtures"
 SCHEMAS = {
+    **{name: "NextQuestionEnvelope" for name in build() if name.startswith("questions-")},
     "jamie-request.json": "AssessmentRequest",
     "jamie-response-full.json": "AssessmentEnvelope",
     "jamie-response-degraded.json": "AssessmentEnvelope",

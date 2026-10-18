@@ -82,13 +82,14 @@ test("every fixture matches its OpenAPI request, assessment or fatal-error shape
   for (const name of readdirSync(fixtures).filter((name) => name.endsWith(".json"))) {
     const value = JSON.parse(readFileSync(new URL(name, fixtures), "utf8"));
     const schema =
-      name === "jamie-request.json"
+      name.startsWith("questions-") ? "NextQuestionEnvelope" : name === "jamie-request.json"
         ? "AssessmentRequest"
         : name === "jamie-response-empty.json"
           ? "ErrorEnvelope"
           : "AssessmentEnvelope";
     if (schema !== "AssessmentRequest") assert.equal(isEnvelope(value), true, name);
     check(value, schemas[schema], name);
+    if (schema === "NextQuestionEnvelope") assert.equal(isResponseData("/questions/next", value.data), true, name);
     if (schema === "AssessmentEnvelope") assert.equal(value.data === null || isResponseData("/assessments", value.data), true, name);
   }
 });

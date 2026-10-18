@@ -1,0 +1,127 @@
+{
+  "data": {
+    "complete": false,
+    "question": {
+      "id": "other-student-uc-exception",
+      "prompt": "Does another Universal Credit student exception apply to you?",
+      "why": "A few other situations let full-time students claim Universal Credit.",
+      "decision_impact": "completes_evidence",
+      "impact_note": "Your answer would help settle the evidence for this plan.",
+      "answer_type": "boolean",
+      "choices": [],
+      "can_skip": true
+    },
+    "settled_question_ids": [
+      "broadband-current-monthly-pence",
+      "broadband-exit-cost-pence",
+      "student-dependent-child",
+      "student-disability-exception"
+    ],
+    "stale_question_ids": []
+  },
+  "errors": [],
+  "degraded": true,
+  "provenance": [
+    {
+      "id": "gov-uk-uc-students",
+      "url": "https://www.gov.uk/guidance/universal-credit-and-students",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "verified",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "uc-regulations-2013-reg-14",
+      "url": "https://www.legislation.gov.uk/uksi/2013/376/regulation/14",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "verified",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "ctr-scotland-regulations-2021",
+      "url": "https://www.legislation.gov.uk/ssi/2021/249/regulation/20",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "verified",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "mygov-council-tax-discounts",
+      "url": "https://www.mygov.scot/council-tax/discounts-exemptions-and-reductions",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "lgfa-1992-section-79",
+      "url": "https://www.legislation.gov.uk/ukpga/1992/14/section/79",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "council-tax-discounts-order-2003",
+      "url": "https://www.legislation.gov.uk/ssi/2003/176",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": "2003-04-01",
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "mygov-scottish-child-payment",
+      "url": "https://www.mygov.scot/scottish-child-payment",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "transport-scotland-ypfbt",
+      "url": "https://transport.gov.scot/concessionary-travel/under-22s-free-bus-travel",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "unverified_check_before_build",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "OGL-UK-3.0",
+      "role": "decision_data"
+    },
+    {
+      "id": "ofcom-social-tariffs-guidance",
+      "url": "https://www.ofcom.org.uk/phones-and-broadband/saving-money/social-tariffs",
+      "last_checked_at": "2026-10-18T00:00:00+00:00",
+      "verification": "verified",
+      "badge": "curated_official_rule",
+      "effective_from": null,
+      "effective_to": null,
+      "licence": "Ofcom copyright (not OGL): free reproduction if accurate, not misleading, acknowledged as Ofcom copyright",
+      "role": "decision_data"
+    }
+  ],
+  "engine_version": "0.1.0",
+  "snapshot_id": null
+}

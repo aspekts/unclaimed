@@ -50,7 +50,7 @@ Requests are unchanged. `NextQuestion` rejects unknown properties, so this is a 
 
 **ADR 0011.** These lists repeat the client's own question IDs. They are not a predicate trace and expose no evaluated rule outcome.
 
-**Assessments.** `/v1/assessments` will apply the same replay before assessing, so stale answers are ignored whatever the client sends (product decision Q3, a follow-up PR). Until then, the client's pruning is the only guard.
+**Assessments.** `/v1/assessments` applies the same replay before assessing, so stale answers are ignored whatever the client sends (product decision Q3). A fixed assumption note discloses ignored answers without repeating values. A supplied council-tax figure, including zero, wins over a band answer (Q4); the dated band snapshot is used only when the figure is absent.
 
 ## Why replay
 

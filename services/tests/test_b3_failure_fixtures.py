@@ -220,11 +220,10 @@ def test_an_assessment_after_the_period_never_uses_a_stale_band_charge(tmp_path)
     data_dir = edited_snapshot(
         tmp_path, BAND_BILLS, lambda d: d["period"].update(effective_to="2026-10-16")
     )
-    facts = {"council_tax_annual_pence": HOUSEHOLD_BILL}
-    current, stale = run(facts=facts), run(band_bills=SnapshotBandBills(data_dir), facts=facts)
+    current, stale = run(), run(band_bills=SnapshotBandBills(data_dir))
     assert current["data"]["council_tax_liability"]["baseline_annual_pence"] == 132_689
     assert BAND_SOURCE in cited(current)
-    assert stale["data"]["council_tax_liability"]["baseline_annual_pence"] == HOUSEHOLD_BILL
+    assert stale["data"]["council_tax_liability"]["baseline_annual_pence"] is None
     assert BAND_SOURCE not in cited(stale)
 
 
