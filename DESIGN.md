@@ -403,7 +403,7 @@ Every notice has a leading icon, a bold lead-in sentence and normal-weight follo
 ### Navigation
 - **Header:** a white bar with a 1px divider, the wordmark on the left and utilities on the right ("Get free advice" link, location chip, "Start again").
 - **Intake stepper:** a vertical list of 48px rows with 6px corners.
-  - Done steps get a filled blue 28px circle with a tick.
+  - Done steps get a filled blue 28px circle with a white capybara paw print (`Icon name="paw"`, four toes like his front feet). The row text and "(done)" carry the meaning.
   - The current step gets a white card row, a blue-outlined circle, `aria-current="step"` and 600 weight.
   - Upcoming steps get a grey-outlined circle (1.5px Control Edge, which is dashed when the step is not yet reachable).
   - Rows take a Tint fill on hover.
@@ -440,6 +440,16 @@ The capybara (`components/Capybara.tsx`, drawn from `docs/capybara_v2.svg`) is t
   - **Length:** a bold lead-in plus one sentence. Anything longer belongs in the card.
 - **Accessibility:** always `aria-hidden`. The bubble is real text in a `role="status"` region, so a changed message is announced. Headings and copy carry the meaning, and the page reads the same without him.
 - **Tone:** `cheer` and `proud` celebrate having a plan, never an amount of money.
+- **Easter egg:** clicking or tapping a peeking capybara three times quickly (within 700ms of each other) drops a yuzu on his head, after the onsen capybara. It drops, squashes and settles while he plays his reaction, and under reduced motion it just appears. It stays on every peeking capybara for the rest of the visit, but it is held in memory only, so a reload clears it. It never appears on status screens. Its yellow `#F4C542`, pores `#C9971C` and leaf `#5E8C3A` are the only exception to "no warm accent", and only on the yuzu.
+
+### Plan PDF
+"Save as PDF", a link-style button beside "Source status" on the plan, opens the browser's print dialog. `components/PlanPrint.tsx` is the A4 document it prints. It is hidden on screen, and printing hides the screen plan and every dialog (`.print-only` / `.no-print` in `globals.css`). It needs no route, file library or API call: it prints the result already in memory, so Ctrl+P makes the same PDF.
+- **Structure:** one header (logo, "Your support plan · Created {date}", and a "SAMPLE DATA" tag on samples), then three parts that flow onto as many pages as the plan needs, ruled apart:
+  - **The plan:** title, notice, headline range and the ranked steps. Each step has a "How to apply" line (printed URL, or the first referral) and a hand-tick "Applied on ____" box.
+  - **Each step in detail:** assumptions, ongoing duties and risks ("None noted." when empty), the dependency box, the exclusive-group note, source tags and who decides, then the council tax table: the three liability figures from the assessment, verbatim, as on screen.
+  - **How we worked it out:** what you told us, how the steps were ordered and its uncalibrated caveat, missing or omitted support, sources, free advice, and a version line that says the document holds no name, address or postcode.
+- **Pages:** A4, with `@page` margins of 12/14/16mm. Every page footer carries the exact estimate notice and "Page X of Y", using `@page` margin boxes, which Chromium shows; the notice also sits in the body for other browsers. Cards, tables, boxes and part intros never split or end a page.
+- **Type and ink:** same tokens as the app. Body text is 13px or larger, chips and tags print at 12px, and figures use tabular numbers. Colour is printed exactly (`print-color-adjust: exact`), and every status also has a text label, so the PDF reads in greyscale.
 
 ### Landing
 Released from the prototype layout on 18 October 2026, landing scope only (PRODUCT.md). It uses only the tokens and components above; no new tokens were added. Its job is to make the differentiator legible: we compare every combination that could be claimed together, keep the best three, and say what each one beat.
