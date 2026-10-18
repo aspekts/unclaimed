@@ -73,6 +73,8 @@ export interface Range {
 
 export interface Action {
   entitlement_id: string;
+  expected_first_year_value_pence: number | null;
+  base_scenario_first_year_value_pence: number | null;
   rank: number;
   eligibility: "eligible" | "conditional" | "unknown";
   value: Range;
@@ -113,7 +115,18 @@ export interface CouncilTaxLiability {
   ctr_annual_pence: number | null;
 }
 
+export interface TradeOff {
+  entitlement_id: string;
+  reason: "exclusive_route" | "prerequisite_slot" | "lower_value" | "adds_nothing" | "unknown_value";
+  versus_entitlement_ids: string[];
+  best_plan_with_it: string[] | null;
+  base_difference_first_year_pence: number | null;
+  explanation: string;
+}
+
 export interface Assessment {
+  trade_offs?: TradeOff[];
+  earnings_scenarios: { employment_income_annual_pence: number; net_household_income_annual_pence: number | null; reconciled: boolean }[];
   headline: Range;
   actions: Action[];
   sources: Source[];
@@ -123,6 +136,8 @@ export interface Assessment {
   model_version: string | null;
   financial_information: FinancialInformation[];
   ranking: {
+    objective: "expected_first_year_incremental_value";
+    feasible_portfolio_count?: number;
     calibrated: boolean;
     assumptions: string[];
     sensitivity_note: string;
@@ -162,6 +177,10 @@ export interface Catalogue {
 }
 
 export interface Rule {
+  exclusive_group: string | null;
+  prerequisite_ids: string[];
+  affected_amounts: string[];
+  value_base: string;
   id: string;
   version: string;
   jurisdiction: string;
