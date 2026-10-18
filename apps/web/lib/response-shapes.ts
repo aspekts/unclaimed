@@ -95,6 +95,7 @@ const assessment = fields({
     assumptions: strings,
     sensitivity_note: text,
     quick_wins_max_minutes: nullable(integer),
+    feasible_portfolio_count: integer,
   }),
   council_tax_liability: fields({
     baseline_annual_pence: nullable(integer),
@@ -104,6 +105,16 @@ const assessment = fields({
   }),
   estimate_notice: text,
   referral_urls: strings,
+  trade_offs: list(
+    fields({
+      entitlement_id: text,
+      reason: oneOf("exclusive_route", "prerequisite_slot", "lower_value", "adds_nothing", "unknown_value"),
+      versus_entitlement_ids: strings,
+      best_plan_with_it: nullable(strings),
+      base_difference_first_year_pence: nullable(integer),
+      explanation: text,
+    }),
+  ),
 });
 const question = fields({
   id: text,
@@ -115,6 +126,8 @@ const question = fields({
   unit: optional(oneOf("pence", "count", "hours", null)),
   minimum: optional(nullable(integer)),
   maximum: optional(nullable(integer)),
+  decision_impact: oneOf("changes_plan", "changes_amount", "completes_evidence"),
+  impact_note: text,
 });
 const nextQuestion: Check = (value) => {
   if (!fields({ complete: bool, question: nullable(question) })(value)) return false;
@@ -147,11 +160,18 @@ const health = fields({
   ),
 });
 
+const councilResolution = fields({
+  council: oneOf("GLASGOW_CITY", "OTHER", "UNKNOWN"),
+  supported: bool,
+  manual_selection_required: bool,
+});
+
 export function isResponseData(path: string, value: unknown): boolean {
   if (path === "/assessments") return assessment(value);
   if (path === "/questions/next") return nextQuestion(value);
   if (path === "/entitlements") return catalogue(value);
   if (path.startsWith("/rules/")) return rule(value);
   if (path === "/sources/health") return health(value);
+  if (path === "/councils/resolve") return councilResolution(value);
   return false;
 }

@@ -35,7 +35,8 @@
         "Synthetic partial-response illustration; independent rules may survive a model failure."
       ],
       "sensitivity_note": "No ordered actions until sources and facts are verified. Compare qualification, value and timing scenarios; effort only changes ties/quick-wins filtering.",
-      "quick_wins_max_minutes": null
+      "quick_wins_max_minutes": null,
+      "feasible_portfolio_count": 0
     },
     "council_tax_liability": {
       "baseline_annual_pence": 140000,
@@ -47,7 +48,8 @@
     "referral_urls": [
       "https://www.cas.org.uk/",
       "https://www.gla.ac.uk/myglasgow/registry/finance/funds/financial%20advice/"
-    ]
+    ],
+    "trade_offs": []
   },
   "errors": [
     {
