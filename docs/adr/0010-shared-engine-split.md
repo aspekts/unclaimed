@@ -98,3 +98,11 @@ Orchestration interpretation of "disabled for numbers" (Marcus; **needs Kay's co
 - Exception: if the household has an exemption recorded (`existing_route: exempt`), the residual stays known at zero, because an exempt bill is zero whatever the route rule says. A recorded single person discount does not get this exception, because its fraction comes from the out-of-effect rule's data.
 - A plan whose every action is unknown in the high bound has an `unknown` headline, not a confident £0.
 - `student_income` is not a gate. The pack exposes it only as `StudentGates.student_income_unmodelled`, which is true whenever the rule does not pass. An expired `student_income` rule therefore leaves the UC and CTR gates in effect and disables nothing. Instead it marks UC and CTR as disputed (ADR 0009: counted in the high bound only) for every household, students or not. This is conservative but broad. Kay may prefer that the loader report it differently.
+
+## Update, 18 October 2026: Glasgow pack signed off
+
+Kay and Marcus signed off every rule in the Glasgow 2026/27 pack (issue #11, [review record](../rule-review-glasgow-2026-27.md)). Each rule carries both dated sign-offs and is `verified`; its entitlements and sources followed once every rule using them was verified. The pack and manifest label changed from `draft` to `reviewed`. Four open items were accepted as-is rather than resolved; the review record lists them.
+
+- Assessments that rest only on the pack's sources are no longer degraded. Those that use the band-charge or offer snapshots in `data/sources/` stay degraded until issue #12 verifies them.
+- The version ID stays `glasgow-2026-27-draft`. It names the data directory, every rule's `version`, the `UNCLAIMED_RULE_PACK` value and the `rule_pack_version` in assessments and consumer fixtures, so a rename is a follow-up that touches the API output and the frontend fixtures together.
+- The "Glasgow 2026/27 draft pack" paragraph above describes how the pack arrived; this update supersedes its statement that every source stays unverified.

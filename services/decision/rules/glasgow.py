@@ -1,10 +1,9 @@
-"""Predicates for the Glasgow City 2026/27 draft pack (data/rules/glasgow-2026-27-draft/).
+"""Predicates for the Glasgow City 2026/27 pack (data/rules/glasgow-2026-27-draft/).
 
 Official sources and every number live in the JSON; these functions hold only logic, keyed by
 rule ID, and share nothing with the synthetic stand-in. Each docstring cites the provision it
-encodes. The pack stays unverified until both reviewers sign off
-(docs/rule-review-glasgow-2026-27.md),
-so assessments using it remain degraded.
+encodes. Every rule was signed off by both reviewers on 2026-10-18
+(docs/rule-review-glasgow-2026-27.md); a change to a predicate needs a new two-person review.
 """
 
 from __future__ import annotations

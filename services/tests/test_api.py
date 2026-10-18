@@ -36,8 +36,8 @@ def test_offline_jamie_returns_the_calculated_plan(client, jamie_request):
         "scottish-child-payment",
         "council-tax-relief",
     ]
-    # Synthetic stand-in rules keep the response degraded with no operational error.
-    assert body["degraded"] is True and body["errors"] == []
+    # Signed-off pack sources and a disclosed model estimate: nothing degrades it.
+    assert body["degraded"] is False and body["errors"] == []
     assert body["engine_version"] == "0.1.0"
     assert body["data"]["model_version"] == "2.135.3"
 
@@ -96,7 +96,9 @@ def test_next_question_then_complete(client, jamie_request):
 
 
 def test_catalogue_rule_and_health(client):
-    assert assert_contract(client.get("/v1/entitlements"), "/v1/entitlements")["degraded"]
+    # The catalogue rests only on the signed-off pack's sources.
+    entitlements = assert_contract(client.get("/v1/entitlements"), "/v1/entitlements")
+    assert entitlements["degraded"] is False
     rule_id = "council-tax-liability-route"
     assert (
         assert_contract(client.get(f"/v1/rules/{rule_id}"), "/v1/rules/{id}")["data"]["id"]

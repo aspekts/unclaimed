@@ -1,6 +1,6 @@
-# Glasgow 2026/27 draft rule pack: two-person review record
+# Glasgow 2026/27 rule pack: two-person review record
 
-Issue #11. Draft evidence prepared 2026-10-18 against primary sources. **No rule is verified.** Kay and Marcus sign off per rule by adding to that rule's `review.sign_offs` in `data/rules/glasgow-2026-27-draft/pack.json` (`{"reviewer": "...", "date": "YYYY-MM-DD"}`), then flipping `verification` on the rule, then on an entitlement or source once every rule using it is verified. `tests/test_glasgow_rules.py` fails a rule flip without two distinct dated sign-offs, and an entitlement or source flip ahead of its rules.
+Issue #11. Draft evidence prepared 2026-10-18 against primary sources. **Every rule was signed off by Kay and Marcus on 2026-10-18 and is verified**, as are the pack's entitlements and sources; open items were accepted as-is (below), not resolved. The pack keeps its `glasgow-2026-27-draft` ID so existing references resolve (see [After sign-off](#after-sign-off)). Kay and Marcus sign off per rule by adding to that rule's `review.sign_offs` in `data/rules/glasgow-2026-27-draft/pack.json` (`{"reviewer": "...", "date": "YYYY-MM-DD"}`), then flipping `verification` on the rule, then on an entitlement or source once every rule using it is verified. `tests/test_glasgow_rules.py` fails a rule flip without two distinct dated sign-offs, and an entitlement or source flip ahead of its rules.
 
 ## Findings from the primary-source check
 
@@ -12,23 +12,29 @@ Issue #11. Draft evidence prepared 2026-10-18 against primary sources. **No rule
 | `student-income-unmodelled` | A UC award or lone parenthood passes the CTR gate with no exception question true, so unconfirmed student funding was treated as nil. | Both routes count as excepted. |
 | `uc-student-exclusion` | Disability exception needs limited capability for work assessed before the course **and** PIP/DLA/ADP-type award; the question said "or". | Question reworded to both conditions. |
 | `council-tax-liability-route` | Zero counted adults was treated as exempt even when disregarded for other reasons. | Exempt only with student evidence; otherwise `unknown` (bounds none..exempt). |
-| `council-tax-liability-route` | mygov.scot states no single person discount percentage. 25% (1/4) rests on the Discounts Order 1993. | **Open: confirm on legislation.gov.uk.** |
-| `scp-eligible-child` | Under 16 confirmed (age 15 max). Qualifying awards also include income-based JSA, and Pension Credit/Income Support/income-related ESA only if the claimant alone is named; only UC is a core entitlement. | Prerequisite left as UC; **open: confirm with Marcus that missing alternatives are acceptable** (understates SCP for non-UC households). |
-| `ypfbt-age-range` | 5 to 21 inclusive confirmed. The page does not say whether cover ends on the 22nd birthday. | Source URLs corrected to the `under-22s-free-bus-travel` page. **Open: birthday semantics.** |
+| `council-tax-liability-route` | mygov.scot states no single person discount percentage. 25% (1/4) rests on the Discounts Order 1993. | **Accepted as-is at two-person sign-off, 2026-10-18.** Not confirmed on legislation.gov.uk. |
+| `scp-eligible-child` | Under 16 confirmed (age 15 max). Qualifying awards also include income-based JSA, and Pension Credit/Income Support/income-related ESA only if the claimant alone is named; only UC is a core entitlement. | Prerequisite left as UC. **Accepted as-is at two-person sign-off, 2026-10-18.** SCP stays understated for households whose qualifying award is not UC. |
+| `ypfbt-age-range` | 5 to 21 inclusive confirmed. The page does not say whether cover ends on the 22nd birthday. | Source URLs corrected to the `under-22s-free-bus-travel` page. **Accepted as-is at two-person sign-off, 2026-10-18.** `max_age` stays 21; birthday semantics unconfirmed. |
 | `broadband-social-tariff-offer` | Offer prices and eligibility are reviewed under issue #12. | None. |
-| all | Effective dates 2026-04-01 to 2027-03-31 are financial-year placeholders, not taken from a publisher. | **Open: confirm per rule.** |
+| all | Effective dates 2026-04-01 to 2027-03-31 are financial-year placeholders, not taken from a publisher. | **Accepted as-is at two-person sign-off, 2026-10-18.** Dates stay financial-year placeholders. |
 
 ## Sign-off
 
-| Rule | Kay | Marcus |
+| Rule | Kay (`naykakashima`) | Marcus (`aspekts`) |
 | --- | --- | --- |
-| `uc-student-exclusion` | pending | pending |
-| `ctr-student-exclusion` | pending | pending |
-| `student-income-unmodelled` | pending | pending |
-| `council-tax-liability-route` | pending | pending |
-| `scp-eligible-child` | pending | pending |
-| `ypfbt-age-range` | pending | pending |
-| `broadband-social-tariff-offer` | pending | pending |
+| `uc-student-exclusion` | 2026-10-18 | 2026-10-18 |
+| `ctr-student-exclusion` | 2026-10-18 | 2026-10-18 |
+| `student-income-unmodelled` | 2026-10-18 | 2026-10-18 |
+| `council-tax-liability-route` | 2026-10-18 | 2026-10-18 |
+| `scp-eligible-child` | 2026-10-18 | 2026-10-18 |
+| `ypfbt-age-range` | 2026-10-18 | 2026-10-18 |
+| `broadband-social-tariff-offer` | 2026-10-18 | 2026-10-18 |
+
+Kay and Marcus agreed, cross-referenced and signed off every rule verbally on 2026-10-18; Marcus recorded both sign-offs in the pack, and Kay confirms his in writing on the pull request that records them. The open items accepted as-is at that sign-off are the four marked above: the 25% single person discount resting on the Discounts Order 1993, SCP's non-UC qualifying awards, the free bus travel 22nd-birthday semantics, and the placeholder effective dates. They are known limits of the verified pack, not resolutions; reopening one is a new two-person change. The broadband rule's offer prices and the decision-data snapshots in `data/sources/` are reviewed separately under issue #12 and stay `unverified_check_before_build`, so assessments that use them stay degraded.
+
+## After sign-off
+
+Every rule, entitlement and source in the pack is `verified`, and the pack and manifest label is `reviewed`. The version ID keeps its `-draft` suffix: it is the data directory, every rule's `version`, the `UNCLAIMED_RULE_PACK` value and the `rule_pack_version` in every assessment and consumer fixture, so renaming it is a separate change.
 
 ## Proposed registry question IDs (for a separate `decision/answers.py` PR)
 
