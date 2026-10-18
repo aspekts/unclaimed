@@ -160,7 +160,9 @@ def test_provenance_record_covers_each_source_and_matches_the_manifest():
     }
     for source in root["sources"]:
         assert source["url"] and source["licence"] and source["owner"]
-        assert source["verification_status"] == "pending_review" and source["reviewer"] is None
+        # Kay owns the record; Marcus signed it off as second reviewer (ADR 0010).
+        assert source["owner"] == "naykakashima" and source["reviewer"] == "aspekts"
+        assert source["verification_status"] == "reviewed" and source["reviewed_on"]
         if source["file"]:
             assert manifest[source["file"]] == source["sha256"]
         if source.get("provider_checks_file"):
