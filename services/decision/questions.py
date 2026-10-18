@@ -11,15 +11,15 @@ from typing import Any
 
 from decision import evidence
 from decision.answers import REGISTRY, AnswerType
-from decision.assessment import Dependencies, question_impacts
+from decision.assessment import IMPACT_ORDER, Dependencies, question_impacts
 from decision.envelope import envelope
 
+# Copy only: the asking order is the explicit IMPACT_ORDER tuple, never this dict's order.
 IMPACT_NOTES = {
     "changes_plan": "Your answer could change which three we recommend.",
     "changes_amount": "Your answer could change the amounts we show.",
     "completes_evidence": "Your answer would help settle the evidence for this plan.",
 }
-IMPACT_ORDER = {impact: index for index, impact in enumerate(IMPACT_NOTES)}
 
 UNITS = {"-pence": "pence", "-hours-weekly": "hours"}
 
@@ -43,9 +43,9 @@ def next_question(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]
     settled = {a["question_id"] for a in facts.get("answers", []) if a["value"] is not None}
     settled |= set(request.get("skipped_question_ids", []))
     missing = question_impacts(request, deps)
-    questions = sorted(
+    questions = sorted(  # stable: rule-pack order breaks ties
         deps.rules.questions(),
-        key=lambda spec: IMPACT_ORDER.get(missing.get(spec.id), len(IMPACT_ORDER)),
+        key=lambda spec: IMPACT_ORDER.index(missing.get(spec.id, IMPACT_ORDER[-1])),
     )
     for spec in questions:
         if spec.id not in missing or spec.id in settled or spec.id not in REGISTRY:
