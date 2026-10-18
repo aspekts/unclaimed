@@ -434,8 +434,15 @@ def test_jamie_known_broadband_trade_off_has_a_concrete_difference():
         t for t in data["trade_offs"] if t["entitlement_id"] == "broadband-social-tariff"
     )
     assert trade_off["reason"] == "prerequisite_slot"
-    assert trade_off["base_difference_first_year_pence"] > 0
-    assert "£" in trade_off["explanation"]
+    assert trade_off["versus_entitlement_ids"] == ["council-tax-relief"]
+    difference = trade_off["base_difference_first_year_pence"]
+    assert difference > 0
+    names = {e: r.name for e, r in _pack().entitlements().items()}
+    assert trade_off["explanation"] == (
+        f"{names['broadband-social-tariff']} needs a prerequisite action first. Fitting both "
+        f"would displace {names['council-tax-relief']}. The selected plan is estimated to be "
+        f"worth £{difference // 100:,}.{difference % 100:02d} more in the first year."
+    )
     assert len(provider.requests) == 1
     assert data["ranking"]["feasible_portfolio_count"] > 1
 

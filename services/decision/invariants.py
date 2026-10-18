@@ -18,6 +18,7 @@ from typing import Any
 from decision.contract import Detail
 from decision.evidence import degraded
 from decision.rules.loader import RULES_DIR
+from decision.trade_offs import order
 
 FINANCIAL_PRODUCTS = {"lifetime-isa", "help-to-save"}
 
@@ -115,15 +116,7 @@ def assessment_errors(body: dict[str, Any], candidate_ids: set[str] | None = Non
             or not set(alternative) <= graph
         ):
             details.append(Detail(f"{path}/best_plan_with_it", "invalid alternative plan"))
-    ordered = sorted(
-        trade_offs,
-        key=lambda t: (
-            t["base_difference_first_year_pence"] is None,
-            t["base_difference_first_year_pence"] or 0,
-            t["entitlement_id"],
-        ),
-    )
-    if ordered != trade_offs:
+    if sorted(trade_offs, key=order) != trade_offs:
         details.append(
             Detail("/data/trade_offs", "must be ordered by difference then entitlement ID")
         )
