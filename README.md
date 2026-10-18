@@ -2,7 +2,7 @@
 
 **Money left on the table.** One app. Every source. One clear decision: **Which three should I claim first?**
 
-Status: **in build**. The backend (Python 3.13, FastAPI) is in [`services/`](services/README.md): all six API routes, the PolicyEngine adapter, the Glasgow 2026/27 rule pack, hashed band-bill and Ofcom snapshots and the postcodes.io resolver. The Next.js frontend is in [`apps/web/`](apps/web/README.md). Backend and frontend tests and a secret scan run in CI. Kay and Marcus signed off the rule pack on 18 October 2026 ([review record](docs/rule-review-glasgow-2026-27.md)), but three of its sources (issues #34–#36), the snapshots and the postcode resolver are still **Unverified — check before build**, so every assessment is `degraded=true`. There is no deployment. The target is a Glasgow-first entitlement action planner, led by **Jamie, 24, a single parent in Glasgow working about 20h/week**. Alex, a full-time UofG student, is a labelled “same engine, different answer” second run. The core target is six entitlement groups; no AI is needed for the core path.
+Status: **in build**. The backend (Python 3.13, FastAPI) is in [`services/`](services/README.md): all six API routes, the PolicyEngine adapter, the Glasgow 2026/27 rule pack, hashed band-bill and Ofcom snapshots and the postcodes.io resolver. The Next.js frontend is in [`apps/web/`](apps/web/README.md). Backend and frontend tests and a secret scan run in CI. Kay and Marcus signed off the rule pack on 18 October 2026 ([review record](docs/rule-review-glasgow-2026-27.md)), but three of its sources (issues #34–#36), the snapshots and the postcode resolver are still **Unverified — check before build**, so every assessment is `degraded=true`. A live Railway demo is available at [web-production-82b74.up.railway.app](https://web-production-82b74.up.railway.app) (synthetic sample households and recorded calculations). The target is a Glasgow-first entitlement action planner, led by **Jamie, 24, a single parent in Glasgow working about 20h/week**. Alex, a full-time UofG student, is a labelled “same engine, different answer” second run. The core target is six entitlement groups; no AI is needed for the core path.
 
 Start with [the technical PRD](docs/PRD.md), [team PRD index](docs/prd/README.md), [backend PRD](docs/prd/backend.md), [frontend PRD](docs/prd/frontend.md), [shared handoff contract](docs/prd/interfaces.md), [brief compliance](docs/brief-compliance.md) and [draft API contract](api/openapi.yaml).
 
@@ -37,6 +37,8 @@ docker compose up --build    # http://localhost:3000
 ```
 
 [`compose.yaml`](compose.yaml) builds [`services/Dockerfile`](services/Dockerfile) (recorded PolicyEngine fixtures, committed snapshots, synthetic postcode resolver) and [`apps/web/Dockerfile`](apps/web/Dockerfile), which proxies `/api/v1` to the API container. Only port 3000 is published. Both images build from the repository root.
+
+The [judges’ demo script](docs/demo-script.md) includes five- and three-minute runs, checked sample walkthroughs and recorded-failure fallbacks.
 
 ## Evidence and status
 
