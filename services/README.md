@@ -57,13 +57,15 @@ To run uvicorn directly, keep `--no-access-log` (`uv run uvicorn decision.app:ap
 | `local` | Pinned `policyengine-uk` in-process; needs `uv sync --extra policyengine` (~360 MB). Preloaded at startup. Reuses one tax-benefit system per process; `UNCLAIMED_PE_REUSE_SYSTEM=0` builds a fresh simulation per request |
 | `off` | Every calculation fails as `UNAVAILABLE`; for degraded-path testing |
 
+Each assessment's model calls share one deadline: `UNCLAIMED_PE_BUDGET_SECONDS` (default 2) from the first call, capped by `UNCLAIMED_ASSESSMENT_DEADLINE_SECONDS` (default 5) from the start of the assessment. A call past it fails as `ADAPTER_ERROR` with `degraded=true`; independent results survive, and 503 is returned only when none remain. An abandoned call cannot be killed, so it finishes under the model lock and its result is discarded; a later call waits at most its own remaining budget for that lock. Values below 0.01s, or a budget above the deadline, stop startup. With `UNCLAIMED_PE_REUSE_SYSTEM=0` a fresh simulation (~2.3s p95) usually exceeds the default budget.
+
 Hosted PolicyEngine is deliberately not implemented: [ADR 0007](../docs/adr/0007-hackathon-contract-decisions.md) keeps it disabled until the hosted model matches the local pin.
 
 ## Contract and validation
 
 The OpenAPI document is the only schema. Requests and tests validate against it directly; there are no parallel Pydantic models and FastAPI's generated docs are off. Order: media type (415) → size ≤64 KiB, including chunked bodies (413) → strict JSON with no duplicate keys or NaN (400) → schema (422) → cross-field rules (422). Cross-field rules cover exactly one self, unique people, the typed answer registry, duplicates, skipped-and-answered questions and contradictions. Error details carry a JSON path and fixed text; they never echo request values or property names. GET routes reject any query string. Every response, including unknown routes and 500s, uses the six-field envelope and `Cache-Control: no-store`.
 
-`decision/invariants.py` checks the assessment rules the schema cannot express. Synthetic evidence implies `degraded`, and source references must resolve. Expected values stay null while ranking is uncalibrated. Ranks run 1..n with prerequisites first, ranges are ordered, and relief never exceeds liability. Mocks and every shared consumer fixture in [`data/fixtures`](../data/fixtures) are tested against the schema and these rules.
+`decision/invariants.py` checks the assessment rules the schema cannot express. Synthetic evidence implies `degraded`, and source references must resolve. Expected values stay null while ranking is uncalibrated. Ranks run 1..n with prerequisites first, ranges are ordered, and relief never exceeds liability. The plan, `trade_offs` and omissions are disjoint and, given the pre-selection candidates, cover every unselected one. Mocks, golden cases and every shared consumer fixture in [`data/fixtures`](../data/fixtures) are tested against the schema and these rules; they are a test gate and are not checked per request.
 
 `offline_demo` accepts only the bundled synthetic profiles in `decision/profiles.py`. `earnings_scenarios_annual_pence` returns 422 until B5.
 
@@ -84,6 +86,19 @@ uv run --extra policyengine python scripts/measure_api.py --label "<named demo h
 ```
 
 It prints the machine (platform, CPU, logical CPUs, RAM, versions) with the numbers. The target is p95 under 2 s and nothing over the 5 s deadline, recorded on the named demo hardware; a run elsewhere is indicative only. `scripts/measure_pe.py` times the provider alone.
+
+Recorded by Marcus, 18 October 2026, on his MacBook (Apple M2, 8 logical CPUs, 8 GB RAM, macOS 26.5.2 arm64; Python 3.13.13, `policyengine-uk` 2.135.3, FastAPI 0.143.3). **Unverified — confirm this is the demo laptop**; the run was not given a named `--label`.
+
+| Measure | Seconds |
+| --- | --- |
+| Imports, including `policyengine_uk` | 3.576 |
+| App built | 4.574 |
+| Startup done (model warm) | 5.100 |
+| First response (cold start) | 5.247 |
+| First request alone | 0.147 |
+| Warm p50 / p95 / max, 100 synthetic 10-person households | 0.0480 / 0.0757 / 0.3851 |
+
+Target met: p95 under 2 s and max under the 5 s deadline. Cold start is process start to first response, so the model preload happens before the API accepts traffic.
 
 ## PolicyEngine adapter
 
