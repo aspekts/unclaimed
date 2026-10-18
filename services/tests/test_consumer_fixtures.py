@@ -103,3 +103,31 @@ def test_invariant_violations_are_detected(edit, path):
     body = load("jamie-response-full.json")
     edit(body)
     assert path in {d.path for d in assessment_errors(body)}
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "suffix"),
+    [
+        ("entitlement_id", "lifetime-isa", "entitlement_id"),
+        ("entitlement_id", "outside-the-graph", "entitlement_id"),
+        ("versus_entitlement_ids", ["not-selected"], "versus_entitlement_ids"),
+        ("base_difference_first_year_pence", -1, "base_difference_first_year_pence"),
+    ],
+)
+def test_trade_off_invariant_violations_are_detected(field, value, suffix):
+    body = load("jamie-response-full.json")
+    body["data"]["trade_offs"][0][field] = value
+    assert f"/data/trade_offs/0/{suffix}" in {d.path for d in assessment_errors(body)}
+
+
+def test_partition_invariant_detects_missing_and_duplicate_disclosures():
+    body = load("jamie-response-full.json")
+    candidate_ids = {a["entitlement_id"] for a in body["data"]["actions"]} | {
+        t["entitlement_id"] for t in body["data"]["trade_offs"]
+    }
+    assert assessment_errors(body, candidate_ids) == []
+    row = body["data"]["trade_offs"].pop()
+    assert "/data/trade_offs" in {d.path for d in assessment_errors(body, candidate_ids)}
+    body["data"]["trade_offs"].append(row)
+    body["data"]["omitted_entitlement_ids"].append(row["entitlement_id"])
+    assert "/data/trade_offs" in {d.path for d in assessment_errors(body, candidate_ids)}

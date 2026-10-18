@@ -12,9 +12,17 @@ from decision.contract import Detail
 from decision.evidence import degraded
 
 FINANCIAL_PRODUCTS = {"lifetime-isa", "help-to-save"}
+ACTION_GRAPH_IDS = {
+    "universal-credit",
+    "scottish-child-payment",
+    "council-tax-reduction",
+    "council-tax-relief",
+    "broadband-social-tariff",
+    "young-persons-free-bus",
+}
 
 
-def assessment_errors(body: dict[str, Any]) -> list[Detail]:
+def assessment_errors(body: dict[str, Any], candidate_ids: set[str] | None = None) -> list[Detail]:
     data = body.get("data")
     if data is None:
         return []
@@ -54,6 +62,51 @@ def assessment_errors(body: dict[str, Any]) -> list[Detail]:
             details.append(
                 Detail(f"{path}/expected_first_year_value_pence", "must be null when uncalibrated")
             )
+    omitted = data["omitted_entitlement_ids"]
+    trade_offs = data["trade_offs"]
+    losing = [t["entitlement_id"] for t in trade_offs]
+    if (
+        len(losing) != len(set(losing))
+        or len(omitted) != len(set(omitted))
+        or set(losing) & (set(omitted) | set(rank))
+        or set(omitted) & set(rank)
+    ):
+        details.append(
+            Detail("/data/trade_offs", "plan, trade-offs and omissions must be disjoint")
+        )
+    if candidate_ids is not None and candidate_ids - set(rank) != (
+        (set(losing) | set(omitted)) & candidate_ids
+    ):
+        details.append(Detail("/data/trade_offs", "every unselected candidate must be disclosed"))
+    for i, trade_off in enumerate(trade_offs):
+        path = f"/data/trade_offs/{i}"
+        if trade_off["entitlement_id"] not in ACTION_GRAPH_IDS:
+            details.append(Detail(f"{path}/entitlement_id", "must be in the action graph"))
+        if not set(trade_off["versus_entitlement_ids"]) <= set(rank):
+            details.append(Detail(f"{path}/versus_entitlement_ids", "must be selected actions"))
+        alternative = trade_off["best_plan_with_it"]
+        difference = trade_off["base_difference_first_year_pence"]
+        if difference is not None and (difference < 0 or alternative is None):
+            details.append(Detail(f"{path}/base_difference_first_year_pence", "invalid difference"))
+        if alternative is not None and (
+            trade_off["entitlement_id"] not in alternative
+            or len(alternative) > 3
+            or len(alternative) != len(set(alternative))
+            or not set(alternative) <= ACTION_GRAPH_IDS
+        ):
+            details.append(Detail(f"{path}/best_plan_with_it", "invalid alternative plan"))
+    ordered = sorted(
+        trade_offs,
+        key=lambda t: (
+            t["base_difference_first_year_pence"] is None,
+            t["base_difference_first_year_pence"] or 0,
+            t["entitlement_id"],
+        ),
+    )
+    if ordered != trade_offs:
+        details.append(
+            Detail("/data/trade_offs", "must be ordered by difference then entitlement ID")
+        )
     liability = data["council_tax_liability"]
     amounts = [
         liability[k]

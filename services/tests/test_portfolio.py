@@ -131,3 +131,136 @@ def test_ties_prefer_evidence_then_stable_id():
 def test_empty_portfolio_when_nothing_adds_value():
     selection = select([Candidate("a")], NONE, additive({"a": 0}))
     assert selection.plan == () and selection.totals["base"].pence == 0
+
+
+@pytest.mark.parametrize(
+    ("candidates", "values", "unknown", "entitlement", "reason", "difference"),
+    [
+        (
+            [Candidate("exempt", exclusive_group="tax"), Candidate("spd", exclusive_group="tax")],
+            {"exempt": 1400, "spd": 350},
+            NONE,
+            "spd",
+            "exclusive_route",
+            1050,
+        ),
+        (
+            [Candidate(a) for a in "abc"] + [Candidate("p"), Candidate("d", ("p",))],
+            {"a": 900, "b": 800, "c": 700, "p": 0, "d": 600},
+            NONE,
+            "d",
+            "prerequisite_slot",
+            900,
+        ),
+        (
+            [Candidate(a) for a in "abcd"],
+            {"a": 40, "b": 30, "c": 20, "d": 10},
+            NONE,
+            "d",
+            "lower_value",
+            10,
+        ),
+        (
+            [Candidate("a"), Candidate("zero")],
+            {"a": 10, "zero": 0},
+            NONE,
+            "zero",
+            "adds_nothing",
+            None,
+        ),
+        (
+            [Candidate(a) for a in "abc"] + [Candidate("unknown")],
+            {"a": 30, "b": 20, "c": 10},
+            frozenset({"unknown"}),
+            "unknown",
+            "unknown_value",
+            None,
+        ),
+    ],
+)
+def test_trade_off_reasons(candidates, values, unknown, entitlement, reason, difference):
+    selection = select(candidates, NONE, additive(values, unknown))
+    alternative = selection.alternatives[entitlement]
+    assert alternative.reason == reason
+    assert alternative.difference == difference
+    assert set(alternative.versus) <= set(selection.plan)
+    assert entitlement not in selection.plan
+    if alternative.plan is not None:
+        assert entitlement in alternative.plan
+        assert frozenset(alternative.plan) in subsets(candidates, NONE)
+
+
+def test_prerequisite_closure_over_three_slots_has_no_alternative():
+    candidates = [
+        Candidate("a"),
+        Candidate("b", ("a",)),
+        Candidate("c", ("b",)),
+        Candidate("d", ("c",)),
+    ]
+    selection = select(candidates, NONE, additive(dict.fromkeys("abcd", 10)))
+    alternative = selection.alternatives["d"]
+    assert alternative.reason == "prerequisite_slot"
+    assert alternative.plan is None and alternative.difference is None
+
+
+def test_satisfied_prerequisite_does_not_explain_a_loss_as_a_slot():
+    candidates = [Candidate(a) for a in "abc"] + [Candidate("d", ("awarded",))]
+    selection = select(
+        candidates,
+        frozenset({"awarded"}),
+        additive(dict(zip("abcd", [40, 30, 20, 10], strict=True))),
+    )
+    assert selection.alternatives["d"].reason == "lower_value"
+
+
+def test_losing_interaction_uses_joint_values_and_the_same_cache():
+    calls = []
+
+    def value(actions, scenario):
+        assert (actions, scenario) not in calls
+        calls.append((actions, scenario))
+        values = {"uc": 1000, "ctr": 300, "a": 200, "b": 150}
+        total = sum(values[a] for a in actions)
+        return Valuation(total - (250 if {"uc", "ctr"} <= actions else 0))
+
+    selection = select([Candidate(a) for a in ["uc", "ctr", "a", "b"]], NONE, value)
+    alternative = selection.alternatives["ctr"]
+    assert selection.plan == ("uc", "a", "b")
+    assert alternative.reason == "lower_value"
+    assert alternative.plan == ("uc", "a", "ctr")
+    assert alternative.difference == 100
+
+
+def test_alternatives_keep_tie_breaks_and_zero_difference():
+    candidates = [Candidate("a", evidence=3), Candidate("b"), Candidate("c", evidence=2)]
+    selection = select(candidates, NONE, additive(dict.fromkeys("abc", 100)), max_actions=1)
+    assert selection.plan == ("a",)
+    assert selection.alternatives["b"].plan == ("b",)
+    assert selection.alternatives["b"].difference == 0
+
+
+def test_unknown_selected_side_makes_difference_null():
+    # Unknown actions only fill spare slots; make it necessary to a valued action instead.
+    candidates = [Candidate("a", ("unknown",)), Candidate("b"), Candidate("unknown")]
+    selection = select(candidates, NONE, additive({"a": 20, "b": 10}, frozenset({"unknown"})), 2)
+    assert set(selection.plan) == {"unknown", "a"}
+    assert selection.alternatives["b"].difference is None
+
+
+def test_adds_nothing_means_on_top_of_the_selected_plan():
+    def value(actions, _scenario):
+        total = sum({"a": 100, "b": 90, "c": 80}[a] for a in actions - {"d"})
+        return Valuation(total + (30 if "d" in actions and "a" not in actions else 0))
+
+    selection = select([Candidate(a) for a in "abcd"], NONE, value)
+    assert selection.plan == ("a", "b", "c")
+    assert selection.alternatives["d"].reason == "adds_nothing"
+    assert selection.alternatives["d"].difference == 70
+
+
+def test_zero_prerequisite_that_unlocks_value_is_not_adds_nothing():
+    candidates = [Candidate(a) for a in "abc"] + [Candidate("p"), Candidate("d", ("p",))]
+    selection = select(
+        candidates, NONE, additive(dict(zip("abcdp", [100, 90, 80, 10, 0], strict=True)))
+    )
+    assert selection.alternatives["p"].reason == "lower_value"

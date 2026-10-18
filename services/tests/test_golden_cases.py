@@ -421,3 +421,51 @@ def test_unvalidated_ctr_is_never_money():
         for r in body["data"]["reconciliations"]:
             if r["entitlement_id"] == "council-tax-reduction":
                 assert r["adjusted_annual_pence"] in (None, 0)  # 0 only from a rule
+
+
+@per_pack
+def test_jamie_known_broadband_trade_off_has_a_concrete_difference():
+    def edit(facts):
+        facts["broadband"] = {"current_monthly_pence": 3_000, "exit_cost_pence": 0}
+
+    body, provider = run("jamie", edit)
+    data = body["data"]
+    trade_off = next(
+        t for t in data["trade_offs"] if t["entitlement_id"] == "broadband-social-tariff"
+    )
+    assert trade_off["reason"] == "prerequisite_slot"
+    assert trade_off["base_difference_first_year_pence"] > 0
+    assert "£" in trade_off["explanation"]
+    assert len(provider.requests) == 1
+    assert data["ranking"]["feasible_portfolio_count"] > 1
+
+
+@per_pack
+def test_all_student_alex_explains_zero_ctr_without_duplicating_an_omission():
+    body, _ = run("alex-all-student-flat")
+    data = body["data"]
+    trade_off = next(
+        t for t in data["trade_offs"] if t["entitlement_id"] == "council-tax-reduction"
+    )
+    assert trade_off["reason"] == "adds_nothing"
+    assert "exemption" in trade_off["explanation"]
+    assert trade_off["entitlement_id"] not in data["omitted_entitlement_ids"]
+    # SPD and exemption are routes of the same relief action, never additive actions.
+    assert data["council_tax_liability"]["route"] == "exempt"
+    assert plan(body).count("council-tax-relief") == 1
+
+
+@per_pack
+def test_trade_offs_are_ordered_with_unknown_differences_last():
+    def edit(facts):
+        facts["broadband"] = {"current_monthly_pence": 3_000, "exit_cost_pence": 0}
+
+    body, _ = run("jamie", edit)
+    rows = body["data"]["trade_offs"]
+    assert [t["entitlement_id"] for t in rows] == [
+        "broadband-social-tariff",
+        "council-tax-reduction",
+    ]
+    assert rows[0]["base_difference_first_year_pence"] is not None
+    assert rows[1]["base_difference_first_year_pence"] is None
+    assert body == run("jamie", edit)[0]

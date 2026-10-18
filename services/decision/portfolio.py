@@ -51,6 +51,15 @@ class Selection:
     totals: Mapping[Scenario, Valuation]
     marginals: Mapping[str, Mapping[Scenario, int]]  # in plan order, interactions included
     feasible_count: int
+    alternatives: Mapping[str, Alternative]
+
+
+@dataclass(frozen=True)
+class Alternative:
+    reason: str
+    versus: tuple[str, ...]
+    plan: tuple[str, ...] | None
+    difference: int | None
 
 
 def validate_graph(candidates: Iterable[Candidate]) -> None:
@@ -116,8 +125,10 @@ def select(
         return cache[key]
 
     options = []
+    feasible_options = []
     for subset in subsets(by_id.values(), satisfied, max_actions):
         plan, marginals = _order(subset, by_id, satisfied, valued)
+        feasible_options.append((subset, plan, marginals))
         if not _all_contribute(plan, by_id, marginals, valued(subset, "high").unknown):
             continue
         options.append((subset, plan, marginals))
@@ -134,11 +145,61 @@ def select(
         )
 
     best, plan, marginals = min(options, key=rank)
+    alternatives = {}
+    for action in sorted(by_id.keys() - best):
+        containing = [o for o in options if action in o[0]]
+        runner = min(containing, key=rank) if containing else None
+        difference = None
+        if runner and not (valued(best, "base").unknown or valued(runner[0], "base").unknown):
+            difference = valued(best, "base").pence - valued(runner[0], "base").pence
+        conflicts = tuple(
+            a
+            for a in plan
+            if by_id[action].exclusive_group
+            and by_id[a].exclusive_group == by_id[action].exclusive_group
+        )
+        contexts = [o[0] for o in feasible_options if action in o[0]]
+        unknown = any(action in valued(c, "base").unknown for c in contexts)
+        if not contexts:
+            unknown = action in valued(frozenset({action}), "base").unknown
+        unlocks = any(action in c.prerequisite_ids for c in by_id.values())
+        on_top = best | {action}
+        adds_nothing = (
+            not unlocks
+            and feasible(on_top, by_id, satisfied)
+            and all(
+                action not in valued(on_top, scenario).unknown
+                and valued(on_top, scenario).pence == valued(best, scenario).pence
+                for scenario in SCENARIOS
+            )
+        )
+        needs_slot = by_id[action].prerequisite_ids and not any(
+            p in satisfied for p in by_id[action].prerequisite_ids
+        )
+        if conflicts:
+            reason = "exclusive_route"
+        elif unknown:
+            reason = "unknown_value"
+        elif adds_nothing:
+            reason = "adds_nothing"
+        elif by_id[action].prerequisite_ids and (
+            runner is None or needs_slot and (difference is None or difference > 0)
+        ):
+            reason = "prerequisite_slot"
+        else:
+            reason = "lower_value"
+        versus = conflicts or tuple(a for a in plan if runner is None or a not in runner[0])
+        if reason in {"adds_nothing", "unknown_value"}:
+            versus = ()
+        alternatives[action] = Alternative(
+            reason, versus, runner[1] if runner else None, difference
+        )
     return Selection(
         plan=plan,
         totals={s: valued(best, s) for s in SCENARIOS},
         marginals=marginals,
         feasible_count=len(options),
+        alternatives=alternatives,
     )
 
 

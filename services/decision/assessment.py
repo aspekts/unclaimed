@@ -828,9 +828,7 @@ def assess(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]:
     if ctx.candidates:
         selection = select(ctx.candidates.values(), frozenset(ctx.in_baseline), value)
         actions = [_action(ctx, selection, e, i) for i, e in enumerate(selection.plan, start=1)]
-        # Unvalued actions that found no slot are disclosed as omitted, never dropped. Other
-        # unknown-valued actions (an unanswered amount) that lose a slot are still left out
-        # silently, as before; disclosing those too is a separate follow-up.
+        # Disabled rules remain omissions; other losing candidates get a trade-off.
         unlisted = (ctx.unvalued & set(ctx.candidates)) - set(selection.plan)
         if unlisted:
             ctx.omitted |= unlisted
@@ -850,6 +848,7 @@ def assess(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]:
         **_template(),
         "headline": headline,
         "actions": actions,
+        "trade_offs": _trade_offs(ctx, selection) if selection else [],
         "sources": sources,
         "reconciliations": ctx.reconciliations,
         "earnings_scenarios": [],
@@ -860,6 +859,7 @@ def assess(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]:
         "ranking": {
             "objective": "expected_first_year_incremental_value",
             "calibrated": False,
+            "feasible_portfolio_count": selection.feasible_count if selection else 0,
             "assumptions": list(dict.fromkeys(assumptions)),
             "sensitivity_note": _sensitivity(ctx, selection, value) if selection else EFFORT_NOTE,
             "quick_wins_max_minutes": None,
@@ -868,6 +868,82 @@ def assess(request: dict[str, Any], deps: Dependencies) -> dict[str, Any]:
     }
     degraded = bool(ctx.errors or ctx.omitted) or evidence.degraded(sources)
     return envelope(data, errors=ctx.errors, degraded=degraded, provenance=sources)
+
+
+def _trade_offs(ctx: _Context, selection: Selection) -> list[dict[str, Any]]:
+    rows = []
+    for entitlement, alternative in selection.alternatives.items():
+        if entitlement in ctx.omitted:
+            continue
+        name = ctx.entitlements[entitlement].name
+        versus = ", ".join(ctx.entitlements[e].name for e in alternative.versus)
+        difference = alternative.difference
+        money = f"£{difference // 100:,}.{difference % 100:02d}" if difference is not None else None
+        comparison = (
+            f" The selected plan is estimated to be worth {money} more in the first year."
+            if money
+            else " The first-year difference cannot be estimated."
+        )
+        if alternative.reason == "exclusive_route":
+            explanation = f"{name} can't be combined with {versus}." + comparison
+        elif alternative.reason == "prerequisite_slot":
+            explanation = f"{name} needs a prerequisite action first." + (
+                " No feasible prerequisite sequence fits in the three-action plan."
+                if alternative.plan is None
+                else f" Fitting both would displace {versus}." + comparison
+            )
+        elif alternative.reason == "unknown_value":
+            explanation = f"{name} has an unknown value and did not get a slot in this plan."
+        elif alternative.reason == "adds_nothing":
+            explanation = (
+                f"{name} adds no estimated saving in any scenario and unlocks no further action."
+            )
+        elif difference == 0:
+            explanation = (
+                f"The best plan including {name} has the same estimated base value. "
+                "The selected plan wins on contributing actions, evidence, effort "
+                "or stable ID order."
+            )
+        else:
+            explanation = f"The best plan including {name} loses out to {versus}." + comparison
+        rows.append(
+            {
+                "entitlement_id": entitlement,
+                "reason": alternative.reason,
+                "versus_entitlement_ids": list(alternative.versus),
+                "best_plan_with_it": list(alternative.plan)
+                if alternative.plan is not None
+                else None,
+                "base_difference_first_year_pence": difference,
+                "explanation": explanation,
+            }
+        )
+    # The liability gate removes CTR before selection; still explain the zero-bill case.
+    if (
+        ctx.route.adverse == ctx.route.favourable == "exempt"
+        and CTR not in ctx.in_baseline | ctx.omitted | set(selection.plan)
+    ):
+        rows.append(
+            {
+                "entitlement_id": CTR,
+                "reason": "adds_nothing",
+                "versus_entitlement_ids": [],
+                "best_plan_with_it": None,
+                "base_difference_first_year_pence": None,
+                "explanation": (
+                    "Council Tax Reduction adds no estimated saving because the exemption "
+                    "leaves no council tax payable."
+                ),
+            }
+        )
+    return sorted(
+        rows,
+        key=lambda r: (
+            r["base_difference_first_year_pence"] is None,
+            r["base_difference_first_year_pence"] or 0,
+            r["entitlement_id"],
+        ),
+    )
 
 
 def _headline(ctx: _Context, selection: Selection | None) -> dict[str, Any]:

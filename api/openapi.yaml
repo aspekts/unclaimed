@@ -73,7 +73,8 @@
                             "Synthetic Jamie contract illustration; no calculations, reviewed snapshots or probability calibration exist."
                           ],
                           "sensitivity_note": "No ordered actions until sources and facts are verified. Compare qualification, value and timing scenarios; effort only changes ties/quick-wins filtering.",
-                          "quick_wins_max_minutes": null
+                          "quick_wins_max_minutes": null,
+                          "feasible_portfolio_count": 0
                         },
                         "council_tax_liability": {
                           "baseline_annual_pence": 140000,
@@ -85,7 +86,8 @@
                         "referral_urls": [
                           "https://www.cas.org.uk/",
                           "https://www.gla.ac.uk/myglasgow/registry/finance/funds/financial%20advice/"
-                        ]
+                        ],
+                        "trade_offs": []
                       },
                       "errors": [],
                       "degraded": true,
@@ -141,7 +143,8 @@
                             "Synthetic partial-response illustration; independent rules may survive a model failure."
                           ],
                           "sensitivity_note": "No ordered actions until sources and facts are verified. Compare qualification, value and timing scenarios; effort only changes ties/quick-wins filtering.",
-                          "quick_wins_max_minutes": null
+                          "quick_wins_max_minutes": null,
+                          "feasible_portfolio_count": 0
                         },
                         "council_tax_liability": {
                           "baseline_annual_pence": 140000,
@@ -153,7 +156,8 @@
                         "referral_urls": [
                           "https://www.cas.org.uk/",
                           "https://www.gla.ac.uk/myglasgow/registry/finance/funds/financial%20advice/"
-                        ]
+                        ],
+                        "trade_offs": []
                       },
                       "errors": [
                         {
@@ -2371,6 +2375,11 @@
                   "null"
                 ],
                 "minimum": 1
+              },
+              "feasible_portfolio_count": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Number of contributing feasible portfolios compared, including the empty portfolio."
               }
             },
             "required": [
@@ -2378,7 +2387,8 @@
               "calibrated",
               "assumptions",
               "sensitivity_note",
-              "quick_wins_max_minutes"
+              "quick_wins_max_minutes",
+              "feasible_portfolio_count"
             ]
           },
           "council_tax_liability": {
@@ -2433,6 +2443,13 @@
               "type": "string",
               "format": "uri"
             }
+          },
+          "trade_offs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TradeOff"
+            },
+            "description": "Every unselected candidate appears here or in omitted_entitlement_ids, exactly once. Ordered by base difference ascending, nulls last, then entitlement_id."
           }
         },
         "required": [
@@ -2448,7 +2465,8 @@
           "ranking",
           "council_tax_liability",
           "estimate_notice",
-          "referral_urls"
+          "referral_urls",
+          "trade_offs"
         ]
       },
       "Question": {
@@ -3496,6 +3514,63 @@
               }
             }
           }
+        ]
+      },
+      "TradeOff": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "entitlement_id": {
+            "type": "string",
+            "description": "Candidate outside the selected plan; financial products are excluded."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "exclusive_route",
+              "prerequisite_slot",
+              "lower_value",
+              "adds_nothing",
+              "unknown_value"
+            ]
+          },
+          "versus_entitlement_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Selected actions this candidate conflicts with or lost to."
+          },
+          "best_plan_with_it": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Ordered best contributing feasible portfolio containing the candidate, or null."
+          },
+          "base_difference_first_year_pence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Selected base value minus the best portfolio containing this candidate; null if either value is unknown or no such portfolio exists."
+          },
+          "explanation": {
+            "type": "string",
+            "description": "Deterministic explanation in plain British English; estimates only."
+          }
+        },
+        "required": [
+          "entitlement_id",
+          "reason",
+          "versus_entitlement_ids",
+          "best_plan_with_it",
+          "base_difference_first_year_pence",
+          "explanation"
         ]
       }
     }
