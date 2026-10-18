@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from decision import profiles
+from decision import assessment, portfolio, profiles
 from decision.assessment import Dependencies, assess, plan_requests
 from decision.envelope import ApiError
 from decision.invariants import assessment_errors
@@ -469,3 +469,27 @@ def test_trade_offs_are_ordered_with_unknown_differences_last():
     assert rows[0]["base_difference_first_year_pence"] is not None
     assert rows[1]["base_difference_first_year_pence"] is None
     assert body == run("jamie", edit)[0]
+
+
+@per_pack
+@pytest.mark.parametrize("name", sorted(profiles.PROFILES))
+def test_portfolio_valuations_stay_within_the_bound_for_the_current_pack(name, monkeypatch):
+    counts = []
+
+    def counted_select(candidates, satisfied, value, max_actions=portfolio.MAX_ACTIONS):
+        candidates = list(candidates)
+        calls = set()
+
+        def counted(actions, scenario):
+            calls.add((actions, scenario))
+            return value(actions, scenario)
+
+        selection = portfolio.select(candidates, satisfied, counted, max_actions)
+        counts.append((len(calls), portfolio.valuation_bound(len(candidates), max_actions)))
+        return selection
+
+    monkeypatch.setattr(assessment, "select", counted_select)
+    run(name)
+    assert counts and all(calls <= bound for calls, bound in counts)
+    # Six actions and three slots: at most 162 in-memory valuations per selection.
+    assert all(bound <= portfolio.valuation_bound(6) for _, bound in counts)

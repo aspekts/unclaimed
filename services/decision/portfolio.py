@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from itertools import combinations
+from math import comb
 from typing import Literal
 
 MAX_ACTIONS = 3
@@ -122,7 +123,16 @@ def select(
     value: ValueFn,
     max_actions: int = MAX_ACTIONS,
 ) -> Selection:
-    """Select the best plan and explain every candidate left out of it."""
+    """Select the best plan and explain every candidate left out of it.
+
+    Cost: `value` is called at most once per (subset, scenario). With n candidates that is
+    every feasible subset of at most `max_actions` (at most C(n, 0) + ... + C(n, k) for
+    k = max_actions) plus, per unselected candidate, at most two explanation subsets (it
+    on top of the plan, and it alone when no feasible plan holds it), each in three
+    scenarios: at most 3 * (C(n, 0) + ... + C(n, k) + 2n) calls, 162 for the six-action
+    pack with three slots (`valuation_bound`). Callers value from precomputed scenario
+    outcomes, so this is arithmetic, but it grows as n**k with the action graph.
+    """
     by_id = {c.id: c for c in candidates}
     cache: dict[tuple[frozenset[str], Scenario], Valuation] = {}
 
@@ -163,6 +173,13 @@ def select(
         marginals=best[2],
         feasible_count=len(options),
         alternatives=alternatives,
+    )
+
+
+def valuation_bound(candidates: int, max_actions: int = MAX_ACTIONS) -> int:
+    """Upper bound on `value` calls in one `select` (see its docstring)."""
+    return len(SCENARIOS) * (
+        sum(comb(candidates, k) for k in range(max_actions + 1)) + 2 * candidates
     )
 
 

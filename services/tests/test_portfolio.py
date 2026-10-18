@@ -10,6 +10,7 @@ from decision.portfolio import (
     Valuation,
     select,
     subsets,
+    valuation_bound,
 )
 
 NONE = frozenset()
@@ -353,3 +354,34 @@ def test_prerequisite_slot_with_no_feasible_plan_only_when_the_closure_is_too_lo
     assert select(candidates, NONE, values, 2).alternatives["c"].reason == "prerequisite_slot"
     assert select(candidates, NONE, values, 2).alternatives["c"].plan is None
     assert select(candidates, NONE, values, 3).plan == ("a", "b", "c")
+
+
+def counting(value):
+    calls = set()
+
+    def counted(actions, scenario):
+        calls.add((actions, scenario))
+        return value(actions, scenario)
+
+    return counted, calls
+
+
+@pytest.mark.parametrize("max_actions", [1, 2, 3, 4])
+@pytest.mark.parametrize("n", [0, 1, 4, 6, 8])
+def test_valuations_stay_within_the_documented_bound(n, max_actions):
+    # A prerequisite chain plus a free action exercises both explanation subsets.
+    ids = [f"a{i}" for i in range(n)]
+    candidates = [Candidate(a, (ids[i - 1],) if 0 < i < n - 1 else ()) for i, a in enumerate(ids)]
+    value, calls = counting(additive({a: 10 * (i + 1) for i, a in enumerate(ids)}))
+    select(candidates, NONE, value, max_actions)
+    assert len(calls) <= valuation_bound(n, max_actions)
+
+
+def test_six_independent_actions_with_three_slots_value_each_subset_once_per_scenario():
+    candidates = [Candidate(c) for c in "abcdef"]
+    value, calls = counting(additive(dict(zip("abcdef", range(10, 70, 10), strict=True))))
+    select(candidates, NONE, value)
+    # 42 feasible subsets in 3 scenarios. Each of the three left out adds one on-top
+    # subset, valued only in the low scenario because it already adds value there.
+    assert len(calls) == 3 * 42 + 3
+    assert valuation_bound(6) == 162
