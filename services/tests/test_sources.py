@@ -111,3 +111,57 @@ def test_health_never_retains_the_postcode():
     health = lookup.health()
     assert health["status"] == "available"
     assert "G12" not in json.dumps(health) and "G12" not in json.dumps(vars(lookup), default=str)
+
+
+# Source verification (issue #12)
+
+
+def test_stale_offers_have_no_price_so_no_saving():
+    offers = SnapshotOffers().offers(date(2027, 1, 1))  # past provider-checks valid_until
+    assert len(offers) == 17
+    assert all(o.monthly_pence is None for o in offers)
+    pack = glasgow.load().on(date(2027, 1, 1))
+    facts = {
+        "council": "GLASGOW_CITY",
+        "people": [{"id": "jamie", "age": 24, "relationship_to_applicant": "self"}],
+        "broadband": {"current_monthly_pence": 3_000, "exit_cost_pence": 0},
+    }
+    value = pack.broadband(Household(facts), offers)
+    assert value.annual_value_pence is None
+
+
+def test_offer_contradicted_by_its_provider_page_is_unpriced():
+    by_id = {o.id: o for o in SnapshotOffers().offers(DAY)}
+    assert by_id["ofcom-hyperoptic-fair-fibre-fast"].monthly_pence is None
+    assert by_id["ofcom-hyperoptic-fair-fibre-superfast"].monthly_pence == 1_300
+
+
+def test_every_offer_has_a_provider_check():
+    checks = json.loads((SOURCES_DIR / "offers" / "provider-checks.json").read_text())
+    offers = json.loads((SOURCES_DIR / "offers" / "ofcom-social-tariffs.json").read_text())
+    assert set(checks["offers"]) == {o["id"] for o in offers["offers"]}
+    # Only "discrepancy" unprices an offer, so a mistyped status would silently keep a price.
+    statuses = {"confirmed", "not_confirmed", "not_machine_checkable", "discrepancy"}
+    assert {c["status"] for c in checks["offers"].values()} <= statuses
+
+
+def test_ofcom_licence_is_not_claimed_as_ogl():
+    source = SnapshotOffers().source
+    assert "OGL" not in source["licence"].replace("not OGL", "")
+
+
+def test_provenance_record_covers_each_source_and_matches_the_manifest():
+    root = json.loads((SOURCES_DIR / "source-provenance.json").read_text())
+    manifest = json.loads((SOURCES_DIR / "manifest.json").read_text())["files"]
+    assert {s["source_id"] for s in root["sources"]} == {
+        "gov-scot-council-tax-by-band-2026-27",
+        "ofcom-social-tariffs",
+        "glasgow-city-council-routes",
+    }
+    for source in root["sources"]:
+        assert source["url"] and source["licence"] and source["owner"]
+        assert source["verification_status"] == "pending_review" and source["reviewer"] is None
+        if source["file"]:
+            assert manifest[source["file"]] == source["sha256"]
+        if source.get("provider_checks_file"):
+            assert manifest[source["provider_checks_file"]] == source["provider_checks_sha256"]

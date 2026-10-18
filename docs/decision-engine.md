@@ -32,7 +32,23 @@ Select the highest-value feasible portfolio. Order its actions topologically; am
 
 The headline describes the **selected portfolio**, with a joint low/high scenario range (not summed independent upper bounds or a statistical confidence interval). Exclude disputed amounts from the lower bound, disclose omissions, and cap bill relief at liability. LISA/Help to Save and unknown discretionary awards are excluded from both headline bounds and the ranked three; display them only in an unranked information section with required contributions, timing and risks.
 
-Sensitivity: recompute ordering under declared value/award/timing scenarios and doubled/halved effort ranges. A 2× effort change must not change value ordering except a value tie or quick-wins filter; show that explicitly. If a qualification or amount assumption changes the winning portfolio, name the assumption and ask the question that resolves it. Example copy: “UC comes first only if your student-parent exception applies; effort estimates do not change the value ordering.” These are design examples, not calibrated forecasts.
+Sensitivity: recompute ordering under declared value/award/timing scenarios and doubled/halved effort ranges. A 2× effort change must not change value ordering except a value tie or quick-wins filter; show that explicitly. If a qualification or amount assumption changes the winning portfolio, name the assumption and ask the question that resolves it. Example copy: “UC comes first only if your student-parent exception applies; effort estimates do not change the value ordering.” Example trade-off copy: “Single Person Discount can't be combined with the full exemption, which is worth £X more.” These are design examples, not calibrated forecasts.
+
+## Explaining trade-offs and question order
+
+Resolving trade-offs is not enough; the response must show them ([ADR 0012](adr/0012-explain-trade-offs.md)). Retain the scored portfolios from enumeration. For every candidate left out of the selected plan, report exactly one reason:
+
+| Reason | Meaning |
+| --- | --- |
+| `exclusive_route` | Shares an exclusive group with a selected action, e.g. SPD against full exemption |
+| `prerequisite_slot` | Its unsatisfied prerequisite costs a slot worth more elsewhere, or the closure needs more than three slots |
+| `lower_value` | The best feasible plan containing it is worth less in the base scenario, including value lost to interactions such as UC reducing CTR |
+| `adds_nothing` | Adds £0 in every scenario on top of the plan and unlocks nothing |
+| `unknown_value` | Its value is unknown and it did not win a slot |
+
+Each item names the selected actions it lost to, the best feasible plan containing it, the non-negative base-scenario difference in pence (null when unknown) and a deterministic template explanation. Every left-out candidate appears in exactly one of `trade_offs[]` or `omitted_entitlement_ids[]`. Financial products never appear. Explanation never changes the selected plan or tie-breaks. Also report how many feasible portfolios were compared.
+
+Questions are ordered by decision impact: `changes_plan` (the plan set or order depends on the answer), then `changes_amount`, then `completes_evidence`, with rule-pack order as the tie-break. Classify without new PE calls in the common path, reusing the unanswered-gate scenario worlds and rule structure; where only a structural approximation is possible, prefer the conservative label and record the method in an ADR.
 
 ## Reconciliation and golden cases
 

@@ -16,6 +16,6 @@ Status: documentation only; implementation and datasets are not present.
 
 [ADR 0011](0011-q3-trace-contract.md) records which existing response fields carry the Q3 explanation for the frontend; no public trace API is added.
 
-| ADR | Decision |
-| --- | --- |
-| [0013](0013-question-decision-impact.md) | Order missing questions by structural decision impact without additional PolicyEngine calculations; complements the parallel ADR 0012. |
+[ADR 0012](0012-explain-trade-offs.md) keeps the single value objective but makes the engine show its working: runner-up plans with reasons (`trade_offs[]`), the number of portfolios compared, no silent omissions and questions ordered by decision impact.
+
+[ADR 0013](0013-question-decision-impact.md) orders missing questions by structural decision impact (`changes_plan`, `changes_amount`, `completes_evidence`) without additional PolicyEngine calculations, implementing ADR 0012's question ordering; it supersedes ADR 0009 decision 6's unconditional student-question priority.
