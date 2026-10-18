@@ -25,6 +25,10 @@ export const SAMPLES: Record<Sample, Facts> = {
     ],
     rent_annual_pence: 540000,
     council_tax_annual_pence: 140000,
-    answers: no("student-dependent-child", "student-disability-exception", "other-student-uc-exception"),
+    answers: [
+      ...no("student-dependent-child", "student-disability-exception", "other-student-uc-exception"),
+      // A choice question (reg 20(3)(c)-(j)); Alex, an excluded student, picks none of them.
+      { question_id: "student-ctr-other-exception", value: "None of these" },
+    ],
   },
 };
