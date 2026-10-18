@@ -1,12 +1,15 @@
 # Glasgow 2026/27 draft rule pack: two-person review record
 
-Issue #11. Draft evidence prepared 2026-10-18 against primary sources. **No rule is verified.** Kay and Marcus sign off per rule by adding to that rule's `review.sign_offs` in `data/rules/glasgow-2026-27-draft/pack.json` (`{"reviewer": "...", "date": "YYYY-MM-DD"}`), then flipping `verification` on the rule, its entitlement and its sources. `tests/test_glasgow_rules.py` fails a flip without two distinct dated sign-offs.
+Issue #11. Draft evidence prepared 2026-10-18 against primary sources. **No rule is verified.** Kay and Marcus sign off per rule by adding to that rule's `review.sign_offs` in `data/rules/glasgow-2026-27-draft/pack.json` (`{"reviewer": "...", "date": "YYYY-MM-DD"}`), then flipping `verification` on the rule, then on an entitlement or source once every rule using it is verified. `tests/test_glasgow_rules.py` fails a rule flip without two distinct dated sign-offs, and an entitlement or source flip ahead of its rules.
 
 ## Findings from the primary-source check
 
 | Rule | Finding | Change made |
 | --- | --- | --- |
 | `ctr-student-exclusion` | SSI 2021/249 reg 20(3) also exempts students with a UC award and lone parents; the draft reused the stricter UC gate. | Own predicate passes both cases. |
+| `ctr-student-exclusion` | A lone parent is responsible for a child or young person (reg 2); any household member related as `child`, including an adult, was counted. | Lone parent needs a child aged 15 or under (`lone_parent_max_child_age`); 16 to 19 year olds are young persons only in non-advanced education, not asked. |
+| `ctr-student-exclusion` | Reg 20(3)(c)-(j) (disability premium, incapacity or limited capability for 196 days, placed children, under-21 courses, disability support) have no question, yet a student who answers no to the child and disability questions is excluded. The disability question is now the stricter UC test, so a student on PIP alone, without limited capability for work, answers no and is excluded from CTR although (c) or (j) may apply. | **Open, blocks CTR sign-off: add a CTR exception question, or treat a student without a modelled exception as unknown (changes the Alex persona and golden cases).** |
+| `student-income-unmodelled` | A UC award or lone parenthood passes the CTR gate with no exception question true, so unconfirmed student funding was treated as nil. | Both routes count as excepted. |
 | `uc-student-exclusion` | Disability exception needs limited capability for work assessed before the course **and** PIP/DLA/ADP-type award; the question said "or". | Question reworded to both conditions. |
 | `council-tax-liability-route` | Zero counted adults was treated as exempt even when disregarded for other reasons. | Exempt only with student evidence; otherwise `unknown` (bounds none..exempt). |
 | `council-tax-liability-route` | mygov.scot states no single person discount percentage. 25% (1/4) rests on the Discounts Order 1993. | **Open: confirm on legislation.gov.uk.** |
@@ -29,4 +32,4 @@ Issue #11. Draft evidence prepared 2026-10-18 against primary sources. **No rule
 
 ## Proposed registry question IDs (for a separate `decision/answers.py` PR)
 
-None added here. Candidates, each a boolean for Marcus to review under Q4: `student-limited-capability-before-course` (splits the UC disability test), `scp-claimant-sole-named-benefit` (Pension Credit, Income Support, income-related ESA), and `student-lone-parent` only if the household facts cannot derive it.
+None added here. Candidates, each a boolean for Marcus to review under Q4: `student-limited-capability-before-course` (splits the UC disability test), `scp-claimant-sole-named-benefit` (Pension Credit, Income Support, income-related ESA), `student-ctr-other-exception` (reg 20(3)(c)-(j)), and `student-lone-parent` only if the household facts cannot derive it.
