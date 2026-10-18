@@ -1,4 +1,4 @@
-"""Glasgow 2026/27 draft pack: review gate plus boundary and unknown-path tests per group.
+"""Glasgow 2026/27 pack: review gate plus boundary and unknown-path tests per group.
 
 A rule may leave `unverified_check_before_build` only with two distinct dated sign-offs
 (docs/rule-review-glasgow-2026-27.md). The predicate tests pin the provisions the review
@@ -13,6 +13,7 @@ from datetime import date
 
 import pytest
 
+from decision.answers import CTR_OTHER_EXCEPTIONS, NO_CTR_EXCEPTION, REGISTRY
 from decision.household import Household
 from decision.rules import glasgow
 from decision.rules.loader import RULES_DIR
@@ -46,7 +47,7 @@ def pack():
 
 
 def raw_pack():
-    path = RULES_DIR / "glasgow-2026-27-draft" / "pack.json"
+    path = RULES_DIR / "glasgow-2026-27" / "pack.json"
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -68,8 +69,11 @@ def test_verification_flips_only_after_two_distinct_dated_sign_offs():
         assert all(date.fromisoformat(s["date"]) for s in sign_offs), rule["id"]
 
 
-def test_entitlements_and_sources_flip_only_with_every_rule_using_them():
-    # Sign-offs live on rules, so an entitlement or source is verified through its rules.
+def test_entitlements_flip_with_every_rule_and_sources_with_a_signed_off_rule():
+    # Sign-offs live on rules. An entitlement is verified only through all of its rules; a
+    # source needs at least one verified rule citing it, so a rule held back by an open item
+    # does not unverify sources it shares with signed-off rules (Kay's PR #42 review). The
+    # reverse holds by test_no_rule_is_verified_before_sign_off.
     document = raw_pack()
     verified = {r["id"] for r in document["rules"] if r["verification"] != UNVERIFIED}
     for entitlement in document["entitlements"]:
@@ -79,7 +83,41 @@ def test_entitlements_and_sources_flip_only_with_every_rule_using_them():
         if source["verification"] == UNVERIFIED:
             continue
         citing = {r["id"] for r in document["rules"] if source["id"] in r["source_ids"]}
-        assert citing and citing <= verified, source["id"]
+        assert citing & verified, source["id"]
+
+
+# Open items at sign-off (#34-#36) keep their sources, rules and entitlements unverified, so
+# any response that rests on them is degraded rather than presented as fully verified.
+OPEN_ITEMS = {
+    "#34": ("mygov-council-tax-discounts", "council-tax-liability-route"),
+    "#35": ("mygov-scottish-child-payment", "scp-eligible-child"),
+    "#36": ("transport-scotland-ypfbt", "ypfbt-age-range"),
+}
+
+
+@pytest.mark.parametrize("issue", OPEN_ITEMS)
+def test_a_signed_off_rule_with_an_open_item_stays_unverified(issue):
+    source_id, rule_id = OPEN_ITEMS[issue]
+    document = raw_pack()
+    (source,) = [s for s in document["sources"] if s["id"] == source_id]
+    (rule,) = [r for r in document["rules"] if r["id"] == rule_id]
+    assert source["verification"] == rule["verification"] == UNVERIFIED
+    assert len({s["reviewer"] for s in rule["review"]["sign_offs"]}) == 2
+    assert any(issue in e for e in rule["review"]["evidence"])
+    for entitlement in document["entitlements"]:
+        if rule_id in entitlement["rule_ids"]:
+            assert entitlement["verification"] == UNVERIFIED, entitlement["id"]
+
+
+def test_sources_were_checked_on_the_sign_off_date():
+    sign_off = max(s["date"] for r in raw_pack()["rules"] for s in r["review"]["sign_offs"])
+    for source in raw_pack()["sources"]:
+        assert source["last_checked_at"].startswith(sign_off), source["id"]
+
+
+def test_scottish_child_payment_tells_users_it_may_be_understated():
+    (scp,) = [e for e in raw_pack()["entitlements"] if e["id"] == "scottish-child-payment"]
+    assert any("may be understated" in a for a in scp["assumptions"])
 
 
 def test_no_rule_is_verified_before_sign_off():
@@ -96,6 +134,11 @@ def test_no_rule_is_verified_before_sign_off():
 
 def gates(pack, people, answers=(), **extra):
     return pack.student_gates(household(people, answers, **extra))
+
+
+CTR_EXCEPTIONS = ("student-dependent-child", "student-disability-exception")
+OTHER_CTR = "student-ctr-other-exception"
+CTR_NO = dict.fromkeys(CTR_EXCEPTIONS, False) | {OTHER_CTR: NO_CTR_EXCEPTION}
 
 
 def test_uc_excludes_a_sole_student_without_exceptions(pack):
@@ -134,12 +177,11 @@ def test_uc_and_ctr_exceptions_pass_both_gates(pack, question):
 
 def test_ctr_passes_for_a_universal_credit_award_where_uc_gate_does_not(pack):
     # Reg 20(3)(a): a student with a UC award is not excluded from CTR.
-    answers = {q: False for q in ("student-dependent-child", "student-disability-exception")}
     awards = [{"entitlement_id": "universal-credit", "status": "awarded", "person_id": None}]
     result = gates(
         pack,
         [person("a", 20, student=True)],
-        answers | {"other-student-uc-exception": False},
+        CTR_NO | {"other-student-uc-exception": False},
         benefit_awards=awards,
     )
     assert result.ctr.status == "pass"
@@ -151,21 +193,60 @@ def test_ctr_lone_parent_needs_a_child_under_16(pack, age, expected):
     # Reg 2: a lone parent is responsible for a child or young person; an adult son is neither,
     # and a 16 to 19 year old is a young person only in non-advanced education (not asked).
     people = [person("a", 24, student=True), person("c", age, "child")]
-    answers = {"student-dependent-child": False, "student-disability-exception": False}
-    assert gates(pack, people, answers).ctr.status == expected
+    assert gates(pack, people, CTR_NO).ctr.status == expected
 
 
 def test_ctr_pending_universal_credit_is_not_an_award(pack):
-    answers = {"student-dependent-child": False, "student-disability-exception": False}
     awards = [{"entitlement_id": "universal-credit", "status": "pending", "person_id": None}]
-    result = gates(pack, [person("a", 20, student=True)], answers, benefit_awards=awards)
+    result = gates(pack, [person("a", 20, student=True)], CTR_NO, benefit_awards=awards)
     assert result.ctr.status == "fail"
 
 
 def test_ctr_couple_of_students_without_exception_is_excluded(pack):
     people = [person("a", 24, student=True), person("b", 25, "partner", student=True)]
-    answers = {"student-dependent-child": False, "student-disability-exception": False}
-    assert gates(pack, people, answers).ctr.status == "fail"
+    assert gates(pack, people, CTR_NO).ctr.status == "fail"
+
+
+# The optional reg 20(3)(c)-(j) question: any listed exception excepts, "None of these"
+# excludes, unanswered is unknown. Gate outcomes are pinned here; the assessment and API
+# consequences are in test_ctr_other_exception.py.
+
+
+@pytest.mark.parametrize("choice", CTR_OTHER_EXCEPTIONS[:-1])
+def test_ctr_other_exception_any_listed_choice_passes_ctr_only_and_counts_student_income(
+    pack, choice
+):
+    answers = CTR_NO | {OTHER_CTR: choice, "other-student-uc-exception": False}
+    result = gates(pack, [person("a", 20, student=True)], answers)
+    assert (result.ctr.status, result.uc.status) == ("pass", "fail")
+    assert result.student_income_unmodelled is True
+
+
+def test_ctr_other_exception_none_of_these_excludes(pack):
+    ctr = gates(pack, [person("a", 20, student=True)], CTR_NO).ctr
+    assert ctr.status == "fail"
+
+
+def test_ctr_other_exception_choices_match_the_answer_registry():
+    (question,) = [q for q in raw_pack()["questions"] if q["id"] == OTHER_CTR]
+    assert tuple(question["choices"]) == CTR_OTHER_EXCEPTIONS == REGISTRY[OTHER_CTR].choices
+    assert CTR_OTHER_EXCEPTIONS[-1] == NO_CTR_EXCEPTION
+
+
+@pytest.mark.parametrize("value", [None, "omitted"], ids=["null", "skipped"])
+def test_ctr_other_exception_unanswered_is_unknown_not_excluded(pack, value):
+    answers = dict.fromkeys(CTR_EXCEPTIONS, False)
+    if value is None:
+        answers[OTHER_CTR] = None
+    ctr = gates(pack, [person("a", 20, student=True)], answers).ctr
+    assert ctr.status == "unknown"
+    assert ctr.missing == (OTHER_CTR,)
+
+
+@pytest.mark.parametrize("question", CTR_EXCEPTIONS)
+def test_ctr_other_exception_is_not_missing_once_another_exception_applies(pack, question):
+    ctr = gates(pack, [person("a", 20, student=True)], {question: True}).ctr
+    assert ctr.status == "pass" and ctr.missing == ()
 
 
 def test_student_income_blocks_certainty_for_an_excepted_student(pack):

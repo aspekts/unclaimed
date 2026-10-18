@@ -76,3 +76,11 @@ export function stepErrors(details: LinkedError[], step: string, field?: string)
     return [{ field: detail.field, message: detail.message, summaryMessage: detail.label ? `${detail.label}: ${detail.message}` : detail.message }];
   });
 }
+
+/** Error codes describe unavailable checks, never a household's eligibility. */
+export function partialResultImpact(code: string): string | undefined {
+  if (code === "ADAPTER_ERROR") return "The calculation provider could not complete a check. Estimates that depend on it may be missing; independent results are still shown.";
+  if (code === "SOURCE_UNAVAILABLE") return "A source could not be used. Support that depends on it may be missing or unvalued; independent results are still shown.";
+  if (code === "RATE_LIMITED") return "Some checks were rate-limited. This plan may be incomplete; it does not mean you do not qualify.";
+  return undefined;
+}

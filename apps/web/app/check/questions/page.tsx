@@ -16,6 +16,7 @@ import { stepProgress } from "@/components/Stepper";
 import { Capybara, poseFor } from "@/components/Capybara";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
+import impact from "./questions.module.css";
 import { nextQuestion } from "@/lib/api";
 import { intakeFailure, type IntakeFailure } from "@/lib/intake-failure";
 import { IntakeFailureDetails, RetryWait } from "@/components/IntakeFailureDetails";
@@ -179,6 +180,10 @@ function QuestionForm({ question: q, index, saved }: { question: Question; index
       back={() => (index ? setQuestionIndex(index - 1) : router.push("/check/support"))}
       onSubmit={submit}
     >
+      {(q.decision_impact || q.impact_note !== undefined) && <div className={impact.impact}>
+        {q.decision_impact && <p className={impact.label}>{({ changes_plan: "Could change your plan", changes_amount: "Could change an amount", completes_evidence: "Completes the evidence" })[q.decision_impact]}</p>}
+        {q.impact_note !== undefined && <p>{q.impact_note}</p>}
+      </div>}
       {choiceLike ? (
         <RadioCards
           name={q.id}

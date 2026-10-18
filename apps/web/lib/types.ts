@@ -73,6 +73,8 @@ export interface Range {
 
 export interface Action {
   entitlement_id: string;
+  expected_first_year_value_pence: number | null;
+  base_scenario_first_year_value_pence: number | null;
   rank: number;
   eligibility: "eligible" | "conditional" | "unknown";
   value: Range;
@@ -124,6 +126,7 @@ export interface TradeOff {
 }
 
 export interface Assessment {
+  earnings_scenarios: { employment_income_annual_pence: number; net_household_income_annual_pence: number | null; reconciled: boolean }[];
   headline: Range;
   actions: Action[];
   sources: Source[];
@@ -133,6 +136,7 @@ export interface Assessment {
   model_version: string | null;
   financial_information: FinancialInformation[];
   ranking: {
+    objective: "expected_first_year_incremental_value";
     calibrated: boolean;
     assumptions: string[];
     sensitivity_note: string;
@@ -165,6 +169,11 @@ export interface NextQuestion {
 }
 
 export interface Entitlement {
+  method: "policyengine" | "own_rule" | "curated" | "signpost";
+  required_inputs: string[];
+  rule_ids: string[];
+  source_ids: string[];
+  verification: Source["verification"];
   id: string;
   name: string;
   scope: "core" | "secondary_information";
@@ -176,6 +185,10 @@ export interface Catalogue {
 }
 
 export interface Rule {
+  exclusive_group: string | null;
+  prerequisite_ids: string[];
+  affected_amounts: string[];
+  value_base: string;
   id: string;
   version: string;
   jurisdiction: string;
@@ -194,4 +207,13 @@ export interface SourceHealth {
     checked_at: string | null;
     version: string | null;
   }[];
+}
+
+/** POST /councils/resolve. Never echoes the postcode. */
+export interface CouncilResolution {
+  council: Council;
+  /** True only for councils with reviewed rules (Glasgow City). */
+  supported: boolean;
+  /** Also true for OTHER: outside supported coverage, not a failed lookup. */
+  manual_selection_required: boolean;
 }
