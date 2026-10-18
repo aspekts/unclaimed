@@ -160,11 +160,18 @@ const health = fields({
   ),
 });
 
+const councilResolution = fields({
+  council: oneOf("GLASGOW_CITY", "OTHER", "UNKNOWN"),
+  supported: bool,
+  manual_selection_required: bool,
+});
+
 export function isResponseData(path: string, value: unknown): boolean {
   if (path === "/assessments") return assessment(value);
   if (path === "/questions/next") return nextQuestion(value);
   if (path === "/entitlements") return catalogue(value);
   if (path.startsWith("/rules/")) return rule(value);
   if (path === "/sources/health") return health(value);
+  if (path === "/councils/resolve") return councilResolution(value);
   return false;
 }

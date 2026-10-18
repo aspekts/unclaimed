@@ -82,7 +82,7 @@ export const BADGES = {
 
 export const COUNCILS = {
   GLASGOW_CITY: "Glasgow City",
-  OTHER: "Another council",
+  OTHER: "Outside Glasgow City",
   UNKNOWN: "Not sure",
 } as const;
 
