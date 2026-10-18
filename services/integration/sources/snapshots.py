@@ -3,13 +3,16 @@
 Snapshots are captured at build time by scripts/capture_sources.py into data/sources/ and
 hashed in its manifest; nothing is fetched at runtime. A file whose hash differs from the
 manifest is refused. A date outside a snapshot's effective period yields no bill (never a
-guessed one); offers without dates rely on the page check date and stay unverified.
+guessed one). Offers are priced only while their provider check is current: past
+`valid_until`, or where the provider page contradicts Ofcom, the price is unknown (None), so
+no saving is stated.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -26,6 +29,8 @@ from integration.sources.types import (
 SOURCES_DIR = Path(__file__).resolve().parents[3] / "data" / "sources"
 BAND_BILLS = "band-bills/glasgow-2026-27.json"
 OFFERS = "offers/ofcom-social-tariffs.json"
+OFFER_CHECKS = "offers/provider-checks.json"
+UNPRICED_STATUSES = {"discrepancy"}
 NATIONWIDE = {"UK", "England, Scotland, Wales", "England, Wales and Scotland"}
 
 
@@ -69,13 +74,20 @@ class SnapshotBandBills:
 class SnapshotOffers:
     def __init__(self, data_dir: Path = SOURCES_DIR):
         document = load_snapshot(OFFERS, data_dir)
+        checks = load_snapshot(OFFER_CHECKS, data_dir)
         self.source = document["source"]
+        self._valid_until = date.fromisoformat(checks["valid_until"])
+        self._unpriced = {
+            offer_id
+            for offer_id, check in checks["offers"].items()
+            if check["status"] in UNPRICED_STATUSES
+        }
         qualifying = tuple(document["qualifying_entitlement_ids"])
         self._offers = tuple(
             BroadbandOffer(
                 id=offer["id"],
                 provider_id=offer["id"],
-                monthly_pence=offer["monthly_pence"],
+                monthly_pence=None if offer["id"] in self._unpriced else offer["monthly_pence"],
                 qualifying_entitlement_ids=qualifying,
                 effective_from=None,
                 effective_to=None,
@@ -88,6 +100,8 @@ class SnapshotOffers:
         )
 
     def offers(self, on: date) -> tuple[BroadbandOffer, ...]:
+        if on > self._valid_until:
+            return tuple(replace(offer, monthly_pence=None) for offer in self._offers)
         return self._offers
 
     def health(self) -> SourceHealthEntry:
