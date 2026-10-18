@@ -73,6 +73,8 @@ def test_full_fixture_is_degraded_only_by_the_open_sign_off_items():
     decision_data = [s for s in body["data"]["sources"] if s["role"] == "decision_data"]
     unverified = {s["id"] for s in decision_data if s["verification"] != "verified"}
     assert unverified == {
+        "council-tax-discounts-order-2003",
+        "lgfa-1992-section-79",
         "mygov-council-tax-discounts",
         "mygov-scottish-child-payment",
         "transport-scotland-ypfbt",
