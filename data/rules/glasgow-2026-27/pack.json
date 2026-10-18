@@ -524,7 +524,7 @@
       "version": "glasgow-2026-27",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
-      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states no effective date: depends on SAAS funding rules, saas.gov.uk/files/447/saas-student-funding-key-facts.pdf, unverified (checked 2026-10-18). Nulling the placeholders is issue #52.",
+      "effective_note": "PLACEHOLDER dates (financial year), not publisher-stated. Publisher states no effective date: depends on SAAS funding rules, saas.gov.uk/files/447/saas-student-funding-key-facts.pdf, which is not date-checked (checked 2026-10-18). Nulling the placeholders is issue #52.",
       "verification": "verified",
       "source_ids": [
         "gov-uk-uc-students",
