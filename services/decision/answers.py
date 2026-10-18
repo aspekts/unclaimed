@@ -57,6 +57,22 @@ DATE = AnswerType("date")
 PENCE = AnswerType("integer", MAX_PENCE)
 CATALOGUE_ID = AnswerType("catalogue_id")
 
+# SSI 2021/249 reg 20(3)(c)-(j), one choice per exception so each can be read on its own.
+# Choice values are the copy shown to users; the Glasgow pack lists the same choices.
+NO_CTR_EXCEPTION = "None of these"
+CTR_OTHER_EXCEPTIONS = (
+    "You or your partner get PIP, Adult Disability Payment, DLA, Attendance Allowance or a "
+    "similar disability benefit, or are registered blind",
+    "You have been assessed as unable to work, or as having limited capability for work, for "
+    "at least 28 weeks in a row",
+    "You are under 21 (or turned 21 during your course) and your course is not higher "
+    "education, such as a degree",
+    "A council has placed a child with you and you have no partner",
+    "Your partner is also a full-time student and is responsible for a child",
+    "You get extra student support because you are deaf",
+    NO_CTR_EXCEPTION,
+)
+
 REGISTRY: dict[str, AnswerType] = {
     **dict.fromkeys(
         [
@@ -90,6 +106,7 @@ REGISTRY: dict[str, AnswerType] = {
     "non-disregarded-adult-count": AnswerType("integer", 10),
     "caring-hours-weekly": AnswerType("integer", 168),
     "council-tax-band": AnswerType("choice", choices=tuple("ABCDEFGH")),
+    "student-ctr-other-exception": AnswerType("choice", choices=CTR_OTHER_EXCEPTIONS),
     "savings-purpose": AnswerType(
         "choice", choices=("first-home", "retirement", "emergency", "other")
     ),
