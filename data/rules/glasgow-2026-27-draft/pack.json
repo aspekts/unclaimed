@@ -1,15 +1,15 @@
 {
   "schema": "unclaimed.rule-pack/1",
   "version": "glasgow-2026-27-draft",
-  "label": "draft",
-  "description": "Glasgow City 2026/27 draft rule pack: official sources and parameters, with its own predicates in decision/rules/glasgow.py. Pending Kay's two-person review (ADR 0010, docs/rule-review-glasgow-2026-27.md); every source stays unverified_check_before_build until then.",
+  "label": "reviewed",
+  "description": "Glasgow City 2026/27 rule pack: official sources and parameters, with its own predicates in decision/rules/glasgow.py. Every rule signed off by Kay and Marcus on 2026-10-18 (ADR 0010, docs/rule-review-glasgow-2026-27.md); the version keeps its original -draft ID so existing references resolve.",
   "jurisdiction": "Glasgow City, Scotland",
   "sources": [
     {
       "id": "gov-uk-uc-students",
       "url": "https://www.gov.uk/guidance/universal-credit-and-students",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
@@ -20,7 +20,7 @@
       "id": "uc-regulations-2013-reg-14",
       "url": "https://www.legislation.gov.uk/uksi/2013/376/regulation/14",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
@@ -31,7 +31,7 @@
       "id": "ctr-scotland-regulations-2021",
       "url": "https://www.legislation.gov.uk/ssi/2021/249/regulation/20",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
@@ -42,7 +42,7 @@
       "id": "mygov-council-tax-discounts",
       "url": "https://www.mygov.scot/council-tax/discounts-exemptions-and-reductions",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
@@ -53,7 +53,7 @@
       "id": "mygov-scottish-child-payment",
       "url": "https://www.mygov.scot/scottish-child-payment",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
@@ -64,7 +64,7 @@
       "id": "transport-scotland-ypfbt",
       "url": "https://transport.gov.scot/concessionary-travel/under-22s-free-bus-travel",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
@@ -75,7 +75,7 @@
       "id": "ofcom-social-tariffs-guidance",
       "url": "https://www.ofcom.org.uk/phones-and-broadband/saving-money/social-tariffs",
       "last_checked_at": "2026-10-17T00:00:00+00:00",
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "badge": "curated_official_rule",
       "effective_from": null,
       "effective_to": null,
@@ -95,7 +95,7 @@
         "capital_pence",
         "student-dependent-child"
       ],
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "rule_ids": [
         "uc-student-exclusion"
       ],
@@ -136,7 +136,7 @@
         "people",
         "benefit_awards"
       ],
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "rule_ids": [
         "scp-eligible-child"
       ],
@@ -177,7 +177,7 @@
         "council_tax_annual_pence",
         "council_tax"
       ],
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "rule_ids": [
         "ctr-student-exclusion"
       ],
@@ -218,7 +218,7 @@
         "all-occupants-full-time-students",
         "non-disregarded-adult-count"
       ],
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "rule_ids": [
         "council-tax-liability-route"
       ],
@@ -256,7 +256,7 @@
         "broadband",
         "benefit_awards"
       ],
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "rule_ids": [
         "broadband-social-tariff-offer"
       ],
@@ -296,7 +296,7 @@
         "people",
         "bus_travel"
       ],
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "rule_ids": [
         "ypfbt-age-range"
       ],
@@ -412,7 +412,7 @@
       "version": "glasgow-2026-27-draft",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "source_ids": [
         "gov-uk-uc-students",
         "uc-regulations-2013-reg-14"
@@ -439,9 +439,19 @@
       "review": {
         "drafted": "2026-10-18",
         "evidence": [
-          "GOV.UK 'Universal Credit and students' exceptions list checked 2026-10-18: child, disability (LCW before course plus PIP/DLA/ADP/CDP/AA/PADP/AFIP), partner eligible for UC, other listed"
+          "GOV.UK 'Universal Credit and students' exceptions list checked 2026-10-18: child, disability (LCW before course plus PIP/DLA/ADP/CDP/AA/PADP/AFIP), partner eligible for UC, other listed",
+          "Accepted as-is at two-person sign-off, 2026-10-18: effective dates 2026-04-01 to 2027-03-31 are financial-year placeholders, not taken from a publisher"
         ],
-        "sign_offs": []
+        "sign_offs": [
+          {
+            "reviewer": "naykakashima",
+            "date": "2026-10-18"
+          },
+          {
+            "reviewer": "aspekts",
+            "date": "2026-10-18"
+          }
+        ]
       }
     },
     {
@@ -450,7 +460,7 @@
       "version": "glasgow-2026-27-draft",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "source_ids": [
         "ctr-scotland-regulations-2021",
         "mygov-council-tax-discounts"
@@ -479,9 +489,19 @@
         "drafted": "2026-10-18",
         "evidence": [
           "SSI 2021/249 reg 20(2)-(3) checked 2026-10-18: exceptions also include a UC award and lone parents; paragraphs 3(f),(h),(j) amended 2022-23",
-          "Reg 20(3)(c)-(j) as amended checked 2026-10-18 for student-ctr-other-exception: disability premium (Sch. 1 paras 11-12: PIP, ADP, DLA, AA and similar, applicant or partner, or certified blind), incapable of work or limited capability for work for 196 days, student couple responsible for a child, child placed with a single applicant, under 21 not in higher education or a qualifying young person, and student support on account of deafness ((j) as amended by SSI 2023/38)"
+          "Reg 20(3)(c)-(j) as amended checked 2026-10-18 for student-ctr-other-exception: disability premium (Sch. 1 paras 11-12: PIP, ADP, DLA, AA and similar, applicant or partner, or certified blind), incapable of work or limited capability for work for 196 days, student couple responsible for a child, child placed with a single applicant, under 21 not in higher education or a qualifying young person, and student support on account of deafness ((j) as amended by SSI 2023/38)",
+          "Accepted as-is at two-person sign-off, 2026-10-18: effective dates 2026-04-01 to 2027-03-31 are financial-year placeholders, not taken from a publisher"
         ],
-        "sign_offs": []
+        "sign_offs": [
+          {
+            "reviewer": "naykakashima",
+            "date": "2026-10-18"
+          },
+          {
+            "reviewer": "aspekts",
+            "date": "2026-10-18"
+          }
+        ]
       }
     },
     {
@@ -490,7 +510,7 @@
       "version": "glasgow-2026-27-draft",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "source_ids": [
         "gov-uk-uc-students",
         "ctr-scotland-regulations-2021"
@@ -519,9 +539,19 @@
       "review": {
         "drafted": "2026-10-18",
         "evidence": [
-          "Student funding counts as income in the UC and CTR means tests; no model input exists"
+          "Student funding counts as income in the UC and CTR means tests; no model input exists",
+          "Accepted as-is at two-person sign-off, 2026-10-18: effective dates 2026-04-01 to 2027-03-31 are financial-year placeholders, not taken from a publisher"
         ],
-        "sign_offs": []
+        "sign_offs": [
+          {
+            "reviewer": "naykakashima",
+            "date": "2026-10-18"
+          },
+          {
+            "reviewer": "aspekts",
+            "date": "2026-10-18"
+          }
+        ]
       }
     },
     {
@@ -530,7 +560,7 @@
       "version": "glasgow-2026-27-draft",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "source_ids": [
         "mygov-council-tax-discounts"
       ],
@@ -566,9 +596,20 @@
       "review": {
         "drafted": "2026-10-18",
         "evidence": [
-          "mygov.scot discounts page checked 2026-10-18: all-student homes exempt; student, apprentice, carer and other disregards when counting adults. The page states no SPD percentage: 25% (1/4) rests on the Council Tax (Discounts) (Scotland) Order 1993 and must be confirmed against legislation.gov.uk"
+          "mygov.scot discounts page checked 2026-10-18: all-student homes exempt; student, apprentice, carer and other disregards when counting adults. The page states no SPD percentage: 25% (1/4) rests on the Council Tax (Discounts) (Scotland) Order 1993 and must be confirmed against legislation.gov.uk",
+          "Accepted as-is at two-person sign-off, 2026-10-18: the 25% single person discount rests on the Council Tax (Discounts) (Scotland) Order 1993 and was not confirmed on legislation.gov.uk",
+          "Accepted as-is at two-person sign-off, 2026-10-18: effective dates 2026-04-01 to 2027-03-31 are financial-year placeholders, not taken from a publisher"
         ],
-        "sign_offs": []
+        "sign_offs": [
+          {
+            "reviewer": "naykakashima",
+            "date": "2026-10-18"
+          },
+          {
+            "reviewer": "aspekts",
+            "date": "2026-10-18"
+          }
+        ]
       }
     },
     {
@@ -577,7 +618,7 @@
       "version": "glasgow-2026-27-draft",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "source_ids": [
         "mygov-scottish-child-payment"
       ],
@@ -599,9 +640,20 @@
       "review": {
         "drafted": "2026-10-18",
         "evidence": [
-          "mygov.scot SCP checked 2026-10-18: child under 16; qualifying awards are UC, income-based JSA, and Pension Credit/Income Support/income-related ESA only when the claimant alone is named. The pack's prerequisite lists only universal-credit; the others are not core entitlements"
+          "mygov.scot SCP checked 2026-10-18: child under 16; qualifying awards are UC, income-based JSA, and Pension Credit/Income Support/income-related ESA only when the claimant alone is named. The pack's prerequisite lists only universal-credit; the others are not core entitlements",
+          "Accepted as-is at two-person sign-off, 2026-10-18: the prerequisite stays universal-credit only, so SCP is understated for households on income-based JSA or sole-named Pension Credit, Income Support or income-related ESA",
+          "Accepted as-is at two-person sign-off, 2026-10-18: effective dates 2026-04-01 to 2027-03-31 are financial-year placeholders, not taken from a publisher"
         ],
-        "sign_offs": []
+        "sign_offs": [
+          {
+            "reviewer": "naykakashima",
+            "date": "2026-10-18"
+          },
+          {
+            "reviewer": "aspekts",
+            "date": "2026-10-18"
+          }
+        ]
       }
     },
     {
@@ -610,7 +662,7 @@
       "version": "glasgow-2026-27-draft",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "source_ids": [
         "transport-scotland-ypfbt"
       ],
@@ -631,9 +683,20 @@
       "review": {
         "drafted": "2026-10-18",
         "evidence": [
-          "Transport Scotland checked 2026-10-18: aged 5 to 21 inclusive (under 22), Scotland resident; whether cover ends on the 22nd birthday is not stated"
+          "Transport Scotland checked 2026-10-18: aged 5 to 21 inclusive (under 22), Scotland resident; whether cover ends on the 22nd birthday is not stated",
+          "Accepted as-is at two-person sign-off, 2026-10-18: max_age 21 (under 22); whether cover ends on the 22nd birthday is not stated by Transport Scotland",
+          "Accepted as-is at two-person sign-off, 2026-10-18: effective dates 2026-04-01 to 2027-03-31 are financial-year placeholders, not taken from a publisher"
         ],
-        "sign_offs": []
+        "sign_offs": [
+          {
+            "reviewer": "naykakashima",
+            "date": "2026-10-18"
+          },
+          {
+            "reviewer": "aspekts",
+            "date": "2026-10-18"
+          }
+        ]
       }
     },
     {
@@ -642,7 +705,7 @@
       "version": "glasgow-2026-27-draft",
       "effective_from": "2026-04-01",
       "effective_to": "2027-03-31",
-      "verification": "unverified_check_before_build",
+      "verification": "verified",
       "source_ids": [
         "ofcom-social-tariffs-guidance"
       ],
@@ -664,9 +727,19 @@
       "review": {
         "drafted": "2026-10-18",
         "evidence": [
-          "Ofcom social tariffs page; offers are reviewed separately in issue #12"
+          "Ofcom social tariffs page; offers are reviewed separately in issue #12",
+          "Accepted as-is at two-person sign-off, 2026-10-18: effective dates 2026-04-01 to 2027-03-31 are financial-year placeholders, not taken from a publisher"
         ],
-        "sign_offs": []
+        "sign_offs": [
+          {
+            "reviewer": "naykakashima",
+            "date": "2026-10-18"
+          },
+          {
+            "reviewer": "aspekts",
+            "date": "2026-10-18"
+          }
+        ]
       }
     }
   ]

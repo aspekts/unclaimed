@@ -11,8 +11,8 @@
     {
       "version": "glasgow-2026-27-draft",
       "path": "glasgow-2026-27-draft/pack.json",
-      "label": "draft",
-      "sha256": "2422da8f05c09f775705979a1e97fb77fc451e8df5ca3cdc82666dd6a83f485e"
+      "label": "reviewed",
+      "sha256": "5d9a6ebf16d4c2087f649deac7423b193287d4ab8d6b0eb397aa6628b960a285"
     }
   ]
 }

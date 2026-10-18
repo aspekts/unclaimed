@@ -58,16 +58,17 @@ def test_generated_fixtures_match_the_pipeline():
         assert (FIXTURES / name).read_text() == render(body), name
 
 
-def test_full_fixture_is_honestly_degraded():
-    # Official sources, but unverified until two-person review (ADR 0010).
+def test_full_fixture_rests_on_signed_off_sources():
+    # Official sources, verified at the two-person sign-off (ADR 0010); the model estimate
+    # is disclosed by its badge and does not degrade on its own.
     body = load("jamie-response-full.json")
-    assert body["degraded"] is True
+    assert body["degraded"] is False
     assert {s["badge"] for s in body["data"]["sources"]} == {
         "curated_official_rule",
         "model_estimate",
     }
     decision_data = [s for s in body["data"]["sources"] if s["role"] == "decision_data"]
-    assert decision_data and all(s["verification"] != "verified" for s in decision_data)
+    assert decision_data and all(s["verification"] == "verified" for s in decision_data)
     assert body["data"]["ranking"]["calibrated"] is False
     assert len(body["data"]["actions"]) == 3
 
@@ -82,7 +83,13 @@ def test_pe_off_fixture_keeps_independent_results():
 @pytest.mark.parametrize(
     ("edit", "path"),
     [
-        (lambda b: b.update(degraded=False), "/degraded"),
+        (
+            # The fixture is not degraded; an unverified decision source must make it so.
+            lambda b: next(s for s in b["data"]["sources"] if s["role"] == "decision_data").update(
+                verification="unverified_check_before_build"
+            ),
+            "/degraded",
+        ),
         (
             lambda b: b["data"]["actions"][0]["source_ids"].append("ghost"),
             "/data/actions/0/source_ids/3",
