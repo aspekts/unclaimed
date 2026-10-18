@@ -1,22 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { errorFor, FieldErrorText, FormStep, AnnualEquivalent, MoneyInput, NotSure, PeriodChoice } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
-import { PERIODS, validateMoney, type Draft, type FieldError } from "@/lib/facts";
+import { PERIODS, validateMoney, type Draft } from "@/lib/facts";
 import { stepProgress } from "@/components/Stepper";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
-import { useKeepDocumentTitle } from "@/lib/useKeepDocumentTitle";
+import { useStepErrors } from "@/lib/useStepErrors";
 import { useStore } from "@/lib/store";
 
 export default function MoneyStep() {
-  const { draft, updateDraft } = useStore();
-  const [errors, setErrors] = useState<FieldError[]>([]);
+  const { draft, updateDraft, commitDraft } = useStore();
+  const [errors, setErrors] = useStepErrors("money");
   const router = useRouter();
   useDocumentTitle("Your home and money", errors.length > 0);
-  useKeepDocumentTitle("Your home and money", errors.length > 0);
   const set = (patch: Partial<Draft>) => {
     const fields: string[] = Object.keys(patch).map((field) => field.startsWith("councilTax") ? "ctax" : field.startsWith("rent") ? "rent" : "savings");
     setErrors((errors) => errors.filter((e) => !fields.includes(e.field)));
@@ -36,7 +34,10 @@ export default function MoneyStep() {
       onSubmit={() => {
         const found = validateMoney(draft);
         setErrors(found);
-        if (!found.length) router.push("/check/support");
+        if (!found.length) {
+          commitDraft();
+          router.push("/check/support");
+        }
       }}
     >
       <div className={s.fieldGrid}>

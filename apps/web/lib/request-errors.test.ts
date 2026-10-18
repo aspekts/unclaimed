@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { emptyDraft, newPerson } from "./facts.ts";
-import { linkErrors, requestErrorCopy } from "./request-errors.ts";
+import { linkErrors, requestErrorCopy, stepErrors } from "./request-errors.ts";
 import { intakeFailure } from "./intake-failure.ts";
 
 test("known JSON pointers link to the corresponding draft control without values in URLs", () => {
@@ -28,6 +28,9 @@ test("known JSON pointers link to the corresponding draft control without values
     d,
     [{ question_id: "broadband-cost" }],
   );
+  assert.equal(linked[6].questionId, "broadband-cost");
+  assert.deepEqual(stepErrors(linked, "household").map((e) => e.field), ["age-7", "earnings-7", "student-7"]);
+  assert.deepEqual(stepErrors(linked, "questions", "broadband-cost"), [{ field: "broadband-cost", message: "Follow-up answer: Check this answer" }]);
   assert.deepEqual(
     linked.map((e) => e.path),
     paths,

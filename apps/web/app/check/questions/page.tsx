@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   errorFor,
   FieldErrorText,
@@ -16,13 +16,13 @@ import { stepProgress } from "@/components/Stepper";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
 import { nextQuestion } from "@/lib/api";
-import type { FieldError } from "@/lib/facts";
 import { intakeFailure, type IntakeFailure } from "@/lib/intake-failure";
-import { IntakeFailureDetails } from "@/lib/IntakeFailureDetails";
-import { questionSuffix, questionValue, SKIP } from "@/lib/question-values";
+import { IntakeFailureDetails, RetryWait } from "@/components/IntakeFailureDetails";
+import { commitAnswer } from "@/lib/draft-update";
+import { useStepErrors } from "@/lib/useStepErrors";
+import { entitlementLabel, questionSuffix, questionValue, SKIP } from "@/lib/question-values";
 import { useStore, type AnswerRecord } from "@/lib/store";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
-import { useKeepDocumentTitle } from "@/lib/useKeepDocumentTitle";
 import { useRetryWait } from "@/lib/useRetryWait";
 import type { Question } from "@/lib/types";
 
@@ -86,16 +86,17 @@ export default function QuestionsStep() {
 
 function QuestionStatus({ failure, retry }: { failure?: IntakeFailure; retry: () => void }) {
   const wait = useRetryWait(failure?.retryUntil);
+  const problemRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (failure) problemRef.current?.focus(); }, [failure]);
   useDocumentTitle(failure ? "We can't load the next question" : "Finding the next question", !!failure);
-  useKeepDocumentTitle(failure ? "We can't load the next question" : "Finding the next question", !!failure);
   return (
-    <section className={s.formStep} aria-live="polite">
+    <section className={s.formStep}>
       <div className={s.heading}>
-        <p className={s.eyebrow}>{stepProgress(5)} · A few more questions</p>
-        <h1 className={s.title}>{failure ? "We can't load the next question" : "Finding the next question…"}</h1>
-        {failure && <p className={s.lede}>{failure.message}</p>}
+        <p className={s.eyebrow}><span className={s.stepCount}>{stepProgress(5)} · </span>A few questions</p>
+        <h1 ref={problemRef} tabIndex={-1} aria-describedby={failure ? "question-failure-message" : undefined} className={s.title}>{failure ? "We can't load the next question" : "Finding the next question…"}</h1>
+        {failure && <p id="question-failure-message" className={s.lede}>{failure.message}</p>}
         {failure?.kind === "rate" && (
-          <p className={s.help}>{wait ? `Try again in ${wait} seconds.` : "You can try again when you're ready."}</p>
+          <RetryWait wait={wait} />
         )}
         {failure && <IntakeFailureDetails details={failure.details} />}
       </div>
@@ -115,7 +116,7 @@ function QuestionStatus({ failure, retry }: { failure?: IntakeFailure; retry: ()
 }
 
 function QuestionForm({ question: q, index, saved }: { question: Question; index: number; saved?: AnswerRecord }) {
-  const { answers, setAnswers, setQuestionIndex } = useStore();
+  const { answers, setAnswers, setQuestionIndex, catalogue } = useStore();
   const [raw, setRaw] = useState(
     saved?.raw ??
       (saved?.skipped
@@ -130,7 +131,7 @@ function QuestionForm({ question: q, index, saved }: { question: Question; index
               : String(saved.value)
           : ""),
   );
-  const [errors, setErrors] = useState<FieldError[]>([]);
+  const [errors, setErrors] = useStepErrors("questions", q.id);
   const router = useRouter();
   const error = errorFor(errors, q.id);
   const choiceLike = ["boolean", "choice", "id"].includes(q.answer_type);
@@ -139,10 +140,9 @@ function QuestionForm({ question: q, index, saved }: { question: Question; index
     setErrors([]);
   };
   useDocumentTitle(q.prompt, errors.length > 0);
-  useKeepDocumentTitle(q.prompt, errors.length > 0);
 
   const submit = () => {
-    const result = questionValue(q, raw);
+    const result = questionValue(q, raw, catalogue);
     if ("error" in result) return setErrors([{ field: q.id, message: result.error }]);
     const record: AnswerRecord = {
       question_id: q.id,
@@ -152,7 +152,7 @@ function QuestionForm({ question: q, index, saved }: { question: Question; index
       ...result,
       skipped: raw === SKIP,
     };
-    setAnswers([...answers.slice(0, index), record, ...answers.slice(index + 1)]);
+    setAnswers(commitAnswer(answers, index, record));
     setQuestionIndex(index + 1);
   };
 
@@ -178,7 +178,7 @@ function QuestionForm({ question: q, index, saved }: { question: Question; index
                   { value: "yes", label: "Yes" },
                   { value: "no", label: "No" },
                 ]
-              : q.choices.map((c) => ({ value: c, label: c }))),
+              : q.choices.map((c) => ({ value: c, label: q.answer_type === "id" ? entitlementLabel(c, catalogue) : c }))),
             ...(q.can_skip
               ? [{ value: SKIP, label: "Not sure", hint: "We'll treat this as unknown, not as a no" }]
               : []),

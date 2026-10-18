@@ -1,11 +1,14 @@
 import type { ApiError } from "./types";
-import type { Draft } from "./facts";
+import type { Draft, FieldError } from "./facts";
 
 export interface LinkedError {
   path: string;
   message: string;
   label?: string;
   href?: string;
+  questionId?: string;
+  step?: string;
+  field?: string;
 }
 
 /** JSON pointers identify controls; values never enter a URL. */
@@ -43,7 +46,13 @@ export function linkErrors(errors: ApiError[], draft: Draft, answers: { question
           return {
             ...detail,
             ...(target
-              ? { href: `/check/${target[0]}${target[1] ? `#${encodeURIComponent(target[1])}` : ""}`, label: target[2] }
+              ? {
+                  href: `/check/${target[0]}${target[1] ? `#${encodeURIComponent(target[1])}` : ""}`,
+                  label: target[2],
+                  step: target[0],
+                  field: target[1],
+                  ...(target[0] === "questions" && target[1] ? { questionId: target[1] } : {}),
+                }
               : {}),
           };
         })
@@ -56,4 +65,14 @@ export function requestErrorCopy(status: number): string {
   if (status === 413) return "There is too much information in this request. Go back and check your answers.";
   if (status === 415) return "The request was sent in a format we couldn't read. Go back and try again.";
   return "We couldn't use this request. Check your answers and try again.";
+}
+
+/** API detail text follows the link into the destination control's inline error. */
+export function stepErrors(details: LinkedError[], step: string, field?: string): FieldError[] {
+  const seen = new Set<string>();
+  return details.flatMap((detail) => {
+    if (detail.step !== step || !detail.field || (field && detail.field !== field) || seen.has(detail.field)) return [];
+    seen.add(detail.field);
+    return [{ field: detail.field, message: `${detail.label}: ${detail.message}` }];
+  });
 }
