@@ -16,7 +16,21 @@ Issue #11. Draft evidence prepared 2026-10-18 against primary sources. **Every r
 | `scp-eligible-child` | Under 16 confirmed (age 15 max). Qualifying awards also include income-based JSA, and Pension Credit/Income Support/income-related ESA only if the claimant alone is named; only UC is a core entitlement. | Prerequisite left as UC. **Open at two-person sign-off, 2026-10-18 (#35).** SCP stays understated for households whose qualifying award is not UC; the entitlement now tells users it may be understated, and the rule, source and entitlement stay unverified. |
 | `ypfbt-age-range` | 5 to 21 inclusive confirmed. The page does not say whether cover ends on the 22nd birthday. | Source URLs corrected to the `under-22s-free-bus-travel` page. **Open at two-person sign-off, 2026-10-18 (#36).** `max_age` stays 21; birthday semantics unconfirmed, so the rule, source and entitlement stay unverified. |
 | `broadband-social-tariff-offer` | Offer prices and eligibility are reviewed under issue #12. | None. |
-| all | Effective dates 2026-04-01 to 2027-03-31 are financial-year placeholders, not taken from a publisher. | **Accepted as-is at two-person sign-off, 2026-10-18.** Dates stay financial-year placeholders. |
+| all | Effective dates 2026-04-01 to 2027-03-31 are financial-year placeholders, not taken from a publisher. | **Accepted as-is at two-person sign-off, 2026-10-18.** Dates stay financial-year placeholders. Issue #37 adds a per-rule `effective_note` with the publisher check below; nulling is issue #52. |
+
+## Effective dates (issue #37, checked 2026-10-18)
+
+A publisher page edit date is not an effective date. The placeholder dates stay in the pack until issue #52 nulls them; the loader disables a rule with a null date. Each rule's `effective_note` records the same finding.
+
+| Rule | Publisher-stated from / to | Source |
+| --- | --- | --- |
+| `uc-student-exclusion` | None found. Reg 14 shows amendment versions from 2013-04-29 but no commencement note or end date. | [UC Regs 2013 reg 14](https://www.legislation.gov.uk/uksi/2013/376/regulation/14), [GOV.UK UC eligibility](https://www.gov.uk/universal-credit/eligibility) (no dates) |
+| `ctr-student-exclusion` | From 2022-04-01 ("in force at 1.4.2022"); no end date. Amended 2022-03-31 and 2023-04-01. | [SSI 2021/249 reg 20](https://www.legislation.gov.uk/ssi/2021/249/regulation/20) |
+| `student-income-unmodelled` | None; depends on SAAS funding rules, unverified. | [SAAS key facts](https://www.saas.gov.uk/files/447/saas-student-funding-key-facts.pdf) |
+| `council-tax-liability-route` | None; page last updated 2026-04-01 only. | [mygov.scot council tax](https://www.mygov.scot/council-tax/discounts-exemptions-and-reductions) |
+| `scp-eligible-child` | None; page last updated 2022-11-14 only. | [mygov.scot SCP](https://www.mygov.scot/scottish-child-payment) |
+| `ypfbt-age-range` | None; no last-updated date. | [Transport Scotland](https://transport.gov.scot/concessionary-travel/under-22s-free-bus-travel) |
+| `broadband-social-tariff-offer` | None; page last updated 2026-10-02 only. | [Ofcom social tariffs](https://www.ofcom.org.uk/phones-and-broadband/saving-money/social-tariffs) |
 
 ## Sign-off
 
@@ -40,4 +54,4 @@ The pack and manifest label is `reviewed`, and the version ID is `glasgow-2026-2
 
 ## Proposed registry question IDs (for a separate `decision/answers.py` PR)
 
-`student-ctr-other-exception` (reg 20(3)(c)-(j)) is now in the registry and the pack. Remaining candidates, each a boolean for Marcus to review under Q4: `student-limited-capability-before-course` (splits the UC disability test), `scp-claimant-sole-named-benefit` (Pension Credit, Income Support, income-related ESA), and `student-lone-parent` only if the household facts cannot derive it.
+`student-ctr-other-exception` (reg 20(3)(c)-(j)) is now in the registry and the pack. Issue #38 registers three booleans for Marcus to review under Q4: `student-limited-capability-before-course` (splits the UC disability test), `scp-income-based-jsa-held` (you or your partner get income-based JSA) and `scp-claimant-sole-named-benefit` (you alone are named on Pension Credit, Income Support or income-related ESA). No rule asks them yet; they back the #35 pack questions. `student-lone-parent` is not added because the household facts derive it, and `scp-qualifying-benefit-held` was dropped as ambiguous about the sole-named condition.
