@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Unclaimed API — design only",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "description": "Design only: no server or snapshots exist. JSON syntax is valid YAML 1.2. Review this contract before implementation. All examples are synthetic. Every response uses {data, errors[], degraded, provenance[], engine_version, snapshot_id}. Complete success has errors=[]; partial data has errors and degraded=true; fatal failure has data=null and nonempty errors. Nullable engine_version identifies our decision engine build, not the PE model_version; snapshot_id identifies the immutable combined rule/data/metadata manifest, null if unavailable. No stored assessment IDs. Money is integer GBP pence. Unknown is never zero. Runtime validates joint ranges, source/rule references, dependencies/exclusive groups, selected-portfolio totals, question consistency, typed answer registry and household relationships. PE enums/entities are validated against pinned metadata and any null requested output is an adapter error even with status:ok. Offline mode supports only labelled synthetic bundled profiles, otherwise 422. Core scope: UC, SCP, CTR, council-tax exemption/SPD, broadband tariff and free bus travel. Financial products remain unranked information excluded from headline. Estimates are not determinations. Runtime also enforces effort lower<=upper and expected-value/probability consistency; a conditional application is not an awarded prerequisite."
   },
   "servers": [
@@ -453,6 +453,7 @@
       "post": {
         "operationId": "nextQuestion",
         "summary": "Choose a question using the current facts",
+        "description": "Returns the highest-impact missing question: changes_plan before changes_amount before completes_evidence, with rule-pack order breaking ties. Answered and skipped questions are excluded. When complete is true, question is null.",
         "responses": {
           "200": {
             "description": "Successful response; may contain partial results.",
@@ -478,7 +479,9 @@
                       "why": "An actual award and other conditions can change Scottish Child Payment and provider-specific tariff eligibility.",
                       "answer_type": "boolean",
                       "choices": [],
-                      "can_skip": true
+                      "can_skip": true,
+                      "decision_impact": "changes_plan",
+                      "impact_note": "Your answer could change which three we recommend."
                     }
                   },
                   "errors": [],
@@ -2509,6 +2512,19 @@
               "integer",
               "null"
             ]
+          },
+          "decision_impact": {
+            "type": "string",
+            "enum": [
+              "changes_plan",
+              "changes_amount",
+              "completes_evidence"
+            ],
+            "description": "changes_plan: an answer could change the selected plan set or order. changes_amount: only a headline range or action value is known to be affected. completes_evidence: settles a gate or evidence label only. Structural classification uses existing candidate gates and liability routes without extra PolicyEngine calculations; possible plan changes are not proven top-three reorders (ADR 0013)."
+          },
+          "impact_note": {
+            "type": "string",
+            "description": "Short deterministic explanation of the potential decision impact."
           }
         },
         "required": [
@@ -2517,7 +2533,9 @@
           "why",
           "answer_type",
           "choices",
-          "can_skip"
+          "can_skip",
+          "decision_impact",
+          "impact_note"
         ]
       },
       "NextQuestion": {
