@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { errorFor, FieldErrorText, FormStep, AnnualEquivalent, MoneyInput, NotSure, PeriodChoice } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
@@ -10,13 +9,12 @@ import {
   PERIODS,
   newPerson,
   validateHousehold,
-  type FieldError,
   type PersonDraft,
   type Student,
 } from "@/lib/facts";
 import { stepProgress } from "@/components/Stepper";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
-import { useKeepDocumentTitle } from "@/lib/useKeepDocumentTitle";
+import { useStepErrors } from "@/lib/useStepErrors";
 import { useStore } from "@/lib/store";
 
 function Pills<T extends string>({
@@ -35,7 +33,7 @@ function Pills<T extends string>({
   error?: string;
 }) {
   return (
-    <fieldset className={s.fieldset} aria-invalid={error ? true : undefined} aria-describedby={error ? `${name}-error` : undefined}>
+    <fieldset role="radiogroup" className={s.fieldset} aria-invalid={error ? true : undefined} aria-describedby={error ? `${name}-error` : undefined}>
       <legend className={s.label}>{legend}</legend>
       <div className={s.pills}>
         {options.map((o, i) => (
@@ -44,7 +42,6 @@ function Pills<T extends string>({
               id={i === 0 ? name : undefined}
               type="radio"
               name={name}
-              aria-describedby={error ? `${name}-error` : undefined}
               checked={value === o.value}
               onChange={() => onChange(o.value)}
             />
@@ -58,11 +55,10 @@ function Pills<T extends string>({
 }
 
 export default function HouseholdStep() {
-  const { draft, updateDraft } = useStore();
-  const [errors, setErrors] = useState<FieldError[]>([]);
+  const { draft, updateDraft, commitDraft } = useStore();
+  const [errors, setErrors] = useStepErrors("household");
   const router = useRouter();
   useDocumentTitle("Who lives with you?", errors.length > 0);
-  useKeepDocumentTitle("Who lives with you?", errors.length > 0);
 
   const setPerson = (key: number, patch: Partial<PersonDraft>) => {
     const fields = Object.keys(patch).map((field) => `${field === "relationship" ? "rel" : field.startsWith("earnings") ? "earnings" : field}-${key}`);
@@ -85,7 +81,10 @@ export default function HouseholdStep() {
       onSubmit={() => {
         const found = validateHousehold(draft);
         setErrors(found);
-        if (!found.length) router.push("/check/money");
+        if (!found.length) {
+          commitDraft();
+          router.push("/check/money");
+        }
       }}
     >
       {draft.people.map((p, i) => {

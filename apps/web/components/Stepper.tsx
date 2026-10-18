@@ -60,7 +60,7 @@ export function Stepper() {
                 >
                   <span
                     aria-hidden="true"
-                    className={i === current ? s.markerCurrent : s.marker}
+                    className={i === current ? s.markerCurrent : s.markerDashed}
                   >
                     {i + 1}
                   </span>

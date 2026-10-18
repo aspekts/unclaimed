@@ -132,3 +132,16 @@ test("manual facts and Jamie request only use OpenAPI Facts properties", () => {
     for (const key of Object.keys(facts)) assert.ok(allowed.includes(key), key);
   }
 });
+
+test("502 HTML and other non-envelope error bodies mean unavailable; malformed success means invalid", async (t) => {
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  for (const status of [400, 502, 503]) {
+    globalThis.fetch = async () => new Response("<html>Bad gateway</html>", { status, headers: { "Content-Type": "text/html" } });
+    assert.deepEqual(await assess("live", toFacts(emptyDraft(), [])), { network: true });
+    globalThis.fetch = async () => new Response(JSON.stringify({ message: "gateway failure" }), { status });
+    assert.deepEqual(await assess("live", toFacts(emptyDraft(), [])), { network: true });
+  }
+  globalThis.fetch = async () => new Response("<html>Unexpected success</html>", { status: 200 });
+  assert.deepEqual(await assess("live", toFacts(emptyDraft(), [])), { network: true, invalid: true });
+});

@@ -82,7 +82,10 @@ export function FormStep({
         {lede && <p className={s.lede}>{lede}</p>}
       </div>
       <div className={`card ${s.formCard}`}>
-        <p className={s.cardHead}>{eyebrow}</p>
+        <p className={s.cardHead} data-detail={eyebrow.includes(" · ") || undefined}>
+          <span className={s.stepCount}>{eyebrow.split(" · ")[0]}</span>
+          {eyebrow.includes(" · ") && <><span className={s.stepCount}> · </span>{eyebrow.split(" · ").slice(1).join(" · ")}</>}
+        </p>
         <div className={s.cardBody}>{children}</div>
       </div>
       <div className={s.formFooter}>
@@ -217,7 +220,7 @@ export function RadioCards<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <fieldset className={s.radioCards} aria-describedby={errorId} aria-invalid={errorId ? true : undefined}>
+    <fieldset role="radiogroup" className={s.radioCards} aria-invalid={errorId ? true : undefined} aria-describedby={errorId}>
       <legend className="sr-only">{legend}</legend>
       {options.map((o, i) => (
         <label key={o.value} className={s.radioCard} data-hint={o.hint ? true : undefined}>
@@ -227,7 +230,6 @@ export function RadioCards<T extends string>({
             type="radio"
             name={name}
             value={o.value}
-            aria-describedby={errorId}
             checked={value === o.value}
             onChange={() => onChange(o.value)}
           />

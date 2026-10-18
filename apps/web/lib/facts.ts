@@ -78,6 +78,8 @@ export const matchCouncil = (input: string) =>
 
 export const MAX_PEOPLE = 10;
 const MAX_PENCE = 100_000_000;
+const periodMultiplier = { month: 12, year: 1, week: 52, "four-weeks": 13 };
+export const poundsText = (input: string) => input.trim().replace(/^£\s*/, "").replace(/,/g, "").trim();
 
 export function newPerson(key: number, relationship: Relationship | "" = ""): PersonDraft {
   return { key, relationship, age: "", student: "", earnings: "", earningsPeriod: "year", earningsUnknown: false };
@@ -101,7 +103,7 @@ export function emptyDraft(): Draft {
 
 /** "£1,400.50" → 140050. Null when it isn't a plain amount within API bounds. */
 export function parsePounds(input: string): number | null {
-  const s = input.trim().replace(/^£/, "").replace(/,/g, "");
+  const s = poundsText(input);
   if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
   const pence = Math.round(Number(s) * 100);
   return Number.isSafeInteger(pence) && pence >= 0 && pence <= MAX_PENCE ? pence : null;
@@ -110,7 +112,7 @@ export function parsePounds(input: string): number | null {
 export function annualPence(value: string, period: Period): number | null {
   const pence = parsePounds(value);
   if (pence === null) return null;
-  const converted = pence * ({ month: 12, year: 1, week: 52, "four-weeks": 13 }[period]);
+  const converted = pence * periodMultiplier[period];
   return Number.isSafeInteger(converted) && converted >= 0 && converted <= MAX_PENCE ? converted : null;
 }
 
@@ -125,7 +127,7 @@ export const personId = (p: PersonDraft, i: number) => (p.relationship === "self
 /** Unknown amounts are omitted, never sent as 0 or null (those fields disallow null). */
 export function toFacts(draft: Draft, answers: Answer[]): Facts {
   const people: Person[] = draft.people.flatMap((p, i) => {
-    if (!p.relationship) return [];
+    if (!p.relationship || !/^\d{1,3}$/.test(p.age.trim())) return [];
     const person: Person = {
       id: personId(p, i),
       age: Number(p.age),
@@ -157,11 +159,14 @@ export interface FieldError {
   message: string;
 }
 
-function checkMoney(errors: FieldError[], field: string, value: string, unknown: boolean, missing: string, invalid: string, period: Period = "year") {
+function checkMoney(errors: FieldError[], field: string, value: string, unknown: boolean, missing: string, invalid: string, noun: string, period: Period = "year", isTotal = false) {
   if (unknown) return;
   if (value.trim() === "") errors.push({ field, message: missing });
-  else if (!/^-?\d+(\.\d{1,2})?$/.test(value.trim().replace(/^£/, "").replace(/,/g, ""))) errors.push({ field, message: invalid });
-  else if (annualPence(value, period) === null) errors.push({ field, message: period === "year" ? "Enter an amount from £0 to £1,000,000" : "Enter an amount from £0 up to £1,000,000 a year" });
+  else if (!/^-?\d+(\.\d{1,2})?$/.test(poundsText(value))) errors.push({ field, message: invalid });
+  else if (annualPence(value, period) === null) {
+    const limit = Math.floor(MAX_PENCE / periodMultiplier[period]);
+    errors.push({ field, message: `${noun} must be from £0 to ${formatPence(limit, limit % 100 !== 0)}${isTotal ? "" : ` ${periodLabel(period)}`}` });
+  }
 }
 
 export function validateCouncil(draft: Draft): FieldError[] {
@@ -196,6 +201,7 @@ export function validateHousehold(draft: Draft): FieldError[] {
         p.earningsUnknown,
         `Enter ${who} earnings, or tick Not sure`,
         `Enter ${who} earnings in numbers, like 14000`,
+        p.relationship === "self" ? "Your earnings" : `Person ${i + 1}’s earnings`,
         p.earningsPeriod,
       );
     }
@@ -209,7 +215,7 @@ export function validateHousehold(draft: Draft): FieldError[] {
 
 export function validateMoney(draft: Draft): FieldError[] {
   const errors: FieldError[] = [];
-  checkMoney(errors, "rent", draft.rent, draft.rentUnknown, "Enter your rent, or tick Not sure", "Enter your rent in numbers, like 600", draft.rentPeriod);
+  checkMoney(errors, "rent", draft.rent, draft.rentUnknown, "Enter your rent, or tick Not sure", "Enter your rent in numbers, like 600", "Your rent", draft.rentPeriod);
   checkMoney(
     errors,
     "ctax",
@@ -217,9 +223,28 @@ export function validateMoney(draft: Draft): FieldError[] {
     draft.councilTaxUnknown,
     "Enter your full yearly council tax charge, or tick Not sure",
     "Enter your full yearly council tax charge in numbers, like 1400",
+    "Your full yearly council tax charge",
   );
-  checkMoney(errors, "savings", draft.savings, draft.savingsUnknown, "Enter your savings, or tick Not sure", "Enter your savings in numbers, like 500");
+  checkMoney(errors, "savings", draft.savings, draft.savingsUnknown, "Enter your savings, or tick Not sure", "Enter your savings in numbers, like 500", "Your savings", "year", true);
   return errors;
+}
+
+export interface DraftIssue extends FieldError {
+  step: "council" | "household" | "money";
+}
+
+/** Every required step is checked again after edits and browser Back navigation. */
+export function validateDraft(draft: Draft): DraftIssue[] {
+  return [
+    ...validateCouncil(draft).map((e) => ({ ...e, step: "council" as const })),
+    ...validateHousehold(draft).map((e) => ({ ...e, step: "household" as const })),
+    ...validateMoney(draft).map((e) => ({ ...e, step: "money" as const })),
+  ];
+}
+
+/** An incomplete draft can never become an assessment request. */
+export function assessmentFacts(draft: Draft, answers: Answer[]): Facts | null {
+  return validateDraft(draft).length ? null : toFacts(draft, answers);
 }
 
 export function formatPence(pence: number, decimals = false): string {

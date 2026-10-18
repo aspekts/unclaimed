@@ -24,7 +24,7 @@ export function intakeFailure<T>(result: Result<T>, draft: Draft, answers: { que
       message:
         result.retryAfterSeconds === undefined
           ? "Too many requests have been sent. The service has not provided a wait time."
-          : "Too many requests have been sent. Please wait before trying again.",
+          : `Too many requests have been sent. You can try again in ${result.retryAfterSeconds} second${result.retryAfterSeconds === 1 ? "" : "s"}.`,
       details: [],
       ...(result.retryAfterSeconds === undefined ? {} : { retryUntil: Date.now() + result.retryAfterSeconds * 1000 }),
     };

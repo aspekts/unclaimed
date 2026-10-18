@@ -1,11 +1,12 @@
 // Run: npm test (node --test with native type stripping)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emptyDraft, formatRange, newPerson, parsePounds, toFacts, validateCouncil, validateHousehold, validateMoney } from "./facts.ts";
+import { assessmentFacts, emptyDraft, formatRange, newPerson, parsePounds, toFacts, validateDraft, validateCouncil, validateHousehold, validateMoney } from "./facts.ts";
 
 test("parsePounds", () => {
   assert.equal(parsePounds("1,400"), 140000);
   assert.equal(parsePounds("£600.5"), 60050);
+  assert.equal(parsePounds(" £ 600 "), 60000);
   assert.equal(parsePounds(" 0 "), 0);
   assert.equal(parsePounds("six hundred"), null);
   assert.equal(parsePounds("-5"), null);
@@ -135,4 +136,41 @@ test("missing, malformed and out-of-range money have distinct error messages", (
   d.rent = "1000000";
   const range = validateMoney(d)[0].message;
   assert.equal(new Set([missing, malformed, range]).size, 3);
+});
+
+test("assessment guard rejects any incomplete step, including a blank age after browser Back", () => {
+  const d = emptyDraft();
+  Object.assign(d, { council: "Glasgow City", rent: "600", councilTax: "1400", savings: "0" });
+  Object.assign(d.people[0], { age: "24", student: "no", earnings: "14000" });
+  assert.notEqual(assessmentFacts(d, []), null);
+  for (const step of ["council", "household", "money"] as const) {
+    const edited = structuredClone(d);
+    if (step === "council") edited.council = "";
+    if (step === "household") edited.people.push(newPerson(4, "other"));
+    if (step === "money") edited.rent = "";
+    assert.equal(assessmentFacts(edited, []), null, step);
+    assert.ok(validateDraft(edited).some((e) => e.step === step), step);
+    assert.equal(toFacts(edited, []).people.some((p) => p.id === "person_2" && p.age === 0), false);
+  }
+  d.people[0].age = " ";
+  assert.equal(assessmentFacts(d, []), null);
+  assert.deepEqual(toFacts(d, []).people, [], "blank ages never become zero");
+});
+
+test("range messages name each field and give the limit in its selected period", () => {
+  const d = emptyDraft();
+  Object.assign(d, { rent: "1000000", councilTax: "1000001", savings: "-1" });
+  Object.assign(d.people[0], { age: "24", student: "no", earnings: "1000001" });
+  d.people.push({ ...newPerson(2, "other"), age: "30", student: "no", earnings: "1000000", earningsPeriod: "week" });
+  assert.deepEqual(validateMoney(d).map((e) => e.message), [
+    "Your rent must be from £0 to £83,333.33 a month",
+    "Your full yearly council tax charge must be from £0 to £1,000,000 a year",
+    "Your savings must be from £0 to £1,000,000",
+  ]);
+  assert.deepEqual(validateHousehold(d).map((e) => e.message), [
+    "Your earnings must be from £0 to £1,000,000 a year",
+    "Person 2’s earnings must be from £0 to £19,230.76 a week",
+  ]);
+  d.rentPeriod = "four-weeks";
+  assert.match(validateMoney(d)[0].message, /£76,923.07 every 4 weeks/);
 });
