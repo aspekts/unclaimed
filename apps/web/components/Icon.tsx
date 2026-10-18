@@ -132,10 +132,22 @@ export function HalfCircle({ size = 14 }: { size?: number }) {
 
 export function Logo() {
   return (
-    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" style={{ flex: "none" }}>
-      <rect width="34" height="34" rx="9" fill="var(--blue)" />
-      <path d="M11 9.5v8.5a6 6 0 0 0 12 0V9.5" fill="none" stroke="var(--surface)" strokeWidth="3.2" strokeLinecap="round" />
-      <circle cx="17" cy="14.6" r="2.6" fill="var(--blue-soft)" />
+    <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true" style={{ flex: "none" }}>
+      <defs>
+        <clipPath id="logo-tile">
+          <rect width="64" height="64" rx="17" />
+        </clipPath>
+      </defs>
+      <rect width="64" height="64" rx="17" fill="var(--blue)" />
+      <g clipPath="url(#logo-tile)">
+        <circle cx="21.5" cy="20" r="5.5" fill="var(--surface)" />
+        <path d="M3 64C3 46 8 32 13.5 25.5 16.5 21.5 20.5 19 27 18.6L43 18C50 18 54 22 54 28V36C54 41.5 50 44.5 44.5 44.5H42.5C40 44.5 38.8 46.5 39.2 49.5 39.8 55 43.5 60 49.5 64Z" fill="var(--surface)" />
+        <circle cx="21.5" cy="20.5" r="2" fill="var(--blue-soft)" />
+        <circle cx="37" cy="26.5" r="2.6" fill="var(--blue-deep)" />
+        <ellipse cx="50.4" cy="27.5" rx="1.4" ry="2" fill="var(--blue-deep)" />
+        <path d="M47.6 38.9Q49.6 39.9 51.6 38.9" fill="none" stroke="var(--blue-deep)" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M30.8 46.5H36.8L35.2 49.9 37.4 58.5 33.8 61.5 30.2 58.5 32.4 49.9Z" fill="var(--blue-deep)" />
+      </g>
     </svg>
   );
 }

@@ -1,6 +1,6 @@
 """Choose the rule pack and decision-data adapters. Real sources are the default.
 
-    UNCLAIMED_RULE_PACK      glasgow-2026-27-draft (default) | synthetic-b2-standin
+    UNCLAIMED_RULE_PACK      glasgow-2026-27 (default) | synthetic-b2-standin
     UNCLAIMED_DECISION_DATA  snapshot (default: committed official snapshots) | synthetic
     UNCLAIMED_GEOGRAPHY      postcodes_io (default: live lookup) | synthetic
 

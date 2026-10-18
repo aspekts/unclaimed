@@ -422,7 +422,7 @@ def test_jamie_with_the_official_band_b_charge():
     assert relief["value"]["upper_pence"] == 132_689 - 99_517
     source_ids = {s["id"] for s in data["sources"]}
     assert "gov-scot-council-tax-by-band-2026-27" in source_ids
-    assert body["degraded"] is True  # official but unverified until two-person review
+    assert body["degraded"] is True  # the band-charge snapshot is still pending review (#12)
 
 
 @per_pack

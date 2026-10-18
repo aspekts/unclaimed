@@ -8,6 +8,7 @@ import { Peek } from "@/components/Capybara";
 import { Icon } from "@/components/Icon";
 import s from "@/components/intake.module.css";
 import { ENTITLEMENTS } from "@/lib/copy";
+import { councilSummary } from "@/lib/council";
 import { asksStudyAndEarnings, formatPence, parsePounds, periodLabel, validateDraft, type Period, type PersonDraft } from "@/lib/facts";
 import { stepProgress } from "@/components/Stepper";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
@@ -90,7 +91,7 @@ export default function Review() {
 
       <MissingAnswers issues={missing} />
       <Peek pose="review" autoplay>
-        <Summary title="Council" edit="council" unknown={draft.councilUnknown} rows={[["Council area", draft.councilUnknown ? <Unknown key="u" /> : draft.council || <Unanswered step="council" />]]} />
+        <Summary title="Council" edit="council" unknown={draft.council === "UNKNOWN"} rows={[["Council area", draft.council === "UNKNOWN" ? <Unknown key="u" /> : councilSummary(draft) ?? <Unanswered step="council" />]]} />
       </Peek>
       <Summary
         title="Household"

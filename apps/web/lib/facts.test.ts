@@ -16,7 +16,7 @@ test("parsePounds", () => {
 
 test("toFacts reproduces the Jamie example from manual answers", () => {
   const d = emptyDraft();
-  d.council = " glasgow  city";
+  Object.assign(d, { council: "GLASGOW_CITY", councilSource: "postcode" });
   Object.assign(d.people[0], { age: "24", student: "no", earnings: "14,000", earningsPeriod: "year" });
   d.people.push({ ...newPerson(2, "child"), age: "3", student: "yes", earnings: "99" });
   Object.assign(d, { rent: "600", rentPeriod: "month", councilTax: "1400" });
@@ -57,17 +57,16 @@ test("validation", () => {
   ]);
 });
 
-test("council maps to the API's coverage levels", () => {
+test("council is the API's coverage enum, never a name or postcode", () => {
   const d = emptyDraft();
-  assert.deepEqual(validateCouncil(d).map((e) => e.message), ["Enter your council area, or tick Not sure"]);
-  d.council = "Narnia";
-  assert.deepEqual(validateCouncil(d).map((e) => e.message), ["Choose a council area from the list, or tick Not sure"]);
-  assert.equal(toFacts(d, []).council, "UNKNOWN");
-  d.council = "fife";
-  assert.deepEqual(validateCouncil(d), []);
-  assert.equal(toFacts(d, []).council, "OTHER");
-  d.councilUnknown = true;
-  assert.equal(toFacts(d, []).council, "UNKNOWN");
+  assert.deepEqual(validateCouncil(d).map((e) => e.message), ["Find your council from your postcode, or choose your area instead"]);
+  assert.equal(toFacts(d, []).council, "UNKNOWN", "unanswered is unknown, not Glasgow");
+  for (const [council, source] of [["GLASGOW_CITY", "postcode"], ["OTHER", "postcode"], ["OTHER", "manual"], ["UNKNOWN", "manual"]] as const) {
+    Object.assign(d, { council, councilSource: source });
+    assert.deepEqual(validateCouncil(d), [], `${council} from ${source}`);
+    assert.equal(toFacts(d, []).council, council);
+  }
+  assert.deepEqual(Object.keys(emptyDraft()).filter((k) => k.startsWith("council") && !k.startsWith("councilTax")), ["council", "councilSource"]);
 });
 
 test("formatRange keeps null distinct from zero", () => {
@@ -140,7 +139,7 @@ test("missing, malformed and out-of-range money have distinct error messages", (
 
 test("assessment guard rejects any incomplete step, including a blank age after browser Back", () => {
   const d = emptyDraft();
-  Object.assign(d, { council: "Glasgow City", rent: "600", councilTax: "1400", savings: "0" });
+  Object.assign(d, { council: "GLASGOW_CITY", councilSource: "manual", rent: "600", councilTax: "1400", savings: "0" });
   Object.assign(d.people[0], { age: "24", student: "no", earnings: "14000" });
   assert.notEqual(assessmentFacts(d, []), null);
   for (const step of ["council", "household", "money"] as const) {
