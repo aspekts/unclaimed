@@ -120,7 +120,7 @@ Package codes:
 | Structured Q5 facts: `benefit_awards`, `council_tax`, `broadband`, `bus_travel` (API·F07) | A feature-sized change, and it needs the producer side of the question migration to be agreed. See Backend gaps. |
 | Postcode lookup through `POST /v1/councils/resolve` | The route works and doesn't echo the postcode (verified with curl), but adding the UI is a feature. `frontend.md` still calls it blocked by Q1. |
 | Moving the council-tax panel below the steps, the stepper orientation, and renaming the Eligible chip | These change the pinned layout or DESIGN.md. See Open questions. |
-| Spinner and modal shadow outside the DESIGN vocabulary (A·F35); the footer "¹" and version meta (A·F31); the extra headline container (A·F32) | P3. Recorded for Abdu. |
+| Modal shadow outside the DESIGN vocabulary (A·F35; the spinner is now replaced by the mascot, see below); the footer "¹" and version meta (A·F31); the extra headline container (A·F32) | P3. Recorded for Abdu. |
 | Earnings chart | A PRD stretch goal. |
 
 ## Resolution
@@ -141,14 +141,27 @@ All P0, P1 and P2 rows above were implemented in two packages on separate worktr
 
 The P3 and deferred rows, and the disagreements below, are unchanged.
 
+### Mascot merge
+
+After the review, Abdu added the capybara mascot on `feat/brand-guidelines` (`e8c54f8`, using Sophina's art). That commit was based on the pre-main tree, so it was merged into this branch (`138f36c`) rather than rebased, which keeps Abdu's commit intact. Ten files conflicted. Every review fix was kept and the mascot was added on top:
+
+- Intake steps keep the "Step N of 6" progress and gain their pose and speech bubble. Step 1's bubble replaces the in-card coverage notice, as the DESIGN.md Mascot section specifies.
+- `FormStep` keeps the step-count card head and error focus, and wraps the card in `<Peek>`, which turns to `oops` on errors.
+- Checking keeps our titles, sample copy and failure handling. The spinner, tick and warning icons become `reading`, `cheer` and `sorry`.
+- The landing hero, the plan total and Check your answers keep our changes inside `<Peek>`.
+
+It was re-checked with lint, `tsc`, 47/47 tests, `next build` and a browser pass at 390 and 1440 px: the landing page, step 1 with its bubble, step 1's error state (`oops`, a focused summary and the "Error:" title), the sample checking screen and the plan.
+
+One trade-off for Abdu and Sophina: the headroom `<Peek>` reserves above the plan total moves Jamie's step 1 from about 1,600 px to about 2,060 px down at 390 px. This adds weight to open question 2.
+
 ## Disagreements with DESIGN.md (recommendations for Abdu and Sophina)
 
 Both critiques raised these independently. None of them has been applied.
 
 1. **The "Eligible" chip.** It can read as a determination next to "Estimate only…". Consider "Likely eligible" or "May be eligible", keeping the backend `eligibility` value separate.
-2. **The council-tax panel's fixed position.** It works against Principle 1 ("one decision") on phones. Consider a compact summary, then the steps, then the detailed working. The jump link in P1-11 is the stopgap.
+2. **The council-tax panel's fixed position.** It works against Principle 1 ("one decision") on phones. Consider a compact summary, then the steps, then the detailed working. The jump link in P1-11 is the stopgap. Since the mascot merge, the `<Peek>` headroom above the plan total puts step 1 about 2,060 px down. A smaller peek on phones, or none on the plan total, would also help.
 3. **The stepper.** DESIGN.md specifies a vertical list, but the build uses a horizontal rail with a phone strip. Ratify one. P2-12 only aligns the marker states.
-4. **Narrow exceptions.** Consider allowing a reduced-motion-aware functional spinner, a `modal` shadow token, and a destructive-action pattern. The pattern would be: blue primary with an explicit verb, a neutral summary, and focus on the safe action first.
+4. **Narrow exceptions.** The mascot now replaces the spinner. Consider allowing a `modal` shadow token, and a destructive-action pattern. The pattern would be: blue primary with an explicit verb, a neutral summary, and focus on the safe action first.
 5. **Eyebrows.** Promote "no eyebrow kickers" from a known issue to a rule, and remove them when the layout lock lifts.
 6. **Inter.** The taste skills discourage it, but both reviewers side with DESIGN.md. Consider Inter 4's optical sizing for the 52–60px display sizes.
 
