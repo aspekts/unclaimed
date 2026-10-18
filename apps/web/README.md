@@ -13,7 +13,13 @@ The browser only talks to its own origin. `next.config.ts` rewrites `/api/v1/*` 
 
 ## Checks
 
-`npm run lint`, `npm run build` and `npm test`. The test uses `node --test` with native type stripping and covers the fact mapping in `lib/facts.ts`.
+`npm run lint`, `npx tsc --noEmit`, `npm run build` and `npm test`. The tests use `node --test` with native type stripping. They cover:
+
+- the fact mapping and money bounds
+- the envelope guard, `Retry-After` handling and request-error mapping
+- follow-up answer invalidation
+- plan copy and the "what you told us" playback
+- a contract test that checks every `data/fixtures` response against the response guards and `api/openapi.yaml`
 
 ## Screens and API wiring
 
