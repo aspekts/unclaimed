@@ -133,9 +133,9 @@ export function HalfCircle({ size = 14 }: { size?: number }) {
 export function Logo() {
   return (
     <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" style={{ flex: "none" }}>
-      <rect width="34" height="34" rx="9" fill="#1F5FBF" />
-      <path d="M11 9.5v8.5a6 6 0 0 0 12 0V9.5" fill="none" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" />
-      <circle cx="17" cy="14.6" r="2.6" fill="#6F95D6" />
+      <rect width="34" height="34" rx="9" fill="var(--blue)" />
+      <path d="M11 9.5v8.5a6 6 0 0 0 12 0V9.5" fill="none" stroke="var(--surface)" strokeWidth="3.2" strokeLinecap="round" />
+      <circle cx="17" cy="14.6" r="2.6" fill="var(--blue-soft)" />
     </svg>
   );
 }

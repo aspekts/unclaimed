@@ -32,6 +32,14 @@
   --error-bg: #fef0ee;
   --error-border: #f2b8b0;
 
+  /* Mascot only (DESIGN.md, Mascot): never UI colours. */
+  --mascot-fur: #c9aa8b;
+  --mascot-line: #3a2a1a;
+  --mascot-dark: #2e1a0a;
+  --mascot-shade: #8a6a4d;
+  --mascot-ear: #7a5a3c;
+  --mascot-tongue: #c98872;
+
   --shadow-card: 0 1px 2px rgba(17, 19, 24, 0.04);
   --gutter: clamp(16px, 4vw, 40px);
 }
