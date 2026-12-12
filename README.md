@@ -1,5 +1,7 @@
 # Unclaimed
 
+🥇 **Winner, BlackRock track, GUTS 2026.** [Live demo](https://web-production-82b74.up.railway.app)
+
 **Money left on the table.** One app. Every source. One clear decision: **Which three should I claim first?**
 
 Status: **in build**. The backend (Python 3.13, FastAPI) is in [`services/`](services/README.md): all six API routes, the PolicyEngine adapter, the Glasgow 2026/27 rule pack, hashed band-bill and Ofcom snapshots and the postcodes.io resolver. The Next.js frontend is in [`apps/web/`](apps/web/README.md). Backend and frontend tests and a secret scan run in CI. Kay and Marcus signed off the rule pack on 18 October 2026 ([review record](docs/rule-review-glasgow-2026-27.md)), but three of its sources (issues #34–#36), the snapshots and the postcode resolver are still **Unverified — check before build**, so every assessment is `degraded=true`. A live Railway demo is available at [web-production-82b74.up.railway.app](https://web-production-82b74.up.railway.app) (synthetic sample households and recorded calculations). The target is a Glasgow-first entitlement action planner, led by **Jamie, 24, a single parent in Glasgow working about 20h/week**. Alex, a full-time UofG student, is a labelled “same engine, different answer” second run. The core target is six entitlement groups; no AI is needed for the core path.
